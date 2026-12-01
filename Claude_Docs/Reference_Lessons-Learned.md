@@ -379,3 +379,7 @@ A customer's nightly pull stopped for four nights after their worker's 29-hour r
 ## 2026-11-18 -- Reads divided by rows equals the table's page count: a scan per row (D-368, D-369)
 
 The customer's report showed 8.26 million reads for 16,524 accounts in the Load's pivot, and 3.96 million for 14,323 in the pull's clean-up. Divide reads by rows: about 500 and 276 pages, the size of the joined staging table. So SQL Server scanned it once per row (a nested loop with nothing to seek), most likely with a plan compiled while staging was nearly empty. Locally the same queries got a hash join and were cheap, which hid it; forcing `OPTION (LOOP JOIN)` reproduced it (16 million reads, 85 s). Give staging tables an index on the columns they're joined on, even if today's plan doesn't need it.
+
+## 2026-12-01 -- Test runs wrote into the dev host's real Application log (D-377)
+
+The API's test hosts are the real Program, so D-374's event-log settings applied to them too: a CI run on the shared dev host added about 130 "BlueTrack API started" lines and test pulls' outcomes to the Windows Application log within a minute, among the dev site's own lines, which made the site's log unreadable when checking a deploy. Anything an installed site writes outside its own database (the event log, files, email) also happens in every test host unless the environment turns it off; here Development drops the EventLog provider.

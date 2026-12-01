@@ -21,6 +21,18 @@ var builder = WebApplication.CreateBuilder(args);
 // before environment variables and command-line arguments; never in Development.
 builder.Configuration.AddSiteSettingsFile(builder.Environment);
 
+// D-377: the Windows Application log is for an installed site, which IIS runs as Production
+// (D-230). Development is the API tests' hosts, E2E's API and `dotnet run`; on the shared dev
+// host their starts and pulls landed in the real Application log among the dev site's lines.
+if (builder.Environment.IsDevelopment())
+{
+    foreach (var eventLog in builder.Services.Where(d => d.ServiceType == typeof(ILoggerProvider)
+                 && d.ImplementationType == typeof(Microsoft.Extensions.Logging.EventLog.EventLogLoggerProvider)).ToList())
+    {
+        builder.Services.Remove(eventLog);
+    }
+}
+
 // Add services to the container.
 
 builder.Services.AddControllers();
