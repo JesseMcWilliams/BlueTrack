@@ -33,222 +33,346 @@ public sealed class SelfHostedStagingMapper
         ("accessWithoutConfirmation", "CAONoConfirmRequired"), ("requestsAuthorizationLevel1", "CAOConfirm")
     ];
 
+    /// <summary>Every table at once (tests, and anything small). A pull stages with <see cref="MapOneAtATime"/> instead (D-376).</summary>
     public StagingTables Map(PvwaSnapshot snapshot, Guid batchId, string sourceName)
     {
         var tables = new StagingTables();
-        var source = Cut(sourceName, 260)!;
-
-        foreach (var u in snapshot.Users)
-        {
-            var (locId, locName) = Location(u.Location);
-            tables.Users.Rows.Add(batchId, source, u.Id, Cut(u.UserName, 128), Db(locId), Db(locName), Db(Cut(u.FirstName, 30)), Db(Cut(u.LastName, 30)),
-                Db(Cut(u.Email, 50)), u.Enabled ? "NO" : "YES",
-                Db(u.Source is null ? null : string.Equals(u.Source, "CyberArk", StringComparison.OrdinalIgnoreCase) ? 1 : 2),
-                Db(u.UserType is not null && UserTypeIds.TryGetValue(u.UserType, out var typeId) ? typeId : null));
-        }
-
-        // Users and groups share one id space in the Vault, and a group's member list names a nested group the same way
-        // as a user, so a member whose id is a group's is a group (the EVD flags it MemberIsGroup = YES; checked in the lab).
-        var groupIds = snapshot.Groups.Select(g => g.Id).ToHashSet();
-        foreach (var g in snapshot.Groups)
-        {
-            var (locId, locName) = Location(g.Location);
-            tables.Groups.Rows.Add(batchId, source, g.Id, Cut(g.Name, 128), Db(locId), Db(locName), Db(Cut(g.Description, 100)),
-                Db(g.GroupType is null ? null : string.Equals(g.GroupType, "Vault", StringComparison.OrdinalIgnoreCase) ? 1 : 2));
-            foreach (var memberId in g.MemberIds) tables.GroupMembers.Rows.Add(batchId, source, g.Id, memberId, groupIds.Contains(memberId) ? "YES" : "NO");
-        }
-
-        foreach (var s in snapshot.Safes)
-        {
-            var (locId, locName) = Location(s.Location);
-            tables.Safes.Rows.Add(batchId, source, s.SafeNumber, Cut(s.SafeName, 28), Db(locId), Db(locName), Db(Cut(s.CreatorName, 513)),
-                Db(s.CreationTime), Db(s.VersionsRetention), Db(s.DaysRetention));
-        }
-
-        // Predefined members are read for stg_shd_* only (D-270): the EVD-shaped owners keep what the pull always staged.
-        foreach (var m in snapshot.Members.Where(m => m.IsPredefinedUser != true))
-        {
-            var row = tables.Owners.NewRow();
-            row["ImportBatchId"] = batchId;
-            row["SourceFileName"] = source;
-            row["CAOSafeID"] = m.SafeNumber;
-            row["CAOSafeName"] = Cut(m.SafeName, 28);
-            row["CAOOwnerID"] = m.MemberId;
-            row["CAOOwnerName"] = Cut(m.MemberName, 128);
-            row["CAOOwnerType"] = m.IsGroup ? 1 : 0;
-            row["CAOExpirationDate"] = Db(m.ExpirationDate);
-            foreach (var (permission, column) in PermissionColumns)
-            {
-                row[column] = m.Permissions.TryGetValue(permission, out var granted) ? (object)(granted ? "YES" : "NO") : DBNull.Value;
-            }
-            tables.Owners.Rows.Add(row);
-        }
-
-        var longNames = 0;
-        foreach (var a in snapshot.Accounts)
-        {
-            tables.Files.Rows.Add(batchId, source, a.SafeNumber, Cut(a.SafeName, 28), "Root", a.FileId, Cut(a.Name, 170), 2,
-                Db(a.CreatedTime), Db(a.LastModifiedTime), Db(a.LastVerifiedTime));
-
-            void AddProperty(string name, string? value)
-            {
-                if (value is null) return;
-                if (name.Length > 29) { longNames++; return; }
-                tables.ObjectProperties.Rows.Add(batchId, source, a.SafeNumber, (int)a.FileId, name, Cut(value, 4000));
-            }
-            AddProperty("UserName", a.UserName);
-            AddProperty("Address", a.Address);
-            if (!string.IsNullOrWhiteSpace(a.PlatformId)) AddProperty("PolicyID", a.PlatformId);
-            // CPMDisabled holds the reason automatic management is off (D-244); REST says it as a flag and a reason.
-            if (a.AutoManaged == false) AddProperty("CPMDisabled", string.IsNullOrWhiteSpace(a.ManualReason) ? "No reason given" : a.ManualReason);
-            foreach (var (name, value) in a.Properties)
-            {
-                if (name is "UserName" or "Address" or "PolicyID" or "CPMDisabled") continue;
-                AddProperty(name, value);
-            }
-        }
-        if (longNames > 0) tables.Warnings.Add($"{ServerTextCulture.Count(longNames)} account propert{(longNames == 1 ? "y" : "ies")} with a name over 29 characters {(longNames == 1 ? "was" : "were")} not staged (the staging column holds 29).");
-
-        foreach (var p in snapshot.Platforms)
-        {
-            tables.Platforms.Rows.Add(batchId, source, Cut(p.Id, 100), Db(Cut(p.Name, 200)), Db(Cut(p.Description, 1000)), Db(p.Active), Db(p.PlatformType?.Trim().ToLowerInvariant()));
-        }
-
-        MapDirect(snapshot, tables, batchId, source);
+        foreach (var (name, fill) in Fillers(snapshot, batchId, Cut(sourceName, 260)!, tables.Warnings)) fill(tables.Get(name));
         return tables;
     }
 
     /// <summary>
-    /// D-270: the same pull in REST's own shape, for the stg_shd_* tables (41_BlueTrack_SelfHostedDirectStaging.sql):
-    /// every field REST returned, cut only to the column widths. Nothing reads them yet.
+    /// D-376: the same tables as <see cref="Map"/>, in the same order, but each one is filled only when the caller asks for
+    /// it, and is a new table this mapper keeps no hold on. A caller that writes each table and lets it go holds one
+    /// table's rows at a time rather than every table's (on a customer's vault the whole set was several hundred MB).
+    /// <paramref name="warnings"/> gets the mapping's warnings as the tables are filled.
     /// </summary>
-    private static void MapDirect(PvwaSnapshot snapshot, StagingTables tables, Guid batchId, string source)
+    public IEnumerable<DataTable> MapOneAtATime(PvwaSnapshot snapshot, Guid batchId, string sourceName, List<string> warnings)
     {
-        foreach (var p in snapshot.Platforms)
+        var schemas = new StagingTables();
+        foreach (var (name, fill) in Fillers(snapshot, batchId, Cut(sourceName, 260)!, warnings))
         {
-            tables.DirectPlatforms.Rows.Add(batchId, source, Cut(p.Id, 100), Db(Cut(p.Name, 200)), Db(Cut(p.SystemType, 100)), Db(Cut(p.PlatformType, 50)),
-                Db(Cut(p.PlatformBaseId, 100)), Db(p.Active), Db(Cut(p.Description, 1000)), Db(Cut(p.AllowedSafes, 1000)),
-                Db(p.PerformPeriodicVerification), Db(p.VerifyEveryXDays), Db(p.AllowManualVerification),
-                Db(p.PerformPeriodicChange), Db(p.ChangeEveryXDays), Db(p.AllowManualChange),
-                Db(p.AutomaticReconcileWhenUnsynched), Db(p.AllowManualReconciliation), Db(p.RequirePsm), Db(p.RecordSessions), Db(Cut(p.PsmServerId, 200)),
-                Db(p.RequireDualControl), Db(p.EnforceExclusiveAccess), Db(p.EnforceOneTimePassword),
-                Db(p.RequireReasonForAccess), Db(p.VerifyOnAdd), Db(p.ChangeOnAdd), Db(p.ChangePasswordInResetMode));
-            foreach (var (kind, name, displayName) in p.Properties)
-            {
-                tables.DirectPlatformProperties.Rows.Add(batchId, source, Cut(p.Id, 100), kind, Cut(name, 200), Db(Cut(displayName, 200)));
-            }
+            var table = schemas.Get(name).Clone();   // the columns, no rows
+            fill(table);
+            yield return table;
         }
+    }
 
-        foreach (var s in snapshot.Safes)
+    /// <summary>Each staging table's name and how it is filled, in <see cref="StagingTables.All"/>'s order.</summary>
+    private static IEnumerable<(string Table, Action<DataTable> Fill)> Fillers(PvwaSnapshot snapshot, Guid batchId, string source, List<string> warnings)
+    {
+        yield return ("stg_sh_users", t =>
         {
-            tables.DirectSafes.Rows.Add(batchId, source, s.SafeNumber, Cut(s.SafeUrlId, 300), Cut(s.SafeName, 300), Db(Cut(s.Description, 1000)), Db(Cut(s.Location, 400)),
-                Db(Cut(s.CreatorId, 100)), Db(Cut(s.CreatorName, 513)), Db(s.OlacEnabled), Db(Cut(s.ManagingCpm, 200)), Db(s.VersionsRetention), Db(s.DaysRetention),
-                Db(s.AutoPurgeEnabled), Db(s.CreationTime), Db(s.LastModificationTime), Db(s.IsExpiredMember));
-        }
+            foreach (var u in snapshot.Users)
+            {
+                var (locId, locName) = Location(u.Location);
+                t.Rows.Add(batchId, source, u.Id, Cut(u.UserName, 128), Db(locId), Db(locName), Db(Cut(u.FirstName, 30)), Db(Cut(u.LastName, 30)),
+                    Db(Cut(u.Email, 50)), u.Enabled ? "NO" : "YES",
+                    Db(u.Source is null ? null : string.Equals(u.Source, "CyberArk", StringComparison.OrdinalIgnoreCase) ? 1 : 2),
+                    Db(u.UserType is not null && UserTypeIds.TryGetValue(u.UserType, out var typeId) ? typeId : null));
+            }
+        });
 
-        foreach (var a in snapshot.Accounts)
+        yield return ("stg_sh_groups", t =>
         {
-            tables.DirectAccounts.Rows.Add(batchId, source, a.Id, a.SafeNumber, a.FileId, Db(Cut(a.SafeName, 300)), Db(Cut(a.Name, 512)), Db(Cut(a.Address, 512)),
-                Db(Cut(a.UserName, 512)), Db(Cut(a.PlatformId, 100)), Db(Cut(a.SecretType, 50)), Db(a.CreatedTime), Db(a.CategoryModificationTime),
-                Db(a.AutoManaged), Db(Cut(a.ManualReason, 1000)), Db(Cut(a.CpmStatus, 50)), Db(a.LastModifiedTime), Db(a.LastReconciledTime), Db(a.LastVerifiedTime),
-                Db(Cut(a.RemoteMachines, 4000)), Db(a.AccessRestrictedToRemoteMachines));
-            foreach (var (name, value) in a.Properties)
+            foreach (var g in snapshot.Groups)
             {
-                tables.DirectAccountProperties.Rows.Add(batchId, source, a.Id, Cut(name, 256), Db(Cut(value, 4000)));
+                var (locId, locName) = Location(g.Location);
+                t.Rows.Add(batchId, source, g.Id, Cut(g.Name, 128), Db(locId), Db(locName), Db(Cut(g.Description, 100)),
+                    Db(g.GroupType is null ? null : string.Equals(g.GroupType, "Vault", StringComparison.OrdinalIgnoreCase) ? 1 : 2));
             }
-            foreach (var c in a.CpmActivity)
+        });
+
+        // Users and groups share one id space in the Vault, and a group's member list names a nested group the same way
+        // as a user, so a member whose id is a group's is a group (the EVD flags it MemberIsGroup = YES; checked in the lab).
+        yield return ("stg_sh_groupmembers", t =>
+        {
+            var groupIds = snapshot.Groups.Select(g => g.Id).ToHashSet();
+            foreach (var g in snapshot.Groups)
             {
-                tables.DirectCpmActivity.Rows.Add(batchId, source, a.Id, c.Code, Db(Cut(c.Activity, 200)), Db(c.Time), Db(Cut(c.UserName, 256)),
-                    Db(Cut(c.Reason, 1000)), Db(Cut(c.MoreInfo, 1000)));
+                foreach (var memberId in g.MemberIds) t.Rows.Add(batchId, source, g.Id, memberId, groupIds.Contains(memberId) ? "YES" : "NO");
             }
-            // D-280: read by this pull or kept from an earlier one, so staging has the details of every account known.
-            if (a.Detail is { } d)
+        });
+
+        yield return ("stg_sh_safes", t =>
+        {
+            foreach (var s in snapshot.Safes)
             {
-                tables.DirectAccountDetails.Rows.Add(batchId, source, a.Id, Db(d.CategoryModificationTime), Db(Cut(d.DeviceType, 100)), Db(Cut(d.CreationMethod, 100)),
+                var (locId, locName) = Location(s.Location);
+                t.Rows.Add(batchId, source, s.SafeNumber, Cut(s.SafeName, 28), Db(locId), Db(locName), Db(Cut(s.CreatorName, 513)),
+                    Db(s.CreationTime), Db(s.VersionsRetention), Db(s.DaysRetention));
+            }
+        });
+
+        // Predefined members are read for stg_shd_* only (D-270): the EVD-shaped owners keep what the pull always staged.
+        yield return ("stg_sh_owners", t =>
+        {
+            foreach (var m in snapshot.Members.Where(m => m.IsPredefinedUser != true))
+            {
+                var row = t.NewRow();
+                row["ImportBatchId"] = batchId;
+                row["SourceFileName"] = source;
+                row["CAOSafeID"] = m.SafeNumber;
+                row["CAOSafeName"] = Cut(m.SafeName, 28);
+                row["CAOOwnerID"] = m.MemberId;
+                row["CAOOwnerName"] = Cut(m.MemberName, 128);
+                row["CAOOwnerType"] = m.IsGroup ? 1 : 0;
+                row["CAOExpirationDate"] = Db(m.ExpirationDate);
+                foreach (var (permission, column) in PermissionColumns)
+                {
+                    row[column] = m.Permissions.TryGetValue(permission, out var granted) ? (object)(granted ? "YES" : "NO") : DBNull.Value;
+                }
+                t.Rows.Add(row);
+            }
+        });
+
+        yield return ("stg_sh_files", t =>
+        {
+            foreach (var a in snapshot.Accounts)
+            {
+                t.Rows.Add(batchId, source, a.SafeNumber, Cut(a.SafeName, 28), "Root", a.FileId, Cut(a.Name, 170), 2,
+                    Db(a.CreatedTime), Db(a.LastModifiedTime), Db(a.LastVerifiedTime));
+            }
+        });
+
+        yield return ("stg_sh_objectproperties", t =>
+        {
+            var longNames = 0;
+            foreach (var a in snapshot.Accounts)
+            {
+                void AddProperty(string name, string? value)
+                {
+                    if (value is null) return;
+                    if (name.Length > 29) { longNames++; return; }
+                    t.Rows.Add(batchId, source, a.SafeNumber, (int)a.FileId, name, Cut(value, 4000));
+                }
+                AddProperty("UserName", a.UserName);
+                AddProperty("Address", a.Address);
+                if (!string.IsNullOrWhiteSpace(a.PlatformId)) AddProperty("PolicyID", a.PlatformId);
+                // CPMDisabled holds the reason automatic management is off (D-244); REST says it as a flag and a reason.
+                if (a.AutoManaged == false) AddProperty("CPMDisabled", string.IsNullOrWhiteSpace(a.ManualReason) ? "No reason given" : a.ManualReason);
+                foreach (var (name, value) in a.Properties)
+                {
+                    if (name is "UserName" or "Address" or "PolicyID" or "CPMDisabled") continue;
+                    AddProperty(name, value);
+                }
+            }
+            if (longNames > 0) warnings.Add($"{ServerTextCulture.Count(longNames)} account propert{(longNames == 1 ? "y" : "ies")} with a name over 29 characters {(longNames == 1 ? "was" : "were")} not staged (the staging column holds 29).");
+        });
+
+        yield return ("stg_sh_platforms", t =>
+        {
+            foreach (var p in snapshot.Platforms)
+            {
+                t.Rows.Add(batchId, source, Cut(p.Id, 100), Db(Cut(p.Name, 200)), Db(Cut(p.Description, 1000)), Db(p.Active), Db(p.PlatformType?.Trim().ToLowerInvariant()));
+            }
+        });
+
+        foreach (var filler in DirectFillers(snapshot, batchId, source)) yield return filler;
+    }
+
+    /// <summary>
+    /// D-270: the same pull in REST's own shape, for the stg_shd_* tables (41_BlueTrack_SelfHostedDirectStaging.sql):
+    /// every field REST returned, cut only to the column widths.
+    /// </summary>
+    private static IEnumerable<(string Table, Action<DataTable> Fill)> DirectFillers(PvwaSnapshot snapshot, Guid batchId, string source)
+    {
+        yield return ("stg_shd_platforms", t =>
+        {
+            foreach (var p in snapshot.Platforms)
+            {
+                t.Rows.Add(batchId, source, Cut(p.Id, 100), Db(Cut(p.Name, 200)), Db(Cut(p.SystemType, 100)), Db(Cut(p.PlatformType, 50)),
+                    Db(Cut(p.PlatformBaseId, 100)), Db(p.Active), Db(Cut(p.Description, 1000)), Db(Cut(p.AllowedSafes, 1000)),
+                    Db(p.PerformPeriodicVerification), Db(p.VerifyEveryXDays), Db(p.AllowManualVerification),
+                    Db(p.PerformPeriodicChange), Db(p.ChangeEveryXDays), Db(p.AllowManualChange),
+                    Db(p.AutomaticReconcileWhenUnsynched), Db(p.AllowManualReconciliation), Db(p.RequirePsm), Db(p.RecordSessions), Db(Cut(p.PsmServerId, 200)),
+                    Db(p.RequireDualControl), Db(p.EnforceExclusiveAccess), Db(p.EnforceOneTimePassword),
+                    Db(p.RequireReasonForAccess), Db(p.VerifyOnAdd), Db(p.ChangeOnAdd), Db(p.ChangePasswordInResetMode));
+            }
+        });
+
+        yield return ("stg_shd_platform_properties", t =>
+        {
+            foreach (var p in snapshot.Platforms)
+            {
+                foreach (var (kind, name, displayName) in p.Properties)
+                {
+                    t.Rows.Add(batchId, source, Cut(p.Id, 100), kind, Cut(name, 200), Db(Cut(displayName, 200)));
+                }
+            }
+        });
+
+        yield return ("stg_shd_safes", t =>
+        {
+            foreach (var s in snapshot.Safes)
+            {
+                t.Rows.Add(batchId, source, s.SafeNumber, Cut(s.SafeUrlId, 300), Cut(s.SafeName, 300), Db(Cut(s.Description, 1000)), Db(Cut(s.Location, 400)),
+                    Db(Cut(s.CreatorId, 100)), Db(Cut(s.CreatorName, 513)), Db(s.OlacEnabled), Db(Cut(s.ManagingCpm, 200)), Db(s.VersionsRetention), Db(s.DaysRetention),
+                    Db(s.AutoPurgeEnabled), Db(s.CreationTime), Db(s.LastModificationTime), Db(s.IsExpiredMember));
+            }
+        });
+
+        yield return ("stg_shd_accounts", t =>
+        {
+            foreach (var a in snapshot.Accounts)
+            {
+                t.Rows.Add(batchId, source, a.Id, a.SafeNumber, a.FileId, Db(Cut(a.SafeName, 300)), Db(Cut(a.Name, 512)), Db(Cut(a.Address, 512)),
+                    Db(Cut(a.UserName, 512)), Db(Cut(a.PlatformId, 100)), Db(Cut(a.SecretType, 50)), Db(a.CreatedTime), Db(a.CategoryModificationTime),
+                    Db(a.AutoManaged), Db(Cut(a.ManualReason, 1000)), Db(Cut(a.CpmStatus, 50)), Db(a.LastModifiedTime), Db(a.LastReconciledTime), Db(a.LastVerifiedTime),
+                    Db(Cut(a.RemoteMachines, 4000)), Db(a.AccessRestrictedToRemoteMachines));
+            }
+        });
+
+        yield return ("stg_shd_account_properties", t =>
+        {
+            foreach (var a in snapshot.Accounts)
+            {
+                foreach (var (name, value) in a.Properties) t.Rows.Add(batchId, source, a.Id, Cut(name, 256), Db(Cut(value, 4000)));
+            }
+        });
+
+        yield return ("stg_shd_account_cpm_activity", t =>
+        {
+            foreach (var a in snapshot.Accounts)
+            {
+                foreach (var c in a.CpmActivity)
+                {
+                    t.Rows.Add(batchId, source, a.Id, c.Code, Db(Cut(c.Activity, 200)), Db(c.Time), Db(Cut(c.UserName, 256)),
+                        Db(Cut(c.Reason, 1000)), Db(Cut(c.MoreInfo, 1000)));
+                }
+            }
+        });
+
+        // D-280: read by this pull or kept from an earlier one, so staging has the details of every account known.
+        yield return ("stg_shd_account_details", t =>
+        {
+            foreach (var a in snapshot.Accounts)
+            {
+                if (a.Detail is not { } d) continue;
+                t.Rows.Add(batchId, source, a.Id, Db(d.CategoryModificationTime), Db(Cut(d.DeviceType, 100)), Db(Cut(d.CreationMethod, 100)),
                     Db(Cut(d.LogonSafe, 300)), Db(Cut(d.LogonFolder, 300)), Db(Cut(d.LogonName, 512)),
                     Db(Cut(d.ReconcileSafe, 300)), Db(Cut(d.ReconcileFolder, 300)), Db(Cut(d.ReconcileName, 512)), a.DetailReadThisPull,
                     Db(Cut(d.Folder, 300)));
             }
-        }
+        });
 
-        foreach (var m in snapshot.Members)
+        yield return ("stg_shd_safe_members", t =>
         {
-            var row = tables.DirectSafeMembers.NewRow();
-            row["ImportBatchId"] = batchId;
-            row["SourceFileName"] = source;
-            row["SafeUrlId"] = Cut(m.SafeUrlId ?? m.SafeName, 300);
-            row["SafeName"] = Cut(m.SafeName, 300);
-            row["SafeNumber"] = m.SafeNumber;
-            row["MemberId"] = m.MemberId;
-            row["MemberName"] = Cut(m.MemberName, 300);
-            row["MemberType"] = Db(Cut(m.MemberType, 20));
-            row["MembershipExpirationDate"] = Db(m.ExpirationDate);
-            row["IsExpiredMembershipEnable"] = Db(m.IsExpiredMembershipEnable);
-            row["IsPredefinedUser"] = Db(m.IsPredefinedUser);
-            row["IsReadOnly"] = Db(m.IsReadOnly);
-            // Column names are the REST names in PascalCase, as in stg_pc_entitlements; a permission PVWA didn't send stays NULL.
-            var permissions = m.Permissions.ToDictionary(p => p.Key, p => p.Value, StringComparer.OrdinalIgnoreCase);
-            foreach (var permission in DirectPermissionColumns)
+            foreach (var m in snapshot.Members)
             {
-                row[permission] = permissions.TryGetValue(permission, out var granted) ? granted : DBNull.Value;
+                var row = t.NewRow();
+                row["ImportBatchId"] = batchId;
+                row["SourceFileName"] = source;
+                row["SafeUrlId"] = Cut(m.SafeUrlId ?? m.SafeName, 300);
+                row["SafeName"] = Cut(m.SafeName, 300);
+                row["SafeNumber"] = m.SafeNumber;
+                row["MemberId"] = m.MemberId;
+                row["MemberName"] = Cut(m.MemberName, 300);
+                row["MemberType"] = Db(Cut(m.MemberType, 20));
+                row["MembershipExpirationDate"] = Db(m.ExpirationDate);
+                row["IsExpiredMembershipEnable"] = Db(m.IsExpiredMembershipEnable);
+                row["IsPredefinedUser"] = Db(m.IsPredefinedUser);
+                row["IsReadOnly"] = Db(m.IsReadOnly);
+                // Column names are the REST names in PascalCase, as in stg_pc_entitlements; a permission PVWA didn't send stays NULL.
+                var permissions = m.Permissions.ToDictionary(p => p.Key, p => p.Value, StringComparer.OrdinalIgnoreCase);
+                foreach (var permission in DirectPermissionColumns)
+                {
+                    row[permission] = permissions.TryGetValue(permission, out var granted) ? granted : DBNull.Value;
+                }
+                t.Rows.Add(row);
             }
-            tables.DirectSafeMembers.Rows.Add(row);
-        }
+        });
 
-        foreach (var u in snapshot.Users)
+        yield return ("stg_shd_users", t =>
         {
-            tables.DirectUsers.Rows.Add(batchId, source, u.Id, Cut(u.UserName, 256), Db(Cut(u.Source, 50)), Db(Cut(u.UserType, 100)), Db(u.ComponentUser),
-                Db(Cut(u.Location, 400)), u.Enabled, Db(u.Suspended), Db(Cut(u.FirstName, 200)), Db(Cut(u.MiddleName, 200)), Db(Cut(u.LastName, 200)),
-                u.DetailsRead, Db(Cut(u.Organization, 200)), Db(Cut(u.Department, 200)), Db(Cut(u.Title, 200)), Db(Cut(u.Profession, 200)),
-                Db(Cut(u.Email, 320)), Db(Cut(u.HomeEmail, 320)), Db(Cut(u.OtherEmail, 320)), Db(Cut(u.HomePage, 400)),
-                Db(Cut(u.UserDn, 1000)), Db(Cut(u.DistinguishedName, 1000)), Db(Cut(u.Description, 400)),
-                Db(u.ExpiryDate), Db(u.LastSuccessfulLoginDate), Db(u.PasswordNeverExpires), Db(u.ChangePassOnNextLogon));
-            foreach (var (kind, value) in u.Authorizations)
+            foreach (var u in snapshot.Users)
             {
-                tables.DirectUserAuthorizations.Rows.Add(batchId, source, u.Id, kind, Cut(value, 200));
+                t.Rows.Add(batchId, source, u.Id, Cut(u.UserName, 256), Db(Cut(u.Source, 50)), Db(Cut(u.UserType, 100)), Db(u.ComponentUser),
+                    Db(Cut(u.Location, 400)), u.Enabled, Db(u.Suspended), Db(Cut(u.FirstName, 200)), Db(Cut(u.MiddleName, 200)), Db(Cut(u.LastName, 200)),
+                    u.DetailsRead, Db(Cut(u.Organization, 200)), Db(Cut(u.Department, 200)), Db(Cut(u.Title, 200)), Db(Cut(u.Profession, 200)),
+                    Db(Cut(u.Email, 320)), Db(Cut(u.HomeEmail, 320)), Db(Cut(u.OtherEmail, 320)), Db(Cut(u.HomePage, 400)),
+                    Db(Cut(u.UserDn, 1000)), Db(Cut(u.DistinguishedName, 1000)), Db(Cut(u.Description, 400)),
+                    Db(u.ExpiryDate), Db(u.LastSuccessfulLoginDate), Db(u.PasswordNeverExpires), Db(u.ChangePassOnNextLogon));
             }
-        }
+        });
 
-        // D-281: the Safe-member groups' AD users.
-        if (snapshot.AdGroups is { } ad) MapAdGroups(ad, tables, batchId, source);
+        yield return ("stg_shd_user_authorizations", t =>
+        {
+            foreach (var u in snapshot.Users)
+            {
+                foreach (var (kind, value) in u.Authorizations) t.Rows.Add(batchId, source, u.Id, kind, Cut(value, 200));
+            }
+        });
+
+        yield return ("stg_shd_groups", t =>
+        {
+            foreach (var g in snapshot.Groups)
+            {
+                t.Rows.Add(batchId, source, g.Id, Cut(g.Name, 256), Db(Cut(g.GroupType, 50)), Db(Cut(g.Location, 400)), Db(Cut(g.Description, 1000)),
+                    Db(Cut(g.Directory, 256)), Db(Cut(g.Dn, 1000)));
+            }
+        });
+
+        yield return ("stg_shd_group_members", t =>
+        {
+            foreach (var g in snapshot.Groups)
+            {
+                foreach (var memberId in g.MemberIds) t.Rows.Add(batchId, source, g.Id, memberId, Db(Cut(g.MemberNames.GetValueOrDefault(memberId), 256)));
+            }
+        });
 
         // D-282: only when the list was read, so a refused list leaves the Load's applications as they are.
-        foreach (var app in snapshot.ApplicationsRead ? snapshot.Applications : [])
+        var applications = snapshot.ApplicationsRead ? snapshot.Applications : [];
+        yield return ("stg_shd_applications", t =>
         {
-            tables.DirectApplications.Rows.Add(batchId, source, Cut(app.AppId, 256), Db(Cut(app.Description, 1000)), Db(Cut(app.Location, 400)), Db(app.Disabled),
-                Db(Cut(app.ExpirationDate, 100)), Db(app.AccessPermittedFrom), Db(app.AccessPermittedTo), Db(app.AllowExtendedAuthenticationRestrictions),
-                Db(Cut(app.BusinessOwnerFirstName, 200)), Db(Cut(app.BusinessOwnerLastName, 200)), Db(Cut(app.BusinessOwnerEmail, 320)),
-                Db(Cut(app.BusinessOwnerPhone, 100)), app.AuthenticationsRead);
-            foreach (var a in app.Authentications)
+            foreach (var app in applications)
             {
-                tables.DirectApplicationAuthentications.Rows.Add(batchId, source, Cut(app.AppId, 256), Db(Cut(a.AuthId, 100)), Cut(a.AuthType, 100),
-                    Db(Cut(a.AuthValue, 1000)), Db(Cut(a.Comment, 1000)), Db(a.IsFolder), Db(a.AllowInternalScripts),
-                    Db(Cut(a.Subject, 1000)), Db(Cut(a.Issuer, 1000)), Db(Cut(a.SubjectAlternativeName, 1000)));
+                t.Rows.Add(batchId, source, Cut(app.AppId, 256), Db(Cut(app.Description, 1000)), Db(Cut(app.Location, 400)), Db(app.Disabled),
+                    Db(Cut(app.ExpirationDate, 100)), Db(app.AccessPermittedFrom), Db(app.AccessPermittedTo), Db(app.AllowExtendedAuthenticationRestrictions),
+                    Db(Cut(app.BusinessOwnerFirstName, 200)), Db(Cut(app.BusinessOwnerLastName, 200)), Db(Cut(app.BusinessOwnerEmail, 320)),
+                    Db(Cut(app.BusinessOwnerPhone, 100)), app.AuthenticationsRead);
             }
-        }
+        });
 
-        foreach (var g in snapshot.Groups)
+        yield return ("stg_shd_application_authentications", t =>
         {
-            tables.DirectGroups.Rows.Add(batchId, source, g.Id, Cut(g.Name, 256), Db(Cut(g.GroupType, 50)), Db(Cut(g.Location, 400)), Db(Cut(g.Description, 1000)),
-                Db(Cut(g.Directory, 256)), Db(Cut(g.Dn, 1000)));
-            foreach (var memberId in g.MemberIds)
+            foreach (var app in applications)
             {
-                tables.DirectGroupMembers.Rows.Add(batchId, source, g.Id, memberId, Db(Cut(g.MemberNames.GetValueOrDefault(memberId), 256)));
+                foreach (var a in app.Authentications)
+                {
+                    t.Rows.Add(batchId, source, Cut(app.AppId, 256), Db(Cut(a.AuthId, 100)), Cut(a.AuthType, 100),
+                        Db(Cut(a.AuthValue, 1000)), Db(Cut(a.Comment, 1000)), Db(a.IsFolder), Db(a.AllowInternalScripts),
+                        Db(Cut(a.Subject, 1000)), Db(Cut(a.Issuer, 1000)), Db(Cut(a.SubjectAlternativeName, 1000)));
+                }
             }
-        }
+        });
+
+        // D-281: the Safe-member groups' AD users.
+        yield return ("stg_shd_ad_group_reads", t => { if (snapshot.AdGroups is { } ad) FillAdGroupReads(ad, t, batchId, source); });
+        yield return ("stg_shd_ad_group_members", t => { if (snapshot.AdGroups is { } ad) FillAdGroupMembers(ad, t, batchId, source); });
     }
 
     /// <summary>D-281: the AD reads into stg_shd_ad_group_reads and stg_shd_ad_group_members (a pull's, or the standalone read's).</summary>
     public static void MapAdGroups(AdGroupExpansion ad, StagingTables tables, Guid batchId, string source)
     {
+        FillAdGroupReads(ad, tables.DirectAdGroupReads, batchId, source);
+        FillAdGroupMembers(ad, tables.DirectAdGroupMembers, batchId, source);
+    }
+
+    private static void FillAdGroupReads(AdGroupExpansion ad, DataTable t, Guid batchId, string source)
+    {
         foreach (var r in ad.Reads)
         {
-            tables.DirectAdGroupReads.Rows.Add(batchId, source, r.Group.Source, Cut(r.Group.Ref, 256), Db(Cut(r.Group.Name, 256)), Db(Cut(r.Group.Dn, 1000)),
+            t.Rows.Add(batchId, source, r.Group.Source, Cut(r.Group.Ref, 256), Db(Cut(r.Group.Name, 256)), Db(Cut(r.Group.Dn, 1000)),
                 Db(Cut(r.DomainName, 256)), r.Status, Db(r.MemberCount), Db(Cut(r.Message, 1000)));
         }
+    }
+
+    private static void FillAdGroupMembers(AdGroupExpansion ad, DataTable t, Guid batchId, string source)
+    {
         foreach (var m in ad.Members)
         {
-            tables.DirectAdGroupMembers.Rows.Add(batchId, source, m.Group.Source, Cut(m.Group.Ref, 256), Cut(m.DomainName, 256), Cut(m.User.SamAccountName, 256),
+            t.Rows.Add(batchId, source, m.Group.Source, Cut(m.Group.Ref, 256), Cut(m.DomainName, 256), Cut(m.User.SamAccountName, 256),
                 Db(Cut(m.User.DistinguishedName, 1000)), Db(Cut(m.User.ObjectSid, 200)), Db(Cut(m.User.DisplayName, 400)), m.User.IsEnabled,
                 Db(Cut(m.User.NestedPath, 1000)));
         }
@@ -408,6 +532,13 @@ public sealed class StagingTables
 
     /// <summary>Every table, in the order they are written.</summary>
     public IEnumerable<DataTable> All => [.. Evd, .. Direct];
+
+    /// <summary>The stg_shd_* table names, in the order they are written.</summary>
+    public static IReadOnlyList<string> DirectTableNames { get; } = [.. new StagingTables().Direct.Select(t => t.TableName)];
+
+    /// <summary>The table with this name (as staged, for example "stg_sh_users").</summary>
+    public DataTable Get(string tableName) =>
+        All.FirstOrDefault(t => t.TableName == tableName) ?? throw new ArgumentException($"No staging table '{tableName}'.", nameof(tableName));
 
     private static DataTable Table(string name, params (string Name, Type Type)[] columns)
     {

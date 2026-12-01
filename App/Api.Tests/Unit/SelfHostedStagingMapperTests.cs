@@ -384,4 +384,83 @@ public class SelfHostedStagingMapperTests
             Assert.Equal("PVWA REST (test)", row["SourceFileName"]);
         }
     }
+
+    /// <summary>D-376: a snapshot that puts at least one row in every staging table.</summary>
+    private static PvwaSnapshot EveryTable()
+    {
+        var group = new SafeMemberGroup("SELFHOSTED", "30", "Vault Admins", "CN=VA");
+        var snapshot = new PvwaSnapshot
+        {
+            Users = { new PvwaUser(47, "adm.jesse", "LDAP", "EPVUser", "\\", true, "Jesse", "Smith", "j@example.com") { Authorizations = [("VaultAuthorization", "AuditUsers")] } },
+            Groups = { new PvwaGroup(30, "Vault Admins", "Directory", "\\", null, [47]) },
+            Safes = { new PvwaSafe(59, "My%20Safe", "My Safe", "\\", "Administrator", null, 30, null) },
+            Members = { new PvwaMember(59, "My Safe", 47, "adm.jesse", false, null, new Dictionary<string, bool> { ["listAccounts"] = true }) },
+            Accounts =
+            {
+                Account(props: new Dictionary<string, string> { ["LogonDomain"] = "CORP", [new string('P', 40)] = "long" }) with
+                {
+                    CpmActivity = [new PvwaCpmActivity(22, "CPM Verify Password", null, null, null, null)],
+                    Detail = new PvwaAccountDetail("59_3", null, "Operating System", null, null, null, null, null, null, null)
+                }
+            },
+            Platforms = { new PvwaPlatform("UnixSSH", "Unix via SSH", null, true, "regular") { Properties = [("Required", "Address", "Address")] } },
+            ApplicationsRead = true,
+            AdGroups = new AdGroupExpansion()
+        };
+        snapshot.Applications.Add(new PvwaApplication("APP_Pay", "Payroll", "\\Applications", false, null)
+        {
+            AuthenticationsRead = true, Authentications = [new PvwaApplicationAuthentication("1", "machineAddress", "192.0.2.10", null)]
+        });
+        snapshot.AdGroups.Reads.Add(new AdGroupRead(group, "Found", "company.com", 1, null));
+        snapshot.AdGroups.Members.Add(new AdGroupMember(group, "company.com", new BlueTrack.Api.AdDiscovery.DirectoryUser("ann", "CN=ann,DC=company,DC=com", null, "Ann Lee", true)));
+        return snapshot;
+    }
+
+    private static List<string> Rows(DataTable table) =>
+        [.. table.Rows.Cast<DataRow>().Select(r => string.Join("|", r.ItemArray.Select(v => v is DBNull ? "NULL" : Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture))))];
+
+    [Fact]
+    public void MapOneAtATime_GivesTheSameTablesRowsAndWarningsAsMap_InTheSameOrder()
+    {
+        var snapshot = EveryTable();
+        var all = Map(snapshot);
+        var warnings = new List<string>();
+
+        var oneAtATime = new SelfHostedStagingMapper().MapOneAtATime(snapshot, Batch, "PVWA REST (test)", warnings).ToList();
+
+        Assert.Equal(all.All.Select(t => t.TableName), oneAtATime.Select(t => t.TableName));
+        Assert.All(all.All, t => Assert.NotEmpty(t.Rows.Cast<DataRow>()));   // the snapshot reaches every table
+        foreach (var (expected, actual) in all.All.Zip(oneAtATime))
+        {
+            Assert.Equal(expected.Columns.Cast<DataColumn>().Select(c => (c.ColumnName, c.DataType)), actual.Columns.Cast<DataColumn>().Select(c => (c.ColumnName, c.DataType)));
+            Assert.Equal(Rows(expected), Rows(actual));
+        }
+        Assert.Equal(all.Warnings, warnings);
+        Assert.Contains(warnings, w => w.Contains("over 29 characters"));
+        Assert.Equal(StagingTables.DirectTableNames, all.Direct.Select(t => t.TableName));
+    }
+
+    [Fact]
+    public void MapOneAtATime_FillsATableOnlyWhenAskedFor_AndKeepsNoHoldOnTheOnesHandedOver()
+    {
+        var snapshot = EveryTable();
+        using var tables = new SelfHostedStagingMapper().MapOneAtATime(snapshot, Batch, "PVWA REST (test)", []).GetEnumerator();
+
+        var handedOver = TakeWeakly(tables);   // the first table, held only weakly here
+        Assert.True(tables.MoveNext());          // the next one is filled
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.False(handedOver.IsAlive);        // so a writer that lets each table go holds one at a time
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference TakeWeakly(IEnumerator<DataTable> tables)
+    {
+        Assert.True(tables.MoveNext());
+        Assert.Equal("stg_sh_users", tables.Current.TableName);
+        Assert.Single(tables.Current.Rows.Cast<DataRow>());
+        return new WeakReference(tables.Current);
+    }
 }

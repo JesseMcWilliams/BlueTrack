@@ -8,6 +8,8 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Changed
 
+- **A pull uses less memory while it saves what it read.** A Self-Hosted Direct pull now prepares and saves its staging tables one at a time instead of preparing them all first, which roughly halves the memory that step needs on a large vault. Nothing else about the pull changes.
+
 ### Fixed
 
 - **Upgrading no longer erases the nightly jobs' history.** The installer used to delete and recreate the Import and Load SQL Agent job on every upgrade, which erased its run history, put the run time back to 2:00 AM and turned a disabled job back on. It now updates the job in place: the history, a run time you changed and a job you disabled are kept, and the installer prints a warning when the job is disabled. The Audit Log Purge job script works the same way. (Operations Guide)

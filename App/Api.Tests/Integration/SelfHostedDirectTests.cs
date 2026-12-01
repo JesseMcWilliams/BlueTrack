@@ -216,8 +216,8 @@ public class SelfHostedDirectTests
             // 3 accounts x (UserName, Address, PolicyID, LogonDomain)
             Assert.Equal((1, 1, 1, 1, 1, 3, 12, 1), await Counts());
 
-            // A second pull replaces the first; it doesn't add to it.
-            await repository.StageAsync(new SelfHostedStagingMapper().Map(Snapshot(1), Guid.NewGuid(), "PVWA REST (test)"), CancellationToken.None);
+            // A second pull replaces the first; it doesn't add to it. Staged one table at a time, as a pull does (D-376).
+            await repository.StageAsync(new SelfHostedStagingMapper().MapOneAtATime(Snapshot(1), Guid.NewGuid(), "PVWA REST (test)", []), CancellationToken.None);
             Assert.Equal((1, 1, 1, 1, 1, 1, 4, 1), await Counts());
 
             // The keys the Load joins on are the EVD's: safe id, SafeID_FileID account ids, owner id and type.
