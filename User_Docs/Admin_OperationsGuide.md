@@ -174,7 +174,7 @@ If the Import or Load failed, the step still fails afterwards, so SQL Server Age
 
 **Being told it failed:** turn on the **NightlyImportFailed** notification (**Admin > Notifications**, `Admin_SettingsReference_Notifications.md`). Within about 5 minutes of an Import, Load or snapshot failing, or of a run still unfinished after 4 hours, it emails the step, the error and the files that failed. It can't see a job that never starts (SQL Server Agent stopped, or the job disabled); `Tools\Test-BlueTrackHealth.ps1` and the query below show those.
 
-**Upgrading from the two-step job:** an install whose job was created before this change still has separate Import and Load steps and takes the snapshot only when both succeed, so a failed night leaves a gap in Trends. Recreate the job once with `.\Install-BlueTrack.ps1 -Step Db.NightlyJob`.
+**Upgrading from the two-step job:** an install whose job was created before this change still has separate Import and Load steps and takes the snapshot only when both succeed, so a failed night leaves a gap in Trends. Update the job once with `.\Install-BlueTrack.ps1 -Step Db.NightlyJob`.
 
 **Where the Import step gets its settings:** the job's Import step runs `usp_Import_Configured`, which reads the CyberArk sources saved on **Admin > Data Sources** (which sources to import, the export folder and file names). Self-Hosted is pulled from PVWA by the API before the job (at the pull time); the Import step only checks that the latest pull succeeded and is less than 20 hours old. Changes there apply from the next nightly run; the job itself doesn't need changing. If nothing has been saved, the Import step fails with a message saying where to set them.
 
@@ -202,7 +202,7 @@ ORDER BY h.instance_id DESC;
 
 **Re-running it manually** (e.g. after fixing a bad export file): a successful **Pull now** on Admin > Data Sources starts this job for you (D-302). Otherwise, either restart the job through SQL Server Agent (`EXEC msdb.dbo.sp_start_job @job_name = 'BlueTrack (BlueTrack) - Import and Load';`), or run `EXEC usp_RunNightlyImportLoad;` against the target database, which does exactly what the job does. Running a snapshot again the same day replaces that day's snapshot. For more control, run the Import and Load yourself — see `Admin_DeploymentRunbook.md`'s "First Data Load" section for the exact `usp_Import_All`/`usp_RunFullLoad` call shape and its real prerequisites (for Self-Hosted, a successful pull first, with `@SelfHostedStaged = 1`; for Privilege Cloud, the SQL Server *service account*, not your own login, needs read access to the export folder).
 
-**Never edit `Database/Manual/04_BlueTrack_ScheduleImportLoadJob.sql` for a routine change.** Change the export folder, file names, Self-Hosted Direct settings or sources on Admin > Data Sources. To change the 2:00 AM run time, use `sp_update_schedule` against the existing job's schedule; there's no need to touch the script at all.
+**Never edit `Database/Manual/04_BlueTrack_ScheduleImportLoadJob.sql` for a routine change.** Change the export folder, file names, Self-Hosted Direct settings or sources on Admin > Data Sources. To change the 2:00 AM run time, use `sp_update_schedule` against the existing job's schedule; there's no need to touch the script at all. From 1.5.6 an upgrade keeps the time you set and the job's run history; a job you disabled stays disabled, and the installer prints a WARNING about it. Before 1.5.6, each upgrade recreated the job at 2:00 AM and its history was lost.
 
 ## Self-Hosted Direct Pulls
 
