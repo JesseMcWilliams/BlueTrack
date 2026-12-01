@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-01 | A Self-Hosted Direct pull stages its tables one at a time (less memory while saving) | Release notes only (no user-visible behavior change) |
 | 2026-11-19 | An upgrade updates the Import and Load and Audit Log Purge jobs in place: their history, a changed run time and a disabled job are kept (a WARNING for a disabled job) | Admin_OperationsGuide.md (done); Admin_DeploymentRunbook.md (done) |
 | 2026-11-18 | Application event log gets each pull's start and outcome, each API start, and the memory released (source .NET Runtime) | Admin_OperationsGuide.md "A Nightly Pull Didn't Run" (done) |
 | 2026-11-18 | `Get-BlueTrackResourceUsage.ps1` saves the listed statements' query plans (`-NoPlans` to skip) | Tools README (done); Admin_OperationsGuide.md (the "Performance" note: send the plans folder too) |

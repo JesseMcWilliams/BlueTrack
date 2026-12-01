@@ -317,7 +317,14 @@ public sealed class SelfHostedDirectRepository(IDbConnectionFactory connectionFa
     /// DELETE, not TRUNCATE: the app's database account has no ALTER (Database/Manual/02).
     /// The Requests and Confirmations tables (dual-control workflow) have no REST source and are emptied.
     /// </summary>
-    public async Task StageAsync(StagingTables tables, CancellationToken ct)
+    public Task StageAsync(StagingTables tables, CancellationToken ct) => StageAsync(tables.All, ct);
+
+    /// <summary>
+    /// Replaces every stg_sh_* and stg_shd_* table with <paramref name="tables"/>, in one transaction. D-376: each table
+    /// is written and let go before the next is asked for, so a lazily filled sequence
+    /// (<see cref="SelfHostedStagingMapper.MapOneAtATime"/>) holds one table's rows at a time.
+    /// </summary>
+    public async Task StageAsync(IEnumerable<DataTable> tables, CancellationToken ct)
     {
         using var raw = connectionFactory.Create();
         var connection = (SqlConnection)raw;
@@ -326,13 +333,13 @@ public sealed class SelfHostedDirectRepository(IDbConnectionFactory connectionFa
 
         string[] evdShaped = ["stg_sh_users", "stg_sh_groups", "stg_sh_groupmembers", "stg_sh_safes", "stg_sh_owners", "stg_sh_files",
                               "stg_sh_objectproperties", "stg_sh_requests", "stg_sh_confirmations", "stg_sh_platforms"];
-        foreach (var table in evdShaped.Concat(tables.Direct.Select(t => t.TableName)))
+        foreach (var table in evdShaped.Concat(StagingTables.DirectTableNames))
         {
             await using var delete = new SqlCommand($"DELETE FROM dbo.{table}", connection, transaction) { CommandTimeout = 600 };
             await delete.ExecuteNonQueryAsync(ct);
         }
 
-        foreach (var data in tables.All)
+        foreach (var data in tables)
         {
             if (data.Rows.Count == 0) continue;
             using var bulk = new SqlBulkCopy(connection, SqlBulkCopyOptions.Default, transaction)

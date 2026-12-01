@@ -261,9 +261,9 @@ public sealed class SelfHostedDirectPullService(
 
         options.Progress?.Begin(PullProgress.Steps.Staging);
         var batchId = Guid.NewGuid();
-        var mapper = new SelfHostedStagingMapper();
-        var tables = mapper.Map(snapshot, batchId, $"PVWA REST ({host})");
-        await repository.StageAsync(tables, ct);
+        // D-376: one table at a time, each written and let go before the next is filled.
+        var mappingWarnings = new List<string>();
+        await repository.StageAsync(new SelfHostedStagingMapper().MapOneAtATime(snapshot, batchId, $"PVWA REST ({host})", mappingWarnings), ct);
         await repository.PruneAccountDetailCacheAsync();
         options.Progress?.Complete();
 
@@ -274,7 +274,7 @@ public sealed class SelfHostedDirectPullService(
             notes.AddRange(whichSafes);
         }
         notes.AddRange(snapshot.Warnings);
-        notes.AddRange(tables.Warnings);
+        notes.AddRange(mappingWarnings);
         var message = notes.Count == 0 ? null : string.Join(" | ", notes);
         await repository.CompleteAsync(pullKey, "Succeeded", counts, message, batchId, baseline);
         return new PullOutcome("Succeeded", message, counts, pullKey);
