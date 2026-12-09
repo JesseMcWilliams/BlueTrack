@@ -1,6 +1,6 @@
 # BlueTrack: Handoff, 2026-11-10
 
-> **Stage: Archive (superseded by `Archive_Reference_Handoff-2026-11-12.md`, then `Reference_Handoff-2026-11-19.md`).** Was the point-in-time snapshot of 2026-11-10. Written on 2026-11-10 for whoever picks the project up next (a person or another Claude session). Supersedes `Archive_Reference_Handoff-2026-11-06.md` (1.5.3, D-337 to D-351), which, with `Archive_Reference_Handoff-2026-11-05.md` and `Archive_Reference_Handoff-2026-10-21.md`, stays the place for that history. Facts about the code live in the code and the other `Claude_Docs/` files; this note points at them.
+> **Stage: Archive (superseded by `Archive_Reference_Handoff-2026-11-12.md`, then `Archive_Reference_Handoff-2026-11-19.md`, then `Reference_Handoff-2026-12-09.md`).** Was the point-in-time snapshot of 2026-11-10. Written on 2026-11-10 for whoever picks the project up next (a person or another Claude session). Supersedes `Archive_Reference_Handoff-2026-11-06.md` (1.5.3, D-337 to D-351), which, with `Archive_Reference_Handoff-2026-11-05.md` and `Archive_Reference_Handoff-2026-10-21.md`, stays the place for that history. Facts about the code live in the code and the other `Claude_Docs/` files; this note points at them.
 
 ## 1. Where things stand
 
