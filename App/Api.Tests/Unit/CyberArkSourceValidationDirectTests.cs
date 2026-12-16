@@ -89,6 +89,46 @@ public class CyberArkSourceValidationDirectTests
         Assert.Equal((false, 7, 1000), (s.DetailRefreshEnabled, s.DetailRefreshDays, s.DetailRefreshMaxAccounts));
     }
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    public void IncludeBuiltInSafes_IsKept_WhileSelfHostedIsOn(bool selfHosted, bool include, bool expected)
+    {
+        // D-379: Normalize left it out, so every save stored false.
+        var s = CyberArkSourceValidation.Normalize(new CyberArkSourceSettings { ImportSelfHosted = selfHosted, IncludeBuiltInSafes = include });
+        Assert.Equal(expected, s.IncludeBuiltInSafes);
+    }
+
+    [Fact]
+    public void Normalize_KeepsEverySetting_ThatIsAlreadyClean()
+    {
+        // D-379: a setting Normalize forgets is silently saved as its default. Every property gets a value that isn't its
+        // default (so a new property must be added here), and an already-clean value must come back unchanged.
+        var clean = new CyberArkSourceSettings
+        {
+            ImportPrivilegeCloud = true, ExportFolderPath = @"C:\Data\Exports",
+            PlatformsFileName = "p.csv", UsersFileName = "u.csv", GroupsFileName = "g.csv", GroupMembersFileName = "gm.csv",
+            SafesFileName = "s.csv", AccountsFileName = "a.csv", EntitlementsFileName = "e.csv",
+            ImportSelfHosted = true, SelfHostedSource = "Direct", PvwaBaseUrl = "https://pvwa.example.com",
+            PvwaFallbackUrls = "https://pvwa2.example.com", IncludeBuiltInSafes = true, PvwaCredentialKey = 9, PvwaLogonMethod = "LDAP",
+            DirectPullTime = "00:45", DirectMaxChangePercent = 33, DirectPullTimeLimitMinutes = 60,
+            DetailRefreshEnabled = true, DetailRefreshDays = 3, DetailRefreshMaxAccounts = 50
+        };
+        var defaults = new CyberArkSourceSettings();
+        var normalized = CyberArkSourceValidation.Normalize(clean);
+
+        foreach (var property in typeof(CyberArkSourceSettings).GetProperties())
+        {
+            var value = property.GetValue(clean);
+            if (property.Name != nameof(CyberArkSourceSettings.SelfHostedSource))   // always "Direct" (D-278)
+            {
+                Assert.False(Equals(value, property.GetValue(defaults)), $"{property.Name}: give it a value other than its default in this test");
+            }
+            Assert.True(Equals(value, property.GetValue(normalized)), $"{property.Name}: Normalize didn't keep it");
+        }
+    }
+
     [Fact]
     public void MissingAddressAndCredential_AreBothRequired()
     {
