@@ -55,6 +55,8 @@ What the folder needs:
 
 This is destructive (`RESTORE DATABASE ... WITH REPLACE`) — you'll be asked to type `YES` to confirm interactively, or pass `-Confirm:$false` for an unattended/scripted run. **This only restores the database.** Also redeploy the application build matching the backup's manifest `GitCommit` field (if one was recorded), so the running application and the restored database stay in sync — this script does not touch IIS, the published API, or the built SPA at all.
 
+**Sign-ins after a restore.** The database holds the keys that protect sign-in cookies, encrypted for the server that made them (D-381). Restored on the same server, users stay signed in as of the backup. Restored on a different server, those keys can't be read there: the API makes new ones and everyone signs in again once. Nothing else is lost.
+
 To also restore `msdb` (only if you've confirmed a SQL Agent job definition was actually lost as a result of the BlueTrack restore), pass `-RestoreMsdbFilePath` pointing at the corresponding `msdb` backup. You'll get a second, separate warning before that step runs, naming the instance-wide blast radius again.
 
 ### What this does not solve

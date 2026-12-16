@@ -49,6 +49,8 @@ builder.Services.AddBlueTrackAuthentication(builder.Configuration, builder.Envir
 // Windows Integrated Authentication to SQL Server (D-30) -- no SQL login,
 // no standing secret. See appsettings.json for the connection string shape.
 builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
+// D-381: the sign-in cookie's keys are kept in the database, so a recycle or restart doesn't sign everyone out.
+builder.Services.AddBlueTrackDataProtection();
 builder.Services.AddScoped<IdentityProviderRepository>();
 builder.Services.AddScoped<AppUserRepository>();
 builder.Services.AddScoped<AccountProgressRepository>();
