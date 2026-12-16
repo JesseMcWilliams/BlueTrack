@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-16 | The Accounts export has CPM Status and Managed by the CPM (D-382) | User_Guide.md (done); the import page's intro (done); release notes |
 | 2026-12-16 | Sign-in keys kept in the database (D-381): a restart no longer signs users out; a restore on another server signs them out once | Release notes; Admin_OperationsGuide.md (restore) |
 | 2026-12-16 | PVWA redirect (302) warnings name the redirect target; failed CPM activity and Application authentication calls are retried once (D-380) | Release notes only |
 | 2026-12-16 | "Include CyberArk's built-in Safes" is saved (it was always stored as off) | Release notes only (the page already describes the option) |

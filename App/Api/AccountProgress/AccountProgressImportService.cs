@@ -11,7 +11,7 @@ namespace BlueTrack.Api.AccountProgress;
 /// through the same rules as the edit page (AccountProgressBulkEditService.BuildRequest and
 /// AccountProgressSaveService): an account someone is editing is skipped, a rule that refuses a row doesn't stop the
 /// others, and each change is audited per account. A value is matched to its list by name, ignoring case. The
-/// identity columns (Username, Address, Account Name, Safe) are only for reading and are ignored.
+/// identity columns (Username, Address, Account Name, Safe) and D-382's CPM Status and Managed by the CPM are only for reading and are ignored.
 /// A blank cell leaves the field as it is, unless D-323's "clear blanks" is chosen: then a blank cell in a column the
 /// file has clears that field (not Stage or Status, which always have a value). D-323 also reads "Risk Score Override"
 /// and "Override Reason": a score sets the override (with the row's reason, else the form's; one is needed, as on

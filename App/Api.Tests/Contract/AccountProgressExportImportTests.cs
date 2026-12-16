@@ -63,9 +63,43 @@ public class AccountProgressExportImportTests(BlueTrackWebApplicationFactory fac
         response.EnsureSuccessStatusCode();
         var lines = (await response.Content.ReadAsStringAsync()).TrimStart('﻿').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal("Account Key,Username,Address,Account Name,Safe,Stage,Status,Risk Level,Account Type,Source of Record,Application,Owner,Business Unit,"
+        Assert.Equal("Account Key,Username,Address,Account Name,Safe,CPM Status,Managed by the CPM,Stage,Status,Risk Level,Account Type,Source of Record,Application,Owner,Business Unit,"
             + "Target Remediation Date,Actual Completion Date,Notes,Risk Score Override,Override Reason", lines[0]);
         Assert.Contains(lines.Skip(1), l => l.Contains("TestAccount03"));
+    }
+
+    [Fact]
+    public async Task Export_HasTheCpmStatus_AndWhetherTheCpmManagesIt_WhichTheImportIgnores()
+    {
+        // D-382: the page's CPM Status and Managed by the CPM columns, in the export too.
+        var accountKey = await CreateAccountAsync();
+        try
+        {
+            await using (var connection = new SqlConnection(TestDatabase.ConnectionString))
+                await connection.ExecuteAsync("UPDATE fact_account SET CPMStatus = 'failure', AutoManaged = 1, UserName = @name WHERE AccountKey = @accountKey",
+                    new { accountKey, name = $"D382_{accountKey}" });
+
+            var response = await Client("TestUser.Viewer").GetAsync($"/api/account-progress/export?format=csv&search=D382_{accountKey}");
+            response.EnsureSuccessStatusCode();
+            var lines = (await response.Content.ReadAsStringAsync()).TrimStart('﻿').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+            var headers = lines[0].Split(',');
+            var row = Assert.Single(lines.Skip(1)).Split(',');
+            Assert.Equal("failure", row[Array.IndexOf(headers, "CPM Status")]);
+            Assert.Equal("Yes", row[Array.IndexOf(headers, "Managed by the CPM")]);
+
+            // The import reads the export back: the two columns change nothing and aren't a problem.
+            var result = await ImportAsync(Upload($"Account Key,CPM Status,Managed by the CPM,Owner\n{accountKey},success,No,Imported Owner\n"));
+            Assert.Empty(Problems(result));
+            await using var check = new SqlConnection(TestDatabase.ConnectionString);
+            var (status, managed, owner) = await check.QuerySingleAsync<(string, bool, string)>(
+                "SELECT fa.CPMStatus, fa.AutoManaged, fap.OwnerName FROM fact_account fa JOIN dbo.fact_account_progress fap ON fap.AccountKey = fa.AccountKey WHERE fa.AccountKey = @accountKey",
+                new { accountKey });
+            Assert.Equal(("failure", true, "Imported Owner"), (status, managed, owner));
+        }
+        finally
+        {
+            await DeleteAccountAsync(accountKey);
+        }
     }
 
     // An account of its own: the four seeded test accounts are edited by tests that run alongside this one.

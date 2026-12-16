@@ -66,6 +66,9 @@ public sealed class AccountProgressExportRow
     public string? Address { get; init; }
     public string? AccountName { get; init; }
     public string? SafeName { get; init; }
+    /// <summary>D-382: the CPM's status and whether it manages the account, as the page shows them (read only).</summary>
+    public string? CPMStatus { get; init; }
+    public bool? AutoManaged { get; init; }
     public string? StageName { get; init; }
     public string? StatusName { get; init; }
     public string? RiskLevelName { get; init; }

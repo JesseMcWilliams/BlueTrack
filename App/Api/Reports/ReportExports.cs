@@ -127,6 +127,9 @@ public static class ReportExports
         new("Address", r => r.Address),
         new("Account Name", r => r.AccountName),
         new("Safe", r => r.SafeName),
+        // D-382: read only, like the identity columns; the import ignores them.
+        new("CPM Status", r => r.CPMStatus),
+        new("Managed by the CPM", r => r.AutoManaged is { } managed ? YesNo(managed) : null),
         new("Stage", r => r.StageName),
         new("Status", r => r.StatusName),
         new("Risk Level", r => r.RiskLevelName),

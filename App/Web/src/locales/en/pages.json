@@ -1,7 +1,7 @@
 {
   "accountProgressImport": {
     "toggle": "Import changes...",
-    "intro": "Export the list, change the values in the file and import it here, as CSV or Excel. Each row's \"Account Key\" finds the account; Username, Address, Account Name and Safe are only for reading. A Risk Score Override needs an Override Reason (or the reason below). Each row is saved with the same rules as the edit page.",
+    "intro": "Export the list, change the values in the file and import it here, as CSV or Excel. Each row's \"Account Key\" finds the account; Username, Address, Account Name, Safe, CPM Status and Managed by the CPM are only for reading. A Risk Score Override needs an Override Reason (or the reason below). Each row is saved with the same rules as the edit page.",
     "file": "File (CSV or Excel):",
     "reason": "Reason (to move an account to an earlier stage, or for an override with none):",
     "clearBlanks": "Clear a field when its cell is blank (otherwise a blank cell leaves the field as it is; Stage and Status are never cleared)",
