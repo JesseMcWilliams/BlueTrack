@@ -384,6 +384,10 @@ The customer's report showed 8.26 million reads for 16,524 accounts in the Load'
 
 The API's test hosts are the real Program, so D-374's event-log settings applied to them too: a CI run on the shared dev host added about 130 "BlueTrack API started" lines and test pulls' outcomes to the Windows Application log within a minute, among the dev site's own lines, which made the site's log unreadable when checking a deploy. Anything an installed site writes outside its own database (the event log, files, email) also happens in every test host unless the environment turns it off; here Development drops the EventLog provider.
 
+## 2026-12-16 -- An app pool that doesn't load its profile keeps Data Protection keys only in memory (D-381)
+
+ASP.NET Core keeps its Data Protection keys in the user profile, or for an IIS app pool in the registry, and if neither is available it uses an "ephemeral key repository" and logs a warning at each start. The installer leaves `loadUserProfile` off, so at the customer every recycle signed everyone out. Configure key storage explicitly (here the database, with DPAPI for the machine) rather than relying on where the framework finds room; search the start-up log for "ephemeral" after a deploy.
+
 ## 2026-12-16 -- A setting the save copies field by field was never stored (D-379)
 
 D-327 added `IncludeBuiltInSafes` to the settings model, the page, the repository and the pull, and its tests passed, but `CyberArkSourceValidation.Normalize` builds a new settings object field by field and didn't copy it, so every save stored false. No test saved the setting and read it back. When a save goes through a copy like `Normalize`, test that every property survives it; a reflection test over all properties catches the next one too.

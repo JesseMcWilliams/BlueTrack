@@ -97,6 +97,7 @@ instead.
 | 79 | `79_BlueTrack_StagingAccountIdIndex.sql` | D-368: index on `dbo.stg_shd_accounts (AccountId)`, for the account-detail cache prune after each pull and the Load's joins. |
 | 80 | `80_BlueTrack_ObjectPropertiesIndex.sql` | D-369: index on `dbo.stg_sh_objectproperties (CAOPSafeId, CAOPFileId)` including name and value, for `usp_Load_FactAccount`'s Self-Hosted pivot. |
 | 81 | `81_BlueTrack_RiskFindingsPrivilegedLookup.sql` | D-370: `web.usp_DeriveRiskFindings` as in 72, with the privileged-DNA lookup worked out once into an indexed temporary table. |
+| 82 | `82_BlueTrack_DataProtectionKeys.sql` | D-381: `web.data_protection_key`, the API's Data Protection key ring (the keys behind the sign-in cookie), each key encrypted with DPAPI for the server, so a restart no longer signs users out. |
 
 ## The baseline (D-195)
 
