@@ -192,6 +192,7 @@ $Steps = @(
     @{ Name = 'Iis.Reset'; Needs = @('ResetIis'); Description = 'iisreset so every IIS change takes effect (stops all sites briefly)'
         Condition = { $ResetIis }; SkipReason = 'ResetIis is off' }
     @{ Name = 'Iis.SiteRestart'; Description = 'Stop and start the BlueTrack site, so IIS re-applies its sign-in settings (stops only this site, briefly)' }
+    @{ Name = 'Iis.KeepAlive'; Needs = @('Hostname'); Description = 'Register the keep-alive scheduled task (every 5 minutes, as SYSTEM, a request that starts the API again after an IIS recycle, D-378) and check its first run' }
     @{ Name = 'Smoke'; Needs = @('Hostname'); Description = 'Call the Deployment Info health check'
         Condition = { -not $SkipSmokeTest }; SkipReason = '-SkipSmokeTest' }
 )
@@ -596,6 +597,12 @@ $StepActions = @{
         # cleared the /api/... login loop where iisreset didn't.
         Import-IisModule
         Restart-BlueTrackSite -SiteName $SiteName
+    }
+    'Iis.KeepAlive'   = {
+        # D-378: preload doesn't start the API after a recycle when Anonymous
+        # is off or Require SSL is on; this task does, whatever the cause.
+        Import-IisModule
+        Register-BlueTrackKeepAliveTask -SiteName $SiteName -Hostname $Hostname -HttpsPort $HttpsPort
     }
     'Smoke'           = {
         Start-Sleep -Seconds 5 # give the app pool a moment to warm up after recycling

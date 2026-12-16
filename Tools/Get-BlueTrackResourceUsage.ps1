@@ -21,7 +21,9 @@
       - Whether IIS keeps the API loaded (D-366): the pool's start mode
         (AlwaysRunning) and idle time-out (0), preload on the API's
         application, and IIS Application Initialization; a warning for each
-        one missing. The System log's IIS (WAS) events for the pool over the
+        one missing. Whether IIS starts the API after a recycle (D-378):
+        Anonymous Authentication on and Require SSL off for the API's
+        application, and the keep-alive task's last run. The System log's IIS (WAS) events for the pool over the
         last 7 days: recycles, idle shutdowns, workers that ended.
       - From the database: the latest API starts (web.api_run), the latest
         Self-Hosted Direct pulls and the Import and Load job's latest runs
@@ -234,6 +236,46 @@ try {
             $detail = ($problems -join '; ') + '. Until fixed, IIS can stop the API and not start it again until someone opens the site, so the nightly pull and the other scheduled work don''t run. Re-run the installer''s -Step Iis.AppPool and see the Operations Guide, "A Nightly Pull Didn''t Run".'
         }
         Write-ToolResult -Name 'API kept loaded' -Status $(if ($problems.Count -gt 0) { 'Warn' } else { 'Pass' }) -Detail $detail
+
+        # D-378: preload's warm-up request is anonymous and not over SSL, so Anonymous Authentication off or Require
+        # SSL on for the API's application rejects it, and after a recycle the API stays down until someone opens the site.
+        $blockers = @()
+        $checked = @()
+        foreach ($app in $apiApps) {
+            $location = ($app.ItemXPath -replace "^.*@name='([^']+)'.*$", '$1') + $app.path
+            $checked += $location
+            $anonymous = (Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $location `
+                    -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled).Value
+            if (-not [bool]$anonymous) { $blockers += "Anonymous Authentication is off on $location" }
+            # 0 when none is set, otherwise names ("Ssl,SslNegotiateCert"); Ssl is 8.
+            $sslFlags = (Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $location `
+                    -Filter 'system.webServer/security/access' -Name sslFlags).Value
+            $requireSsl = if ($sslFlags -is [int]) { ($sslFlags -band 8) -ne 0 } else { @("$sslFlags" -split ',' | ForEach-Object { $_.Trim() }) -contains 'Ssl' }
+            if ($requireSsl) { $blockers += "Require SSL is on for $location ($sslFlags)" }
+        }
+        if ($blockers.Count -gt 0) {
+            Write-ToolResult -Name 'API started after a recycle' -Status Warn -Detail (($blockers -join '; ') +
+                '. Preload''s request is anonymous and not over SSL, so IIS doesn''t start the API after a recycle until someone opens the site; the keep-alive task below covers it. Re-running the installer''s -Step Iis.Site turns Anonymous back on (BlueTrack still requires sign-in); Require SSL can stay if a policy needs it. See the Operations Guide, "A Nightly Pull Didn''t Run".')
+        } elseif ($checked.Count -gt 0) {
+            Write-ToolResult -Name 'API started after a recycle' -Status Pass -Detail ("Anonymous Authentication on and Require SSL off for " + ($checked -join ', '))
+        }
+
+        # D-378: the keep-alive task requests the API every 5 minutes with Windows sign-in, so a recycle can't leave it down.
+        $keepAlive = @(Get-ScheduledTask -TaskPath '\BlueTrack\' -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like '*-KeepAlive' })
+        if ($keepAlive.Count -eq 0) {
+            Write-ToolResult -Name 'API keep-alive task' -Status Warn -Detail 'Not installed (\BlueTrack\<site>-KeepAlive in Task Scheduler): run the installer''s -Step Iis.KeepAlive, so a recycle can''t leave the API down until someone opens the site.'
+        }
+        foreach ($task in $keepAlive) {
+            $info = $task | Get-ScheduledTaskInfo
+            $ranAt = if ($info.LastRunTime -and $info.LastRunTime.Year -gt 2000) { $info.LastRunTime.ToString('yyyy-MM-dd HH:mm') } else { 'never' }
+            $recent = $ranAt -ne 'never' -and $info.LastRunTime -gt (Get-Date).AddMinutes(-15)
+            $status = if ($task.State -ne 'Disabled' -and $recent -and $info.LastTaskResult -eq 0) { 'Pass' } else { 'Warn' }
+            $detail = '{0}: {1}; last ran {2}, Last Run Result {3} (0 = the request worked)' -f $task.TaskName, $task.State, $ranAt, $info.LastTaskResult
+            if ($status -eq 'Warn') {
+                $detail += '. It should run every 5 minutes and get 0. A 1 means its request failed: check from this server with Invoke-WebRequest -UseDefaultCredentials to the task''s URL (Deploy/README.md, "Keeping the API loaded").'
+            }
+            Write-ToolResult -Name 'API keep-alive task' -Status $status -Detail $detail
+        }
     } catch {
         Write-ToolResult -Name 'API kept loaded' -Status Info -Detail "couldn't read IIS's settings: $($_.Exception.Message)"
     }
