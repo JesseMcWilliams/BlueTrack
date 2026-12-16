@@ -12,6 +12,7 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Fixed
 
+- **"Include CyberArk's built-in Safes" can now be turned on.** Saving the CyberArk sources page always stored it as off, so pulls never read the Vault's built-in Safes. Turn it on again if you had chosen it. (Admin > Data Sources)
 - **A recycle can no longer leave BlueTrack stopped until someone opens the site.** If the `/BlueTrack` application had Anonymous Authentication turned off or Require SSL turned on (a hardening policy, for example), IIS didn't start BlueTrack again after its regular recycle, so the nightly pull and the other scheduled work didn't run. The installer now adds a scheduled task, `\BlueTrack\<site>-KeepAlive`, that signs in to the site every 5 minutes and so starts BlueTrack again within 5 minutes; it warns when it finds either setting, and `Get-BlueTrackResourceUsage.ps1` checks both and the task. (Operations Guide, "A Nightly Pull Didn't Run")
 - **Upgrading no longer erases the nightly jobs' history.** The installer used to delete and recreate the Import and Load SQL Agent job on every upgrade, which erased its run history, put the run time back to 2:00 AM and turned a disabled job back on. It now updates the job in place: the history, a run time you changed and a job you disabled are kept, and the installer prints a warning when the job is disabled. The Audit Log Purge job script works the same way. (Operations Guide)
 
