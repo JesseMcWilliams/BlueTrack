@@ -383,3 +383,7 @@ The customer's report showed 8.26 million reads for 16,524 accounts in the Load'
 ## 2026-12-01 -- Test runs wrote into the dev host's real Application log (D-377)
 
 The API's test hosts are the real Program, so D-374's event-log settings applied to them too: a CI run on the shared dev host added about 130 "BlueTrack API started" lines and test pulls' outcomes to the Windows Application log within a minute, among the dev site's own lines, which made the site's log unreadable when checking a deploy. Anything an installed site writes outside its own database (the event log, files, email) also happens in every test host unless the environment turns it off; here Development drops the EventLog provider.
+
+## 2026-12-16 -- Preload doesn't start the API when Anonymous is off or Require SSL is on (D-378)
+
+A customer's API stayed down after each IIS recycle although the pool was AlwaysRunning, preload was on and Application Initialization was installed. On the dev site, turning Anonymous Authentication off, or Require SSL on, for `/BlueTrack` did the same: preload's warm-up request is anonymous and not over SSL, so IIS rejects it before it reaches the API (inferred; not in Microsoft's documentation). An anonymous request then gets a 401 and doesn't load the API either; a request with Windows sign-in over HTTPS does, even as SYSTEM. When "keep it loaded" settings all look right, check the authentication and SSL settings of the application they're meant to load.

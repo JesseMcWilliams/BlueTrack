@@ -188,7 +188,7 @@ If the Import or Load failed, the step still fails afterwards, so SQL Server Age
 
 **Ignored safes:** accounts in a safe matching the *ignored safe pattern* (Global Application Configuration) aren't imported, and ones already imported are flagged deleted. Regex patterns need SQL Server 2025; after upgrading SQL Server (and the database's compatibility level to 170), re-run `Database/02_BlueTrack_Baseline_EtlLoads.sql` once to turn Regex on.
 
-**The API has to stay running overnight.** The Self-Hosted Direct pull (01:30 by default), AD account discovery, the data feeds and the notifications run inside the API, so they run only while IIS keeps BlueTrack loaded. The installer sees to this: its `Prereq.IisAppInit` step installs IIS Application Initialization, `Iis.AppPool` sets the application pool to start with IIS and never stop for being idle (on every run, so an upgrade corrects an existing pool), and `Iis.Site` has the API start straight away, including after the pool's periodic recycle. If a night shows no pull and the Import then fails because the pull is too old, check the Windows System log for the pool being shut down for inactivity, and re-run those three steps (`.\Install-BlueTrack.ps1 -Step Prereq.IisAppInit`, then `-Step Iis.AppPool` and `-Step Iis.Site`).
+**The API has to stay running overnight.** The Self-Hosted Direct pull (01:30 by default), AD account discovery, the data feeds and the notifications run inside the API, so they run only while IIS keeps BlueTrack loaded. The installer sees to this: its `Prereq.IisAppInit` step installs IIS Application Initialization, `Iis.AppPool` sets the application pool to start with IIS and never stop for being idle (on every run, so an upgrade corrects an existing pool), and `Iis.Site` has the API start straight away, including after the pool's periodic recycle. `Iis.KeepAlive` adds a scheduled task that checks every 5 minutes and starts the API if a recycle left it down. If a night shows no pull and the Import then fails because the pull is too old, check the Windows System log for the pool being shut down for inactivity, and re-run those three steps (`.\Install-BlueTrack.ps1 -Step Prereq.IisAppInit`, then `-Step Iis.AppPool` and `-Step Iis.Site`).
 
 **Checking whether it ran, and how it went:** **Admin > Data Sources**, **Import and Load**, lists the job's recent runs and their results (see "A Slow or Stuck Pull or Load" below). From SQL Server:
 ```sql
@@ -222,7 +222,7 @@ A successful pull replaces the Self-Hosted staging tables in one go: the `stg_sh
 
 **The signs.** The nightly Import fails with "the latest successful PVWA pull is more than 20 hours old ... and no pull has started since"; the **Pull and Load** check on **Admin > Deployment** says "No Self-Hosted Direct pull started at ..."; the **SelfHostedPullMissed** email arrives (turn it on under Notifications); or **Admin > Data Sources** has no pull for that night.
 
-**Why it happens.** The pull isn't a SQL Agent job: the BlueTrack API starts it, inside the IIS worker process, at the pull time. So do AD discovery, the data feeds, notifications and scheduled backups. They run only while IIS has the API loaded. The installer sets this up: the application pool starts AlwaysRunning with no idle time-out, the `/BlueTrack` application has preload on, and IIS Application Initialization (`Web-AppInit`) is installed. If any of these is missing, IIS can stop the API when it's idle, or after its regular recycle (every 29 hours by default), and not start it again until someone opens the site. No pull runs in the meantime.
+**Why it happens.** The pull isn't a SQL Agent job: the BlueTrack API starts it, inside the IIS worker process, at the pull time. So do AD discovery, the data feeds, notifications and scheduled backups. They run only while IIS has the API loaded. The installer sets this up: the application pool starts AlwaysRunning with no idle time-out, the `/BlueTrack` application has preload on, and IIS Application Initialization (`Web-AppInit`) is installed. If any of these is missing, IIS can stop the API when it's idle, or after its regular recycle (every 29 hours by default), and not start it again until someone opens the site. No pull runs in the meantime. The same happens if the `/BlueTrack` application has **Anonymous Authentication** turned off or **Require SSL** turned on (in IIS Manager, its Authentication and SSL Settings), for example by a hardening policy: IIS's start-up request is anonymous and not over SSL, so either setting rejects it. BlueTrack still requires sign-in with Anonymous on. The installer also adds a **keep-alive task**, `\BlueTrack\BlueTrack-KeepAlive` in Task Scheduler, which signs in to the site every 5 minutes and so starts the API again within 5 minutes of a recycle, whatever the cause.
 
 **What to do.**
 
@@ -238,7 +238,13 @@ A successful pull replaces the Self-Hosted staging tables in one go: the `stg_sh
    Get-WindowsFeature Web-AppInit
    ```
 
-   You want `AlwaysRunning`, `00:00:00`, `True` and `Installed`. Re-running the installer's `-Step Iis.AppPool` sets the first two. Or set them by hand: `Set-ItemProperty IIS:\AppPools\BlueTrack-AppPool -Name startMode -Value AlwaysRunning`, `Set-ItemProperty IIS:\AppPools\BlueTrack-AppPool -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)`, `Set-ItemProperty 'IIS:\Sites\BlueTrack\BlueTrack' -Name preloadEnabled -Value $true` and `Install-WindowsFeature Web-AppInit`.
+   ```powershell
+   & $env:windir\system32\inetsrv\appcmd.exe list config 'BlueTrack/BlueTrack' -section:system.webServer/security/authentication/anonymousAuthentication
+   & $env:windir\system32\inetsrv\appcmd.exe list config 'BlueTrack/BlueTrack' -section:system.webServer/security/access
+   Get-ScheduledTask -TaskPath '\BlueTrack\' | Get-ScheduledTaskInfo | Select-Object TaskName, LastRunTime, LastTaskResult
+   ```
+
+   You want `AlwaysRunning`, `00:00:00`, `True` and `Installed`; `enabled="true"` for Anonymous and no `Ssl` in `sslFlags`; and the keep-alive task run in the last 5 minutes with a `LastTaskResult` of 0 (1 means its request failed: see `Deploy/README.md`, "Keeping the API loaded"). Re-running the installer's `-Step Iis.Site` turns Anonymous back on; Require SSL can stay on if a policy needs it, because the keep-alive task covers it. `-Step Iis.KeepAlive` adds the task. Re-running the installer's `-Step Iis.AppPool` sets the first two. Or set them by hand: `Set-ItemProperty IIS:\AppPools\BlueTrack-AppPool -Name startMode -Value AlwaysRunning`, `Set-ItemProperty IIS:\AppPools\BlueTrack-AppPool -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)`, `Set-ItemProperty 'IIS:\Sites\BlueTrack\BlueTrack' -Name preloadEnabled -Value $true` and `Install-WindowsFeature Web-AppInit`.
 5. **See what IIS did:** the System event log's **WAS** events for the pool:
 
    ```powershell
@@ -246,7 +252,7 @@ A successful pull replaces the Self-Hosted staging tables in one go: the `stg_sh
      Where-Object Message -match 'BlueTrack' | Format-List TimeCreated, Id, Message
    ```
 
-   5074 is the regular recycle, 5186 an idle shutdown, 5079 a recycle someone asked for, and 5009 or 5011 a worker process that ended unexpectedly. After a 5074 or 5186, **API starts** should show a new start within a minute or so; if it doesn't, preload isn't working.
+   5074 is the regular recycle, 5186 an idle shutdown, 5079 a recycle someone asked for, and 5009 or 5011 a worker process that ended unexpectedly. After a 5074 or 5186, **API starts** should show a new start within a minute or so; if it doesn't, preload isn't working (check Anonymous and Require SSL in step 4), and the keep-alive task should start the API within 5 minutes.
 6. **Read the Application event log** (source ".NET Runtime"): each pull logs a line when it starts and one with its outcome ("Self-Hosted Direct pull (schedule): Succeeded"), each start of BlueTrack logs "BlueTrack API started", and errors and warnings mention BlueTrack. No pull lines around the pull time means the pull never started.
 
 `Tools\Get-BlueTrackResourceUsage.ps1` checks all four settings, lists the pool's IIS events for the last 7 days, and shows the latest API starts, pulls and Import and Load runs in one file; send that file when you ask for help.

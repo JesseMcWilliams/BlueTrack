@@ -191,6 +191,23 @@ function New-BlueTrackSite {
     # is generated automatically by `dotnet publish` into $ApiPhysicalPath --
     # nothing to author here.
 
+    # D-378: say so when someone has turned Anonymous off or Require SSL on.
+    # Either rejects preload's warm-up request, so after a recycle the API
+    # stays down until someone opens the site (found at a customer,
+    # reproduced on the dev site 2026-12-03 and 2026-12-16). Anonymous is
+    # turned back on just below (D-162); Require SSL is left as it is, in case
+    # a policy wants it, and the keep-alive task (Iis.KeepAlive) covers it.
+    if (Get-Website -Name $SiteName -ErrorAction SilentlyContinue) {
+        foreach ($blocker in @(Get-BlueTrackPreloadBlocker -SiteName $SiteName)) {
+            $action = if ($blocker.Setting -eq 'Anonymous') {
+                'The installer turns it back on now (BlueTrack still requires sign-in, D-162).'
+            } else {
+                'The installer leaves it on; the keep-alive task (Iis.KeepAlive) starts the API again within 5 minutes of a recycle.'
+            }
+            Write-Warning "$($blocker.Text). With it, IIS doesn't start the API after a recycle until someone opens the site (D-378). $action"
+        }
+    }
+
     # D-162: BlueTrack.Api defers Windows Integrated Auth to IIS's own
     # native handshake when IIS-hosted (AuthenticationExtensions.cs's
     # IsIisHosted()/GetPrimaryAuthenticationScheme()) rather than running
@@ -433,4 +450,110 @@ function Restart-BlueTrackSite {
     }
 }
 
-Export-ModuleMember -Function Restart-BlueTrackSite, New-BlueTrackAppPool, New-BlueTrackCertificateBinding, New-BlueTrackSite, Set-BlueTrackSiteWebConfig, Restart-BlueTrackAppPool, Get-BlueTrackAppPoolSqlLogin, Test-BlueTrackSqlServerIsLocal, Restart-BlueTrackIisService
+function Get-BlueTrackPreloadBlocker {
+    <#
+    .SYNOPSIS
+        Lists the IIS settings on the /BlueTrack application that stop preload
+        loading the API after a recycle (D-378): Anonymous Authentication off,
+        or Require SSL on. Read-only.
+    .DESCRIPTION
+        Preload's warm-up request is anonymous and not over SSL, so either
+        setting rejects it before it reaches the API, and the API stays down
+        until someone opens the site. Reproduced on the dev site (2026-12-03,
+        2026-12-16); the reason is inferred, not found in Microsoft's
+        documentation. Reads the values in effect for "<site>/BlueTrack",
+        including any inherited from the site or the server.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param([Parameter(Mandatory)] [string]$SiteName)
+
+    $location = "$SiteName/BlueTrack"
+    $anonymous = (Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $location `
+            -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled).Value
+    if (-not [bool]$anonymous) {
+        [pscustomobject]@{ Setting = 'Anonymous'; Text = "Anonymous Authentication is off on $location" }
+    }
+    # IIS returns sslFlags as 0 when none is set, otherwise as names ("Ssl,SslNegotiateCert"); Ssl is 8.
+    $sslFlags = (Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $location `
+            -Filter 'system.webServer/security/access' -Name sslFlags).Value
+    $requireSsl = if ($sslFlags -is [int]) { ($sslFlags -band 8) -ne 0 } else { @("$sslFlags" -split ',' | ForEach-Object { $_.Trim() }) -contains 'Ssl' }
+    if ($requireSsl) {
+        [pscustomobject]@{ Setting = 'RequireSsl'; Text = "Require SSL is on for $location (SSL Settings: $sslFlags)" }
+    }
+}
+
+function Register-BlueTrackKeepAliveTask {
+    <#
+    .SYNOPSIS
+        Registers the keep-alive scheduled task (D-378): every 5 minutes, as
+        SYSTEM, one request to the API with Windows sign-in, so an IIS recycle
+        can't leave the API (and the nightly pull) down until someone opens
+        the site. Then runs it once and reports whether that request worked.
+    .DESCRIPTION
+        Preload starts the API after a recycle only while Anonymous
+        Authentication is on and Require SSL is off (Get-BlueTrackPreloadBlocker).
+        This request uses HTTPS and Windows sign-in, so it gets through either
+        setting: on the dev site, with Anonymous off and then with Require SSL
+        on, an anonymous request got a 401 and the API stayed down, but this
+        request, run as SYSTEM, started it (2026-12-16). On a server that isn't
+        a domain controller, SYSTEM signs in as the computer account; Windows'
+        loopback check or a missing SPN for the host name could refuse that,
+        so the first run is checked and a failure is a warning, not an error.
+        Replaces an existing task of the same name (it keeps no state).
+        A request to a running API costs one sign-in and a small reply.
+    .OUTPUTS
+        A hashtable for the installer's step: Status and Message.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory)] [string]$SiteName,
+        [Parameter(Mandatory)] [string]$Hostname,
+        [int]$HttpsPort = 443,
+        [ValidateRange(1, 60)] [int]$IntervalMinutes = 5
+    )
+
+    $taskPath = '\BlueTrack\'
+    $taskName = "$SiteName-KeepAlive"
+    $url = "https://$($Hostname):$HttpsPort/BlueTrack/api/me"
+    # No double quotes inside: Task Scheduler passes this as one quoted argument.
+    # Exit 1 on any failure, so the task's Last Run Result shows it.
+    $command = "`$ProgressPreference = 'SilentlyContinue'; " +
+    "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; " +
+    "try { Invoke-WebRequest -Uri '$url' -UseBasicParsing -UseDefaultCredentials -TimeoutSec 90 | Out-Null; exit 0 } catch { exit 1 }"
+
+    if (-not $PSCmdlet.ShouldProcess("$taskPath$taskName", "Register a task that requests $url every $IntervalMinutes minutes as SYSTEM")) {
+        return @{ Status = 'Completed'; Message = "Would register $taskPath$taskName (WhatIf)" }
+    }
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -Command `"$command`""
+    # No repetition duration: it repeats indefinitely, and carries on after a restart.
+    $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes)
+    $principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\SYSTEM' -LogonType ServiceAccount
+    $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 3)
+    Register-ScheduledTask -TaskPath $taskPath -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force `
+        -Description "BlueTrack (D-378): requests $url with Windows sign-in every $IntervalMinutes minutes, so IIS starts the API again after a recycle. Last Run Result 0 = the request worked; 1 = it failed." | Out-Null
+    Write-Host "Scheduled task '$taskPath$taskName' registered: every $IntervalMinutes minutes, as SYSTEM, $url."
+
+    # Run it once now and wait for the result.
+    $before = (Get-ScheduledTaskInfo -TaskPath $taskPath -TaskName $taskName).LastRunTime
+    Start-ScheduledTask -TaskPath $taskPath -TaskName $taskName
+    $deadline = (Get-Date).AddSeconds(120)
+    do {
+        Start-Sleep -Seconds 3
+        $info = Get-ScheduledTaskInfo -TaskPath $taskPath -TaskName $taskName
+        $state = (Get-ScheduledTask -TaskPath $taskPath -TaskName $taskName).State
+    } while (($state -eq 'Running' -or $info.LastRunTime -eq $before) -and (Get-Date) -lt $deadline)
+
+    if ($state -ne 'Running' -and $info.LastRunTime -ne $before -and $info.LastTaskResult -eq 0) {
+        return @{ Status = 'Completed'; Message = "Registered; its first request worked ($url)" }
+    }
+    $result = if ($state -eq 'Running') { 'still running after 2 minutes' } else { "Last Run Result $($info.LastTaskResult)" }
+    Write-Warning ("The keep-alive task's first request didn't work ($result). Until it does, a recycle can leave the API down until someone opens the site. " +
+        "Check from this server: Invoke-WebRequest -Uri '$url' -UseBasicParsing -UseDefaultCredentials. " +
+        'A 401 usually means Windows refused the sign-in to this server''s own host name (the loopback check, or no HTTP SPN for the host name); ' +
+        'a certificate error means this server doesn''t trust the site''s certificate. See Deploy/README.md, "Keeping the API loaded".')
+    return @{ Status = 'Completed'; Message = "Registered, but its first request didn't work ($result) -- see the warning above" }
+}
+
+Export-ModuleMember -Function Get-BlueTrackPreloadBlocker, Register-BlueTrackKeepAliveTask, Restart-BlueTrackSite,New-BlueTrackAppPool, New-BlueTrackCertificateBinding, New-BlueTrackSite, Set-BlueTrackSiteWebConfig, Restart-BlueTrackAppPool, Get-BlueTrackAppPoolSqlLogin, Test-BlueTrackSqlServerIsLocal, Restart-BlueTrackIisService
