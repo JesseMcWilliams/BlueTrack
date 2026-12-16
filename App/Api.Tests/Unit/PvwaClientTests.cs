@@ -200,6 +200,60 @@ public class PvwaClientTests
         Assert.Contains("Account '60_6': CPM activity not read", Assert.Single(snapshot.Warnings));
     }
 
+    private const string Activities606 = "/PasswordVault/WebServices/PIMServices.svc/Accounts/60_6/Activities/";
+
+    [Fact]
+    public async Task CpmActivity_AFailedCallIsTriedOnceMore_BeforeItCountsAsFailed()
+    {
+        // D-380: a customer's PVWA answered some of these calls with a 302.
+        var fake = RichPvwa();
+        var real = fake.Routes[Activities606];
+        var calls = 0;
+        fake.Routes[Activities606] = request => Interlocked.Increment(ref calls) == 1 ? new HttpResponseMessage(HttpStatusCode.Redirect) : real(request);
+
+        var snapshot = await Client(fake).PullAsync(Token, CancellationToken.None);
+
+        Assert.Equal(2, calls);
+        Assert.NotEmpty(snapshot.Accounts.Single(a => a.Id == "60_6").CpmActivity);
+        Assert.DoesNotContain(snapshot.Warnings, w => w.Contains("60_6"));
+    }
+
+    [Fact]
+    public async Task CpmActivity_ARedirectTwice_IsOneWarning_NamingWherePvwaSentIt()
+    {
+        // D-380: the warning says where the redirect pointed (a relative Location made absolute), never its query.
+        var fake = RichPvwa();
+        var calls = 0;
+        fake.Routes[Activities606] = _ =>
+        {
+            Interlocked.Increment(ref calls);
+            var redirect = new HttpResponseMessage(HttpStatusCode.Redirect);
+            redirect.Headers.Location = new Uri("/PasswordVault/v10/logon?ReturnUrl=secret-ish", UriKind.Relative);
+            return redirect;
+        };
+
+        var snapshot = await Client(fake).PullAsync(Token, CancellationToken.None);
+
+        Assert.Equal(2, calls);
+        var warning = Assert.Single(snapshot.Warnings);
+        Assert.Contains("Account '60_6': CPM activity not read", warning);
+        Assert.Contains("(302): redirected to https://pvwa.example.com/PasswordVault/v10/logon", warning);
+        Assert.DoesNotContain("ReturnUrl", warning);
+    }
+
+    [Theory]
+    [InlineData("https://pvwa2.example.com/PasswordVault/logon.aspx?x=1#f", "https://pvwa2.example.com/PasswordVault/logon.aspx")]
+    [InlineData("/PasswordVault/v10/logon", "https://pvwa.example.com/PasswordVault/v10/logon")]
+    [InlineData("logon?x=1", "https://pvwa.example.com/PasswordVault/API/logon")]
+    public void RedirectTarget_IsAbsolute_WithoutQueryOrFragment(string location, string expected)
+    {
+        var request = new Uri("https://pvwa.example.com/PasswordVault/API/Accounts?limit=1000");
+        Assert.Equal(expected, PvwaClient.RedirectTarget(request, new Uri(location, UriKind.RelativeOrAbsolute)));
+    }
+
+    [Fact]
+    public void RedirectTarget_IsNull_WithoutALocation() => Assert.Null(PvwaClient.RedirectTarget(Root, null));
+
     private const string ClassicSearch = "/PasswordVault/WebServices/PIMServices.svc/Accounts";
 
     /// <summary>D-280: the classic search's shape as the lab answered it (2026-10-21): Properties and InternalProperties as Key/Value lists. PVWA returns only the first match (D-350); two are here so the AccountID check is tested.</summary>
@@ -401,6 +455,27 @@ public class PvwaClientTests
         Assert.False(b.AuthenticationsRead);
         Assert.Contains(snapshot.Warnings, w => w.StartsWith("1 CyberArk Application(s): authentication methods not read") && w.Contains("APP+B (its name has + & or %)"));
         Assert.DoesNotContain(fake.Requests, r => r.PathAndQuery.Contains("APP%2BB"));
+    }
+
+    [Fact]
+    public async Task Applications_AFailedMethodsCallIsTriedOnceMore_BeforeItCountsAsFailed()
+    {
+        // D-380: a customer's PVWA answered one of these calls with a 302.
+        var fake = RichPvwa();
+        fake.Routes[ClassicSearch] = _ => Ok("""{"Count":0,"accounts":[]}""");
+        fake.Json(ApplicationsPath, """{"application":[{"AppID":"APP_A"}]}""");
+        var calls = 0;
+        fake.Routes[ApplicationsPath + "APP_A/Authentications/"] = _ => Interlocked.Increment(ref calls) == 1
+            ? new HttpResponseMessage(HttpStatusCode.Redirect)
+            : Ok("""{"authentication":[{"AppID":"APP_A","AuthType":"machineAddress","AuthValue":"192.0.2.10","authID":"1"}]}""");
+
+        var snapshot = await Client(fake).PullAsync(Token, CancellationToken.None, new PvwaPullOptions { CachedDetails = new Dictionary<string, PvwaAccountDetail>() });
+
+        Assert.Equal(2, calls);
+        var a = snapshot.Applications.Single();
+        Assert.True(a.AuthenticationsRead);
+        Assert.Equal("192.0.2.10", Assert.Single(a.Authentications).AuthValue);
+        Assert.DoesNotContain(snapshot.Warnings, w => w.Contains("authentication methods not read"));
     }
 
     [Fact]

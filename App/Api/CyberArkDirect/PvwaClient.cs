@@ -304,29 +304,34 @@ public sealed class PvwaClient(HttpClient http, Uri apiRoot)
         progress?.SetTotal(apps.Count);
         var read = new ConcurrentDictionary<string, IReadOnlyList<PvwaApplicationAuthentication>>(StringComparer.Ordinal);
         var problems = new ConcurrentBag<string>();
+        var failed = new ConcurrentBag<string>();
+        async Task ReadOneAsync(string appId, CancellationToken innerCt)
+        {
+            read[appId] = await ReadJsonAsync(token, $"../WebServices/PIMServices.svc/Applications/{Uri.EscapeDataString(appId)}/Authentications/", root => ArrayOf(root, "authentication").Select(a =>
+            {
+                var type = Str(a, "AuthType") ?? "";
+                return new PvwaApplicationAuthentication(Str(a, "authID") ?? Long(a, "authID")?.ToString(CultureInfo.InvariantCulture), type,
+                    ApplicationAuthValueKept.Contains(type) ? Str(a, "AuthValue") : null, Str(a, "Comment"))
+                {
+                    IsFolder = Bool(a, "IsFolder"), AllowInternalScripts = Bool(a, "AllowInternalScripts"),
+                    Subject = Str(a, "Subject"), Issuer = Str(a, "Issuer"), SubjectAlternativeName = Str(a, "SubjectAlternativeName")
+                };
+            }).ToList(), innerCt);
+        }
         await Parallel.ForEachAsync(apps, new ParallelOptions { MaxDegreeOfParallelism = UserDetailParallelism, CancellationToken = ct }, async (app, innerCt) =>
         {
             using var _ = new AdvanceOnExit(progress);
             var appId = Str(app, "AppID")!;
             if (HasClassicReservedChars(appId)) { problems.Add($"{appId} (its name has + & or %)"); return; }
-            try
-            {
-                read[appId] = await ReadJsonAsync(token, $"../WebServices/PIMServices.svc/Applications/{Uri.EscapeDataString(appId)}/Authentications/", root => ArrayOf(root, "authentication").Select(a =>
-                {
-                    var type = Str(a, "AuthType") ?? "";
-                    return new PvwaApplicationAuthentication(Str(a, "authID") ?? Long(a, "authID")?.ToString(CultureInfo.InvariantCulture), type,
-                        ApplicationAuthValueKept.Contains(type) ? Str(a, "AuthValue") : null, Str(a, "Comment"))
-                    {
-                        IsFolder = Bool(a, "IsFolder"), AllowInternalScripts = Bool(a, "AllowInternalScripts"),
-                        Subject = Str(a, "Subject"), Issuer = Str(a, "Issuer"), SubjectAlternativeName = Str(a, "SubjectAlternativeName")
-                    };
-                }).ToList(), innerCt);
-            }
-            catch (PvwaException ex)
-            {
-                problems.Add($"{appId} ({ex.Message})");
-            }
+            try { await ReadOneAsync(appId, innerCt); }
+            catch (PvwaException) { failed.Add(appId); }
         });
+        // D-380: a failed call (a customer's PVWA answered one with a 302) is tried once more, one at a time.
+        foreach (var appId in failed.Order(StringComparer.Ordinal))
+        {
+            try { await ReadOneAsync(appId, ct); }
+            catch (PvwaException ex) { problems.Add($"{appId} ({ex.Message})"); }
+        }
 
         foreach (var app in apps)
         {
@@ -532,34 +537,41 @@ public sealed class PvwaClient(HttpClient http, Uri apiRoot)
         progress?.Begin(PullProgress.Steps.CpmActivity, indexes.Count);
         var found = new ConcurrentDictionary<int, IReadOnlyList<PvwaCpmActivity>>();
         var warnings = new ConcurrentBag<string>();
+        var failed = new ConcurrentBag<int>();
         var unreadableTimes = 0;
+        async Task ReadOneAsync(int i, CancellationToken innerCt)
+        {
+            var account = snapshot.Accounts[i];
+            // D-372: an account's whole activity history comes back; only the CPM codes are kept, read while parsed.
+            var activities = await ReadJsonAsync(token, $"../WebServices/PIMServices.svc/Accounts/{account.Id}/Activities/", root =>
+            {
+                var list = new List<PvwaCpmActivity>();
+                foreach (var a in ArrayOf(root, "GetAccountActivitiesSlashResult"))
+                {
+                    if (Long(a, "ActivityCode") is not { } code || !CpmActivityCodes.Contains((int)code)) continue;
+                    var time = ClassicTime(Str(a, "Time"));
+                    if (time is null && Str(a, "Time") is not null) Interlocked.Increment(ref unreadableTimes);
+                    list.Add(new PvwaCpmActivity((int)code, Str(a, "Activity"), time, Str(a, "UserName"), Str(a, "Reason"), Str(a, "MoreInfo")));
+                }
+                return list;
+            }, innerCt);
+            // The latest of each code: what the stage rules need, and what "last verified" means.
+            found[i] = activities.GroupBy(a => a.Code).Select(g => g.OrderByDescending(a => a.Time ?? DateTime.MinValue).First()).OrderBy(a => a.Code).ToList();
+        }
         await Parallel.ForEachAsync(indexes, new ParallelOptions { MaxDegreeOfParallelism = UserDetailParallelism, CancellationToken = ct }, async (i, innerCt) =>
         {
             using var _ = new AdvanceOnExit(progress);
-            var account = snapshot.Accounts[i];
-            try
-            {
-                // D-372: an account's whole activity history comes back; only the CPM codes are kept, read while parsed.
-                var activities = await ReadJsonAsync(token, $"../WebServices/PIMServices.svc/Accounts/{account.Id}/Activities/", root =>
-                {
-                    var list = new List<PvwaCpmActivity>();
-                    foreach (var a in ArrayOf(root, "GetAccountActivitiesSlashResult"))
-                    {
-                        if (Long(a, "ActivityCode") is not { } code || !CpmActivityCodes.Contains((int)code)) continue;
-                        var time = ClassicTime(Str(a, "Time"));
-                        if (time is null && Str(a, "Time") is not null) Interlocked.Increment(ref unreadableTimes);
-                        list.Add(new PvwaCpmActivity((int)code, Str(a, "Activity"), time, Str(a, "UserName"), Str(a, "Reason"), Str(a, "MoreInfo")));
-                    }
-                    return list;
-                }, innerCt);
-                // The latest of each code: what the stage rules need, and what "last verified" means.
-                found[i] = activities.GroupBy(a => a.Code).Select(g => g.OrderByDescending(a => a.Time ?? DateTime.MinValue).First()).OrderBy(a => a.Code).ToList();
-            }
-            catch (PvwaException ex)
-            {
-                warnings.Add($"Account '{account.Id}': CPM activity not read ({ex.Message}).");
-            }
+            try { await ReadOneAsync(i, innerCt); }
+            catch (PvwaException) { failed.Add(i); }
         });
+        // D-380: as for the classic details below, a call that failed (a customer's PVWA answered some of these with a
+        // 302) is tried once more, one at a time, before it counts as failed. A failed call parsed nothing, so no
+        // unreadable time is counted twice.
+        foreach (var i in failed.Order())
+        {
+            try { await ReadOneAsync(i, ct); }
+            catch (PvwaException ex) { warnings.Add($"Account '{snapshot.Accounts[i].Id}': CPM activity not read ({ex.Message})."); }
+        }
         foreach (var (i, activity) in found) snapshot.Accounts[i] = snapshot.Accounts[i] with { CpmActivity = activity };
         snapshot.Warnings.AddRange(warnings.OrderBy(w => w, StringComparer.Ordinal));
         if (unreadableTimes > 0) snapshot.Warnings.Add($"{ServerTextCulture.Count(unreadableTimes)} CPM activit{(unreadableTimes == 1 ? "y has" : "ies have")} a time that couldn't be read; kept without it.");
@@ -806,7 +818,20 @@ public sealed class PvwaClient(HttpClient http, Uri apiRoot)
         catch (Exception ex) when (ex is JsonException or InvalidOperationException) { /* not JSON: leave the detail out */ }
         response.Dispose();
         var reason = response.StatusCode == HttpStatusCode.Unauthorized ? "the credential was refused" : detail;
-        throw new PvwaException($"PVWA refused to {what} ({status}){(reason.Length > 0 ? ": " + reason : "")}.", statusCode: status);
+        // D-380: a redirect names where PVWA sent the call (scheme, host and path; never the query), so a warning shows
+        // whether a load balancer moved it to another PVWA or to a logon page.
+        var redirect = status is >= 300 and < 400 ? RedirectTarget(request.RequestUri, response.Headers.Location) : null;
+        var said = redirect is null ? reason : reason.Length > 0 ? $"redirected to {redirect}; {reason}" : $"redirected to {redirect}";
+        throw new PvwaException($"PVWA refused to {what} ({status}){(said.Length > 0 ? ": " + said : "")}.", statusCode: status);
+    }
+
+    /// <summary>D-380: a redirect's Location, made absolute against the call, with any query and fragment left out.</summary>
+    public static string? RedirectTarget(Uri? requestUri, Uri? location)
+    {
+        if (location is null) return null;
+        var target = location.IsAbsoluteUri ? location : requestUri is { IsAbsoluteUri: true } ? new Uri(requestUri, location) : null;
+        if (target is null) return location.OriginalString.Split('?', '#')[0];
+        return target.GetLeftPart(UriPartial.Path);
     }
 
     private static string? Str(JsonElement e, string name) =>

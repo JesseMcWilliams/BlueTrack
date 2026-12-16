@@ -388,6 +388,10 @@ The API's test hosts are the real Program, so D-374's event-log settings applied
 
 ASP.NET Core keeps its Data Protection keys in the user profile, or for an IIS app pool in the registry, and if neither is available it uses an "ephemeral key repository" and logs a warning at each start. The installer leaves `loadUserProfile` off, so at the customer every recycle signed everyone out. Configure key storage explicitly (here the database, with DPAPI for the machine) rather than relying on where the framework finds room; search the start-up log for "ephemeral" after a deploy.
 
+## 2026-12-16 -- A setting the save copies field by field was never stored (D-379)
+
+D-327 added `IncludeBuiltInSafes` to the settings model, the page, the repository and the pull, and its tests passed, but `CyberArkSourceValidation.Normalize` builds a new settings object field by field and didn't copy it, so every save stored false. No test saved the setting and read it back. When a save goes through a copy like `Normalize`, test that every property survives it; a reflection test over all properties catches the next one too.
+
 ## 2026-12-16 -- Preload doesn't start the API when Anonymous is off or Require SSL is on (D-378)
 
 A customer's API stayed down after each IIS recycle although the pool was AlwaysRunning, preload was on and Application Initialization was installed. On the dev site, turning Anonymous Authentication off, or Require SSL on, for `/BlueTrack` did the same: preload's warm-up request is anonymous and not over SSL, so IIS rejects it before it reaches the API (inferred; not in Microsoft's documentation). An anonymous request then gets a 401 and doesn't load the API either; a request with Windows sign-in over HTTPS does, even as SYSTEM. When "keep it loaded" settings all look right, check the authentication and SSL settings of the application they're meant to load.
