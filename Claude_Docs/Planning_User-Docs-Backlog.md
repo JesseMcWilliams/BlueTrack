@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-16 | PVWA redirect (302) warnings name the redirect target; failed CPM activity and Application authentication calls are retried once (D-380) | Release notes only |
 | 2026-12-16 | "Include CyberArk's built-in Safes" is saved (it was always stored as off) | Release notes only (the page already describes the option) |
 | 2026-12-16 | The installer adds the keep-alive task (`Iis.KeepAlive`) and warns about Anonymous off or Require SSL on; the resource tool checks both and the task | Admin_OperationsGuide.md "A Nightly Pull Didn't Run" (done); Deploy README (done); Tools README (done); Admin_Installation.md (step list) |
 | 2026-12-01 | A Self-Hosted Direct pull stages its tables one at a time (less memory while saving) | Release notes only (no user-visible behavior change) |
