@@ -346,7 +346,7 @@ A checkbox, **"Enforce segregation of duties on Risk Exception approval"**, cont
 
 Read-only environment/version info, health checks, and SQL Server backup status.
 - **Environment**: Environment name, Version, and build timestamp (UTC).
-- **Health Checks**: a table of Component / Status / Description — checks SQL Server connectivity, the active Secrets Store backend, and configured identity providers.
+- **Health Checks**: a table of Component / Status / Description — checks SQL Server connectivity, the active Secrets Store backend, and configured identity providers. The **SQL Server** row also gives the database size: the total, the data file and how much of it is used, and the log file and what percentage of it is used (a log that stays nearly full and keeps growing usually means log backups aren't running).
 - **SQL Server Backup Status**: a table of Backup Type / Last Backup Finish Date, read from SQL Server's own native backup history — or an alert explaining why it's unavailable (typically a missing `db_backupstatus_reader` grant; see `Admin_OperationsGuide.md`). A **Backup App** button (gated separately by `TriggerBackup`, distinct from just viewing this page) asks you to confirm, then triggers a real on-demand database backup and downloads a zip of the app's own config files; the page names the file it downloaded. **Recent backups** lists recent backups, scheduled or manual: Started (UTC), Type, Outcome, File, Old files deleted, and Note.
 
 ### Notifications
