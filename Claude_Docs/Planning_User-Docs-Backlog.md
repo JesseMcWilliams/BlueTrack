@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-17 | Deployment Info: the SQL Server health check gives the database size (total, data and used, log and percent used) (D-389) | User_Guide.md (Deployment Info, Health Checks): done; release notes |
 | 2026-12-17 | Safe ID on the Safe's page; Safe ID and Account ID (CyberArk's) on an account's page, for an account in a Safe (D-388) | User_Guide.md (A Safe's page, account page): done; release notes |
 | 2026-12-17 | AD discovery by OU, step 3: a scope finds groups; security groups become or update Access Groups (source `AD discovery`), members read in the same run; a group no longer found is marked on Access Groups and Edit; run log counts groups (D-387) | User_Guide.md (Access Groups), Admin_SettingsReference_Data.md (OUs to search) (done); release notes |
 | 2026-12-17 | AD discovery by OU, step 2: a scope finds users, computers or both; computers become or update Targets (source `AD discovery`); the run log counts computers and new Targets (D-386) | User_Guide.md (Targets), Admin_SettingsReference_Data.md (OUs to search) (done); release notes |
