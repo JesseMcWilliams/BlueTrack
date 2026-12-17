@@ -11,7 +11,7 @@ namespace BlueTrack.Api.Tests.Integration;
 /// each call. D-385: FindUsersUnderAsync finds the domain's users by their DistinguishedName, in pages of
 /// <see cref="PageSize"/>, and records each OU it was asked for; a container exists when a user is in or under it, or
 /// it is named in <paramref name="otherContainers"/>. D-386: FindComputersUnderAsync finds <see cref="ComputersByDomain"/>
-/// the same way, and records each OU in <see cref="ComputerOuSearches"/>.
+/// the same way, and records each OU in <see cref="ComputerOuSearches"/>; D-387: FindGroupsUnderAsync, <see cref="GroupsByDomain"/>.
 /// </summary>
 public sealed class FakeAdDirectory(
     Dictionary<string, Dictionary<string, DirectoryUser[]>> groupsByDomain,
@@ -24,6 +24,7 @@ public sealed class FakeAdDirectory(
     public int PageSize { get; init; } = 2;
     public Dictionary<string, DirectoryComputer[]> ComputersByDomain { get; init; } = [];
     public List<(string Domain, string DistinguishedName, bool IncludeSubtree)> ComputerOuSearches { get; } = [];
+    public Dictionary<string, DirectoryGroup[]> GroupsByDomain { get; init; } = [];
 
     public Task<IAdDirectorySession?> OpenAsync(LdapConfig config)
     {
@@ -85,6 +86,17 @@ public sealed class FakeAdDirectory(
         {
             owner.ComputerOuSearches.Add((domain, distinguishedName, includeSubtree));
             var found = owner.ComputersByDomain.GetValueOrDefault(domain, []).Where(c => IsFound(c.DistinguishedName, distinguishedName, includeSubtree)).ToList();
+            foreach (var page in found.Chunk(owner.PageSize))
+            {
+                await Task.Yield();
+                yield return page;
+            }
+        }
+
+        public async IAsyncEnumerable<IReadOnlyList<DirectoryGroup>> FindGroupsUnderAsync(string distinguishedName, bool includeSubtree,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var found = owner.GroupsByDomain.GetValueOrDefault(domain, []).Where(g => IsFound(g.DistinguishedName, distinguishedName, includeSubtree)).ToList();
             foreach (var page in found.Chunk(owner.PageSize))
             {
                 await Task.Yield();

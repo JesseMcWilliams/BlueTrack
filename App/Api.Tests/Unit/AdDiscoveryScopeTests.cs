@@ -63,16 +63,16 @@ public class AdDiscoveryScopeTests
         Assert.Null(scope.AssignClass);
         Assert.Equal("Exclude OU=Disabled,OU=Svc,DC=corp,DC=example (subtree)", AdDiscoveryScopes.Describe(scope));
         // D-386: it leaves out users and computers alike, whatever was sent.
-        Assert.True(scope.FindUsers && scope.FindComputers);
+        Assert.True(scope.FindUsers && scope.FindComputers && scope.FindGroups);
     }
 
     // D-386: an Include scope finds users, computers or both.
     [Fact]
     public void Validate_AnIncludeScopeFindsUsersComputersOrBoth()
     {
-        Assert.Contains("users, computers or both", AdDiscoveryScopes.Validate(new SaveAdDiscoveryScopeRequest
+        Assert.Contains("users, computers, groups, or more than one", AdDiscoveryScopes.Validate(new SaveAdDiscoveryScopeRequest
         {
-            DistinguishedName = "OU=A,DC=b", FindUsers = false, FindComputers = false
+            DistinguishedName = "OU=A,DC=b", FindUsers = false, FindComputers = false, FindGroups = false
         }).Error);
 
         var (error, scope) = AdDiscoveryScopes.Validate(new SaveAdDiscoveryScopeRequest
@@ -84,6 +84,15 @@ public class AdDiscoveryScopeTests
         Assert.Equal("Include OU=PCs,DC=b (computers, this OU only, base risk 300)", AdDiscoveryScopes.Describe(scope));
         Assert.Equal("Include OU=PCs,DC=b (users and computers, this OU only, base risk 300)",
             AdDiscoveryScopes.Describe(new AdDiscoveryScope { DistinguishedName = "OU=PCs,DC=b", FindComputers = true, BaseRiskScore = 300, IncludeSubtree = false }));
+    }
+
+    // D-387.
+    [Fact]
+    public void Describe_NamesEveryKindAScopeFinds()
+    {
+        var (_, scope) = AdDiscoveryScopes.Validate(new SaveAdDiscoveryScopeRequest { DistinguishedName = "OU=G,DC=b", FindUsers = false, FindGroups = true, BaseRiskScore = 500 });
+        Assert.Equal("Include OU=G,DC=b (groups, subtree, base risk 500)", AdDiscoveryScopes.Describe(scope!));
+        Assert.Equal("users, computers and groups", AdDiscoveryScopes.Finds(new AdDiscoveryScope { DistinguishedName = "OU=G,DC=b", FindComputers = true, FindGroups = true }));
     }
 
     [Theory]

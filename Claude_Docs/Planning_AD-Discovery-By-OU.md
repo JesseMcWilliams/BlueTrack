@@ -1,6 +1,6 @@
 # Planning: AD discovery by OU, and a Service account class
 
-> **Stage: Planning.** Proposed 2026-12-16 from a customer's requests (`Planning_Backlog.md`, "A customer's requests"). **Approved by the user, 2026-12-16** (decisions at the end). **Step 1 built as D-385** (2026-12-16) and **step 2 as D-386** (2026-12-17); see the decision register for what was built. Step 3 is not built. The customer's answers (which OUs, which object types, how many objects) set the scopes on the Data Sources page; they don't change the build.
+> **Stage: Planning.** Proposed 2026-12-16 from a customer's requests (`Planning_Backlog.md`, "A customer's requests"). **Approved by the user, 2026-12-16** (decisions at the end). **Step 1 built as D-385** (2026-12-16), **step 2 as D-386** and **step 3 as D-387** (2026-12-17); see the decision register for what was built. All three steps are built. The customer's answers (which OUs, which object types, how many objects) set the scopes on the Data Sources page; they don't change the build.
 
 ## The problem
 
@@ -43,6 +43,8 @@ A scope can also read **computer** objects (`(objectCategory=computer)`). Each c
 ### Step 3: groups by OU become Access Groups
 
 A scope can also read **group** objects. Each group becomes or updates an Access Group (identifier: its DN, the same form discovery reads; scope from `groupType`; base risk score from the scope; discovery source "AD discovery"), so the admin groups in one OU no longer have to be added one by one, and their members are then discovered as today. A group no longer found is flagged, not deleted, because its target and account mappings and discovered accounts point to it.
+
+**Built as (D-387):** the identifier is the group's **SID**, not its DN (SIDs are the form used here, and survive a move or rename); an existing Access Group is matched by SID, DN or name. Scope: every AD group is a Domain-scope Access Group (Local means a server's own group), with SOR type Domain at the domain. Distribution groups are skipped. A match never overwrites name, score or description. Groups are read before members, so a new group's members are found in the same run. The flag is `AdMissingSince`, shown on Access Groups.
 
 ## What this costs
 

@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-17 | AD discovery by OU, step 3: a scope finds groups; security groups become or update Access Groups (source `AD discovery`), members read in the same run; a group no longer found is marked on Access Groups and Edit; run log counts groups (D-387) | User_Guide.md (Access Groups), Admin_SettingsReference_Data.md (OUs to search) (done); release notes |
 | 2026-12-17 | AD discovery by OU, step 2: a scope finds users, computers or both; computers become or update Targets (source `AD discovery`); the run log counts computers and new Targets (D-386) | User_Guide.md (Targets), Admin_SettingsReference_Data.md (OUs to search) (done); release notes |
 | 2026-12-16 | AD discovery by OU: scopes on Data Sources (Include/Exclude, subtree, base risk, class, Check); Service class; Discovered Accounts Found by and Created in AD columns and filters; AdDiscoveryNewOuAccount notification (D-385) | User_Guide.md, Admin_SettingsReference_Data.md, Admin_SettingsReference_Notifications.md, Admin_SettingsReference (Account Classification classes) (done); release notes |
 | 2026-12-16 | Risk Exceptions list: Active by default, All choice, Expired means past review date (D-384) | User_Guide.md and User_Approver.md (done); release notes |

@@ -141,7 +141,7 @@ describe('AdDiscoverySection.vue', () => {
     await form.trigger('submit')
     await flushPromises()
     const posts = globalThis.fetch.mock.calls.filter(([url, o]) => url === '/api/admin/ad-discovery/scopes' && o?.method === 'POST')
-    expect(JSON.parse(posts[1][1].body)).toEqual({ ldapConfigKey: 1, distinguishedName: 'OU=Svc,DC=corp,DC=example', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 600, assignClass: 'Service', findUsers: true, findComputers: false })
+    expect(JSON.parse(posts[1][1].body)).toEqual({ ldapConfigKey: 1, distinguishedName: 'OU=Svc,DC=corp,DC=example', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 600, assignClass: 'Service', findUsers: true, findComputers: false, findGroups: false })
     expect(wrapper.text()).toContain('Saved. The next run uses it.')
   })
 
@@ -209,6 +209,33 @@ describe('AdDiscoverySection.vue', () => {
 
     const post = globalThis.fetch.mock.calls.find(([url, o]) => url === '/api/admin/ad-discovery/scopes' && o?.method === 'POST')
     expect(JSON.parse(post[1].body)).toMatchObject({ baseRiskScore: 300, assignClass: null, findUsers: false, findComputers: true })
+  })
+
+  // D-387: groups.
+  it('adds an OU for users and groups, and lists what each OU finds', async () => {
+    const both = { ...SCOPE, adDiscoveryScopeKey: 10, findGroups: true }
+    routeFetch({
+      'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [both, COMPUTERS] }),
+      'POST /api/admin/ad-discovery/scopes': jsonResponse({ adDiscoveryScopeKey: 11 }, true, 201)
+    })
+    const wrapper = await mountSection()
+    expect(wrapper.findAll('table.scopes tbody tr').map(r => r.findAll('td')[3].text())).toEqual(['Users, Groups', 'Computers'])
+
+    const form = wrapper.find('form.scope-form')
+    await choose(form, 'ldapConfigKey', 'corp.example')
+    await form.find('input[name="distinguishedName"]').setValue('OU=Admin Groups,DC=corp,DC=example')
+    await form.find('input[name="findGroups"]').setValue(true)
+    await form.trigger('submit')
+    await flushPromises()
+    const post = globalThis.fetch.mock.calls.find(([url, o]) => url === '/api/admin/ad-discovery/scopes' && o?.method === 'POST')
+    expect(JSON.parse(post[1].body)).toMatchObject({ findUsers: true, findComputers: false, findGroups: true })
+  })
+
+  it('shows the groups a run found and those no longer found', async () => {
+    const run = { ...STATUS.recentRuns[0], status: 'Succeeded', domainsRead: 2, message: null, targetsFound: 0, groupsFound: 12, groupsCreated: 3, groupsMissing: 1 }
+    routeFetch({ 'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [], recentRuns: [run] }) })
+    const wrapper = await mountSection()
+    expect(wrapper.text()).toContain('40 accounts from 2 of 2 domains; 12 groups (3 new, 1 not found)')
   })
 
   it('shows the computers a run found', async () => {

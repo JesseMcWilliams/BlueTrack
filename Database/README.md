@@ -100,6 +100,7 @@ instead.
 | 82 | `82_BlueTrack_DataProtectionKeys.sql` | D-381: `web.data_protection_key`, the API's Data Protection key ring (the keys behind the sign-in cookie), each key encrypted with DPAPI for the server, so a restart no longer signs users out. |
 | 83 | `83_BlueTrack_AdDiscoveryScopes.sql` | D-385: `web.ad_discovery_scope` (OUs AD Account Discovery searches or leaves out, per domain, with a base risk score and a class); `FoundBy`, `ScopeKey` and `WhenCreated` on `web.discovered_account`; the Service class in both class check constraints; an optional `@ExtraRiskValue` on `usp_CalculateRiskScoreForAccessGroupSet` and its two algorithms; notification type `AdDiscoveryNewOuAccount` (off) and audit event type `AdDiscoveryScopeChanged`. |
 | 84 | `84_BlueTrack_AdDiscoveryComputers.sql` | D-386: `FindUsers` and `FindComputers` on `web.ad_discovery_scope` (an Include scope finds at least one); `TargetsFound` and `TargetsCreated` on `web.ad_discovery_run`. |
+| 85 | `85_BlueTrack_AdDiscoveryGroups.sql` | D-387: `FindGroups` on `web.ad_discovery_scope`; `AdScopeKey`, `AdLastFoundAt` and `AdMissingSince` on `web.dim_access_group`; `GroupsFound`, `GroupsCreated` and `GroupsMissing` on `web.ad_discovery_run`. |
 
 ## The baseline (D-195)
 
@@ -124,7 +125,7 @@ scripts but not up to `51` is refused; upgrade it first from the
 
 ## Adding a script
 
-1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`85` is next).
+1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`86` is next).
 2. Start with a header comment: the file name, `RUN THIS AFTER 01-NN.`, what
    it changes and why (with the `D-n` decision), and whether it's safe to
    re-run.

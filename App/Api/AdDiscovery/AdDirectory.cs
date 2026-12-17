@@ -44,6 +44,12 @@ public sealed record DirectoryComputer(string SamAccountName, string? Distinguis
 }
 
 /// <summary>
+/// D-387: an AD group found under a discovery scope. <see cref="IsSecurityGroup"/> is groupType's security bit
+/// (0x80000000); a distribution group grants no access.
+/// </summary>
+public sealed record DirectoryGroup(string SamAccountName, string? DistinguishedName, string? ObjectSid, string? Description, bool IsSecurityGroup);
+
+/// <summary>
 /// D-214: the directory AdAccountDiscoveryService reads, one domain at a
 /// time -- behind an interface so its multi-domain handling can be tested
 /// with a fake (only one real domain exists to test against).
@@ -84,6 +90,9 @@ public interface IAdDirectorySession : IDisposable
 
     /// <summary>D-386: the computers under <paramref name="distinguishedName"/>, read and handed back like FindUsersUnderAsync.</summary>
     IAsyncEnumerable<IReadOnlyList<DirectoryComputer>> FindComputersUnderAsync(string distinguishedName, bool includeSubtree, CancellationToken cancellationToken = default);
+
+    /// <summary>D-387: the groups under <paramref name="distinguishedName"/>, read and handed back like FindUsersUnderAsync.</summary>
+    IAsyncEnumerable<IReadOnlyList<DirectoryGroup>> FindGroupsUnderAsync(string distinguishedName, bool includeSubtree, CancellationToken cancellationToken = default);
 }
 
 /// <summary>The real directory: System.DirectoryServices.AccountManagement through LdapContextFactory.</summary>
@@ -101,6 +110,10 @@ public sealed class LdapAdDirectory(LdapContextFactory contextFactory) : IAdDire
     private const string ComputerFilter = "(objectCategory=computer)";
     private static readonly string[] ComputerProperties =
         ["sAMAccountName", "distinguishedName", "objectGUID", "objectSid", "dNSHostName", "operatingSystem", "userAccountControl"];
+
+    /// <summary>D-387.</summary>
+    private const string GroupFilter = "(objectCategory=group)";
+    private static readonly string[] GroupProperties = ["sAMAccountName", "distinguishedName", "objectSid", "groupType", "description"];
 
     public async Task<IAdDirectorySession?> OpenAsync(LdapConfig config)
     {
@@ -248,6 +261,10 @@ public sealed class LdapAdDirectory(LdapContextFactory contextFactory) : IAdDire
             CancellationToken cancellationToken = default) =>
             SearchUnderAsync(distinguishedName, includeSubtree, ComputerFilter, ComputerProperties, ToDirectoryComputer, cancellationToken);
 
+        public IAsyncEnumerable<IReadOnlyList<DirectoryGroup>> FindGroupsUnderAsync(string distinguishedName, bool includeSubtree,
+            CancellationToken cancellationToken = default) =>
+            SearchUnderAsync(distinguishedName, includeSubtree, GroupFilter, GroupProperties, ToDirectoryGroup, cancellationToken);
+
         /// <summary>D-385/D-386: one paged search under an OU, handed back a page at a time.</summary>
         private async IAsyncEnumerable<IReadOnlyList<T>> SearchUnderAsync<T>(string distinguishedName, bool includeSubtree, string filter,
             IEnumerable<string> properties, Func<SearchResult, T?> convert, [EnumeratorCancellation] CancellationToken cancellationToken) where T : class
@@ -285,6 +302,23 @@ public sealed class LdapAdDirectory(LdapContextFactory contextFactory) : IAdDire
                 }
             }
             if (page.Count > 0) yield return page;
+        }
+
+        private static DirectoryGroup? ToDirectoryGroup(SearchResult result)
+        {
+            string? First(string name) =>
+                result.Properties.Contains(name) && result.Properties[name].Count > 0 ? Convert.ToString(result.Properties[name][0], CultureInfo.InvariantCulture) : null;
+
+            var sam = First("sAMAccountName");
+            if (string.IsNullOrWhiteSpace(sam)) return null;
+            string? sid = null;
+            if (result.Properties.Contains("objectSid") && result.Properties["objectSid"][0] is byte[] sidBytes)
+            {
+                sid = new SecurityIdentifier(sidBytes, 0).Value;
+            }
+            // groupType is a signed 32-bit value: the security bit 0x80000000 makes a security group negative.
+            var security = int.TryParse(First("groupType"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var groupType) && (groupType & unchecked((int)0x80000000)) != 0;
+            return new DirectoryGroup(sam, First("distinguishedName"), sid, First("description"), security);
         }
 
         private static DirectoryComputer? ToDirectoryComputer(SearchResult result)

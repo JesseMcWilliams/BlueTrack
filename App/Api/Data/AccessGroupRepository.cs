@@ -25,10 +25,12 @@ public sealed class AccessGroupRepository(IDbConnectionFactory connectionFactory
     private const string SelectSql = """
         SELECT g.AccessGroupKey, g.GroupName, g.GroupIdentifier, g.GroupScope, g.FoundOnTargetKey,
                t.TargetName AS FoundOnTargetName, g.DiscoverySource, g.SorTypeKey, st.SorTypeName, g.SorAddress,
-               g.BaseRiskScore, g.ComputedRiskScore, g.IsRiskScoreStale, g.Description, g.ModifiedDate
+               g.BaseRiskScore, g.ComputedRiskScore, g.IsRiskScoreStale, g.Description, g.ModifiedDate,
+               g.AdMissingSince, ads.DistinguishedName AS AdScopeDistinguishedName
         FROM web.dim_access_group g
         LEFT JOIN web.dim_target t ON t.TargetKey = g.FoundOnTargetKey
         LEFT JOIN web.dim_sor_type st ON st.SorTypeKey = g.SorTypeKey
+        LEFT JOIN web.ad_discovery_scope ads ON ads.AdDiscoveryScopeKey = g.AdScopeKey
         """;
 
     // D-124 Phase 3: shared between GetAllAsync and GetFilteredCountAsync so
@@ -92,6 +94,83 @@ public sealed class AccessGroupRepository(IDbConnectionFactory connectionFactory
     /// AdAccountDiscoveryService needs to bind every AD group in AD, not just
     /// one page of them.
     /// </summary>
+    /// <summary>D-387: the discovery source of an Access Group AD discovery creates.</summary>
+    public const string AdDiscoverySource = "AD discovery";
+
+    /// <summary>
+    /// D-387: a group AD discovery found under <paramref name="scope"/>. An existing Domain-scope Access Group is the
+    /// same group when its identifier is the group's SID or DN; or its sAMAccountName, alone or after the domain's DNS
+    /// or first-label name and a backslash, unless another domain's scope already found it. A match keeps its name,
+    /// identifier, score and description (discovery repeats nightly) and is marked found by the scope. Otherwise a new
+    /// Access Group: identifier the SID (else the DN), name the sAMAccountName, scope Domain, SOR type Domain at the
+    /// domain, the scope's base risk score, the AD description, source "AD discovery". Returns whether it was created.
+    /// </summary>
+    public async Task<bool> MatchOrCreateFromDirectoryAsync(AdDiscovery.DirectoryGroup group, string domainName, AdDiscovery.AdDiscoveryScope scope, DateTime foundAt)
+    {
+        using var connection = connectionFactory.Create();
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+        var firstLabel = domainName.Split('.')[0];
+        var existing = await connection.QuerySingleOrDefaultAsync<int?>("""
+            SELECT TOP (1) g.AccessGroupKey
+            FROM web.dim_access_group g WITH (UPDLOCK, HOLDLOCK)
+            LEFT JOIN web.ad_discovery_scope s ON s.AdDiscoveryScopeKey = g.AdScopeKey
+            WHERE g.GroupScope = 'Domain' AND g.FoundOnTargetKey IS NULL
+              AND ((@Sid IS NOT NULL AND g.GroupIdentifier = @Sid)
+                OR (@Dn IS NOT NULL AND g.GroupIdentifier = @Dn)
+                OR (g.GroupIdentifier IN (@Sam, @DomainSam, @LabelSam) AND (s.LdapConfigKey IS NULL OR s.LdapConfigKey = @LdapConfigKey)))
+            ORDER BY CASE WHEN g.GroupIdentifier = @Sid THEN 0 WHEN g.GroupIdentifier = @Dn THEN 1 ELSE 2 END, g.AccessGroupKey
+            """, new
+            {
+                Sid = group.ObjectSid, Dn = group.DistinguishedName, Sam = group.SamAccountName,
+                DomainSam = $"{domainName}\\{group.SamAccountName}", LabelSam = $"{firstLabel}\\{group.SamAccountName}", scope.LdapConfigKey
+            }, transaction);
+
+        if (existing is { } key)
+        {
+            var update = new DynamicParameters(new { ScopeKey = scope.AdDiscoveryScopeKey, key });
+            update.Add("foundAt", foundAt, DbType.DateTime2);
+            await connection.ExecuteAsync(
+                "UPDATE web.dim_access_group SET AdScopeKey = @ScopeKey, AdLastFoundAt = @foundAt, AdMissingSince = NULL WHERE AccessGroupKey = @key",
+                update, transaction);
+            transaction.Commit();
+            return false;
+        }
+
+        await connection.ExecuteAsync("""
+            INSERT INTO web.dim_access_group (GroupName, GroupIdentifier, GroupScope, DiscoverySource, BaseRiskScore, Description,
+                                              SorTypeKey, SorAddress, AdScopeKey, AdLastFoundAt)
+            VALUES (@GroupName, @GroupIdentifier, 'Domain', @Source, @BaseRiskScore, @Description,
+                    (SELECT SorTypeKey FROM web.dim_sor_type WHERE SorTypeName = 'Domain'), @domainName, @ScopeKey, @foundAt)
+            """, new
+            {
+                GroupName = group.SamAccountName,
+                GroupIdentifier = group.ObjectSid ?? group.DistinguishedName ?? group.SamAccountName,
+                Source = AdDiscoverySource,
+                scope.BaseRiskScore,
+                Description = string.IsNullOrWhiteSpace(group.Description) ? null : group.Description.Trim()[..Math.Min(group.Description.Trim().Length, 1000)],
+                domainName,
+                ScopeKey = scope.AdDiscoveryScopeKey
+            }.WithDateTime2("foundAt", foundAt), transaction);
+        transaction.Commit();
+        return true;
+    }
+
+    /// <summary>
+    /// D-387: after a domain's group searches finished, every Access Group last found by one of <paramref name="scopeKeys"/>
+    /// before <paramref name="runStartedAt"/> is no longer found there: it is flagged (AdMissingSince, kept from the first
+    /// run that missed it), never deleted. Returns how many such groups there are.
+    /// </summary>
+    public async Task<int> FlagMissingFromDirectoryAsync(IReadOnlyCollection<int> scopeKeys, DateTime runStartedAt)
+    {
+        if (scopeKeys.Count == 0) return 0;
+        using var connection = connectionFactory.Create();
+        return await connection.ExecuteAsync("""
+            UPDATE web.dim_access_group SET AdMissingSince = COALESCE(AdMissingSince, SYSUTCDATETIME())
+            WHERE AdScopeKey IN @scopeKeys AND (AdLastFoundAt IS NULL OR AdLastFoundAt < @runStartedAt)
+            """, new { scopeKeys }.WithDateTime2("runStartedAt", runStartedAt));
+    }
+
     public async Task<IReadOnlyList<(int AccessGroupKey, string GroupName, string GroupIdentifier)>> GetAllIdentifiersAsync()
     {
         using var connection = connectionFactory.Create();
@@ -269,5 +348,16 @@ public sealed class AccessGroupRepository(IDbConnectionFactory connectionFactory
             throw new DuplicateAccessGroupException(
                 $"An Access Group named '{request.GroupName}' with identifier '{request.GroupIdentifier}' already exists for {foundOnDescription}.");
         }
+    }
+}
+
+/// <summary>D-387: Dapper sends a DateTime as SQL datetime (1/300 s); these times are compared with each other, so they go as datetime2.</summary>
+internal static class DateTime2Parameters
+{
+    public static DynamicParameters WithDateTime2(this object values, string name, DateTime value)
+    {
+        var parameters = new DynamicParameters(values);
+        parameters.Add(name, value, DbType.DateTime2);
+        return parameters;
     }
 }

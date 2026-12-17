@@ -42,6 +42,7 @@ import BulkResultSummary from '../components/BulkResultSummary.vue'
 import { useListSelectionStore } from '../stores/listSelection'
 import { useBulkAction } from '../composables/useBulkAction'
 import { formatCount } from '../utils/formatCount'
+import { formatDate } from '../utils/formatDate'
 import { useI18n } from 'vue-i18n'
 import EmptyListMessage from '../components/EmptyListMessage.vue'
 
@@ -328,7 +329,7 @@ async function remove(item) {
             <td>{{ formatCount(item.baseRiskScore) }}</td>
             <td>{{ formatCount(item.computedRiskScore) || t('pages.accessGroups.notYetCalculated') }}<span v-if="item.isRiskScoreStale">{{ ' ' + t('pages.accessGroups.stale') }}</span></td>
             <td>{{ item.sorAddress ?? '—' }}</td>
-            <td>{{ item.discoverySource ?? '—' }}</td>
+            <td>{{ item.discoverySource ?? '—' }}<span v-if="item.adMissingSince" class="ad-missing">{{ ' ' + t('pages.accessGroups.adMissing', { date: formatDate(item.adMissingSince) }) }}</span></td>
             <td>
               <button @click="remove(item)" :aria-label="t('common.deleteNamed', { name: item.groupName })">{{ t('common.delete') }}</button>
             </td>

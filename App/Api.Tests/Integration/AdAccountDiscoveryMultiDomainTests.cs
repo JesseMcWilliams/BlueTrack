@@ -361,4 +361,127 @@ public class AdAccountDiscoveryMultiDomainTests
                 """, new { pattern = $"%{id}%", domain, runKeys });
         }
     }
+    private sealed record GroupFound(int AccessGroupKey, string GroupName, string GroupIdentifier, int BaseRiskScore, string? Description,
+        string? DiscoverySource, string? SorAddress, int? AdScopeKey, DateTime? AdMissingSince);
+
+    // D-387: security groups under a scope become Access Groups, and their members are read in the same run; a
+    // distribution group and an excluded one are skipped; existing Access Groups named DOMAIN\name or by DN are matched
+    // and keep their score; a bare name another domain's scope already found isn't matched; a group no longer found is
+    // flagged, not deleted, and unflagged when it is found again.
+    [Fact]
+    public async Task GroupsUnderAScope_BecomeAccessGroups()
+    {
+        var id = Guid.NewGuid().ToString("N")[..8];
+        var seed = Math.Abs(BitConverter.ToInt32(Guid.NewGuid().ToByteArray(), 0));
+        string domain = $"ct-grp-{id}.local", otherDomain = $"ct-grpo-{id}.local";
+        string groupOu = $"OU=Groups{id},DC=ct,DC=local", oldOu = $"OU=Old,OU=Groups{id},DC=ct,DC=local";
+        var label = $"ct-grp-{id}";
+        DirectoryGroup Group(string name, string ou, int n, bool security = true) =>
+            new(name, $"CN={name},{ou}", $"S-1-5-21-{seed}-7-{n}", $"{name} description", security);
+        var g1 = Group($"g1{id}", groupOu, 1);
+        var g2 = Group($"g2{id}", groupOu, 2);
+        var g3 = Group($"g3{id}", groupOu, 3);
+        var g4 = Group($"g4{id}", groupOu, 4);
+        var list = Group($"list{id}", groupOu, 5, security: false);
+        var old = Group($"old{id}", oldOu, 6);
+
+        var factory = new TestDbConnectionFactory();
+        await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        var runKeys = new List<int>();
+        try
+        {
+            var ldapConfigKey = await connection.QuerySingleAsync<int>(
+                "INSERT INTO web.ldap_config (DomainName, IsEnabled, UseTrustedConnection, UseSsl) OUTPUT inserted.LdapConfigKey VALUES (@domain, 1, 1, 0)", new { domain });
+            var otherConfigKey = await connection.QuerySingleAsync<int>(
+                "INSERT INTO web.ldap_config (DomainName, IsEnabled, UseTrustedConnection, UseSsl, UseAsDataSource) OUTPUT inserted.LdapConfigKey VALUES (@otherDomain, 1, 1, 0, 0)", new { otherDomain });
+            var scopes = new AdDiscoveryScopeRepository(factory);
+            var scopeKey = await scopes.CreateAsync(new AdDiscoveryScope { LdapConfigKey = ldapConfigKey, DistinguishedName = groupOu, BaseRiskScore = 500, FindUsers = false, FindGroups = true }, null);
+            await scopes.CreateAsync(new AdDiscoveryScope { LdapConfigKey = ldapConfigKey, DistinguishedName = oldOu, IsExclude = true }, null);
+            var otherScopeKey = await scopes.CreateAsync(new AdDiscoveryScope { LdapConfigKey = otherConfigKey, DistinguishedName = "OU=X,DC=o", FindUsers = false, FindGroups = true }, null);
+
+            async Task<int> AccessGroup(string name, string identifier, int score, int? adScopeKey = null) => await connection.QuerySingleAsync<int>("""
+                INSERT INTO web.dim_access_group (GroupName, GroupIdentifier, BaseRiskScore, DiscoverySource, AdScopeKey)
+                OUTPUT inserted.AccessGroupKey VALUES (@name, @identifier, @score, 'Manual', @adScopeKey)
+                """, new { name, identifier, score, adScopeKey });
+            var byLabel = await AccessGroup($"Group two {id}", $"{label}\\{g2.SamAccountName}", 77);
+            var byDn = await AccessGroup($"Group three {id}", g3.DistinguishedName!, 88);
+            var claimed = await AccessGroup($"Group four {id}", g4.SamAccountName, 99, otherScopeKey);
+
+            var member = new DirectoryUser($"m1_{id}", $"CN=m1_{id},OU=Users,DC=ct,DC=local", null, "m1", true);
+            var directory = new FakeAdDirectory(new() { [domain] = new() { [g1.ObjectSid!] = [member] } })
+            {
+                GroupsByDomain = new() { [domain] = [g1, g2, g3, g4, list, old] }
+            };
+            var classification = new AccountClassificationRepository(factory);
+            var service = new AdAccountDiscoveryService(new LdapConfigRepository(factory), directory, new AccessGroupRepository(factory),
+                new DiscoveredAccountRepository(factory), classification, new AccountClassificationService(classification),
+                scopes, new TargetRepository(factory), new BlueTrack.Api.RiskScoring.TargetMatchingService(factory),
+                NullLogger<AdAccountDiscoveryService>.Instance);
+            var runs = new AdDiscoveryRunRepository(factory);
+            async Task<AdDiscoveryRunSummary> RunAsync()
+            {
+                var key = await runs.StartAsync("Test");
+                runKeys.Add(key);
+                var summary = await service.RunAsync();
+                await runs.FinishAsync(key, summary.Status, summary, null);
+                return summary;
+            }
+            async Task<Dictionary<string, GroupFound>> GroupsAsync() => (await connection.QueryAsync<GroupFound>("""
+                SELECT AccessGroupKey, GroupName, GroupIdentifier, BaseRiskScore, Description, DiscoverySource, SorAddress, AdScopeKey, AdMissingSince
+                FROM web.dim_access_group WHERE GroupName LIKE @pattern
+                """, new { pattern = $"%{id}%" })).ToDictionary(g => g.GroupName);
+
+            var first = await RunAsync();
+            Assert.Equal((4, 2, 0, 1), (first.GroupsFound, first.GroupsCreated, first.GroupsMissing, first.AccountsFound));
+            var run = (await runs.GetRecentAsync(20)).Single(r => r.AdDiscoveryRunKey == runKeys[0]);
+            Assert.Equal((4, 2, 0), (run.GroupsFound, run.GroupsCreated, run.GroupsMissing));
+
+            var groups = await GroupsAsync();
+            var created = groups[g1.SamAccountName];
+            Assert.Equal((g1.ObjectSid, 500, $"g1{id} description", "AD discovery", domain, (int?)scopeKey, (DateTime?)null),
+                (created.GroupIdentifier, created.BaseRiskScore, created.Description, created.DiscoverySource, created.SorAddress, created.AdScopeKey, created.AdMissingSince));
+            Assert.Equal("Domain", await connection.QuerySingleAsync<string>(
+                "SELECT st.SorTypeName FROM web.dim_access_group g JOIN web.dim_sor_type st ON st.SorTypeKey = g.SorTypeKey WHERE g.AccessGroupKey = @k", new { k = created.AccessGroupKey }));
+            // Its member was read in the same run.
+            Assert.Equal(created.AccessGroupKey, await connection.QuerySingleAsync<int>("""
+                SELECT m.AccessGroupKey FROM web.discovered_account_access_group_map m
+                JOIN web.discovered_account d ON d.DiscoveredAccountKey = m.DiscoveredAccountKey WHERE d.DomainName = @domain AND d.SamAccountName = @sam
+                """, new { domain, sam = member.SamAccountName }));
+
+            Assert.Equal((byLabel, 77, (int?)scopeKey), (groups[$"Group two {id}"].AccessGroupKey, groups[$"Group two {id}"].BaseRiskScore, groups[$"Group two {id}"].AdScopeKey));
+            Assert.Equal((byDn, 88, (int?)scopeKey), (groups[$"Group three {id}"].AccessGroupKey, groups[$"Group three {id}"].BaseRiskScore, groups[$"Group three {id}"].AdScopeKey));
+            // Another domain's scope found the bare name: not matched, a new group by SID instead.
+            Assert.Equal((int?)otherScopeKey, groups[$"Group four {id}"].AdScopeKey);
+            Assert.Equal(g4.ObjectSid, groups[g4.SamAccountName].GroupIdentifier);
+            Assert.DoesNotContain(list.SamAccountName, groups.Keys);
+            Assert.DoesNotContain(old.SamAccountName, groups.Keys);
+
+            // g1 is gone from AD: flagged, kept; the date stays on the next run; it comes back: unflagged.
+            directory.GroupsByDomain[domain] = [g2, g3, g4];
+            var second = await RunAsync();
+            Assert.Equal((3, 0, 1), (second.GroupsFound, second.GroupsCreated, second.GroupsMissing));
+            var missingSince = (await GroupsAsync())[g1.SamAccountName].AdMissingSince;
+            Assert.NotNull(missingSince);
+            await RunAsync();
+            Assert.Equal(missingSince, (await GroupsAsync())[g1.SamAccountName].AdMissingSince);
+            Assert.Null((await GroupsAsync())[$"Group two {id}"].AdMissingSince);
+
+            directory.GroupsByDomain[domain] = [g1, g2, g3, g4];
+            var back = await RunAsync();
+            Assert.Equal((4, 0, 0), (back.GroupsFound, back.GroupsCreated, back.GroupsMissing));
+            Assert.Null((await GroupsAsync())[g1.SamAccountName].AdMissingSince);
+        }
+        finally
+        {
+            await connection.ExecuteAsync("""
+                DELETE m FROM web.discovered_account_access_group_map m JOIN web.discovered_account d ON d.DiscoveredAccountKey = m.DiscoveredAccountKey
+                WHERE d.DomainName = @domain;
+                DELETE FROM web.discovered_account WHERE DomainName = @domain;
+                DELETE m FROM web.discovered_account_access_group_map m JOIN web.dim_access_group g ON g.AccessGroupKey = m.AccessGroupKey WHERE g.GroupName LIKE @pattern;
+                DELETE FROM web.dim_access_group WHERE GroupName LIKE @pattern;
+                DELETE FROM web.ldap_config WHERE DomainName IN (@domain, @otherDomain);
+                DELETE FROM web.ad_discovery_run WHERE AdDiscoveryRunKey IN @runKeys;
+                """, new { domain, otherDomain, pattern = $"%{id}%", runKeys });
+        }
+    }
 }

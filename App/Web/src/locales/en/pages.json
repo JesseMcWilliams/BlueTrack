@@ -625,11 +625,14 @@
     "selectRow": "Select {name}",
     "notYetCalculated": "(not yet calculated)",
     "stale": "(stale)",
+    "adMissing": "(not found in AD since {date})",
     "sortHint": "Click a column to sort by it; shift-click another column to add it as a secondary sort key."
   },
   "accessGroupEdit": {
     "titleEdit": "Edit Access Group",
     "titleNew": "New Access Group",
+    "adFound": "Found by AD discovery under {ou}.",
+    "adMissing": "Not found in AD since {date}: the discovery OU {ou} no longer finds this group. It is kept, with its links to targets and accounts; delete it if it is gone for good.",
     "name": "Name:",
     "identifier": "Identifier (e.g. AD SID/DN):",
     "scope": "Scope:",

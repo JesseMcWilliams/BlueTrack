@@ -27,6 +27,10 @@ public sealed class AccessGroupSummary
     public bool IsRiskScoreStale { get; init; }
     public string? Description { get; init; }
     public DateTime ModifiedDate { get; init; }
+    /// <summary>D-387: when the discovery scope that found this group stopped finding it (null while it is found, or if discovery never found it).</summary>
+    public DateTime? AdMissingSince { get; init; }
+    /// <summary>D-387: the OU of the discovery scope that last found it.</summary>
+    public string? AdScopeDistinguishedName { get; init; }
 }
 
 public sealed class SaveAccessGroupRequest
