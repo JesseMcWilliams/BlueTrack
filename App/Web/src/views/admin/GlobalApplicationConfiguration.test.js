@@ -32,6 +32,9 @@ const baseConfig = {
   apiKeyReminderLeadDays: 7,
   apiKeyExpiredRetentionDays: 365,
   progressRuleLogDays: 90,
+  deletedAccountRetentionDays: 0,
+  historyRetentionDays: 0,
+  runLogRetentionDays: 0,
   safeDecomMode: 'Off',
   safeDecomValue: null,
   accountDecomMode: 'Off',
@@ -116,6 +119,30 @@ describe('GlobalApplicationConfiguration.vue', () => {
 
     expect(wrapper.find('[role="alert"]').text()).toContain('Save failed: The Site URL must use https://')
     expect(wrapper.text()).not.toContain('Saved.')
+  })
+})
+
+// D-393: how long old data is kept (days; 0 keeps it for ever).
+describe('GlobalApplicationConfiguration.vue data retention', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('shows and saves the three retention periods', async () => {
+    let sent = null
+    mockFetch([{ ...baseConfig, historyRetentionDays: 365 }], body => { sent = body; return { ok: true, status: 204 } })
+    const wrapper = mount(GlobalApplicationConfiguration)
+    await flushPromises()
+
+    expect(wrapper.find('input[name="deletedAccountRetentionDays"]').element.value).toBe('0')
+    expect(wrapper.find('input[name="historyRetentionDays"]').element.value).toBe('365')
+    expect(wrapper.text()).toContain('Keep account history snapshots (days):')
+
+    await wrapper.find('input[name="deletedAccountRetentionDays"]').setValue(90)
+    await wrapper.find('input[name="runLogRetentionDays"]').setValue(180)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(sent.deletedAccountRetentionDays).toBe(90)
+    expect(sent.historyRetentionDays).toBe(365)
+    expect(sent.runLogRetentionDays).toBe(180)
   })
 })
 

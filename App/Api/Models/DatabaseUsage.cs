@@ -10,6 +10,17 @@ public sealed class DatabaseUsage
     public IReadOnlyList<DatabaseTableUsage> Tables { get; init; } = [];
     /// <summary>What the numbers suggest, as codes the page words (see <see cref="DatabaseUsageFindings"/>).</summary>
     public IReadOnlyList<string> Findings { get; init; } = [];
+    /// <summary>D-393: the retention settings and the last purge.</summary>
+    public DataPurgeStatus? Purge { get; set; }
+}
+
+/// <summary>D-393: how long old data is kept (days; 0 = for ever) and the newest purge (null when none has run).</summary>
+public sealed class DataPurgeStatus
+{
+    public int DeletedAccountRetentionDays { get; init; }
+    public int HistoryRetentionDays { get; init; }
+    public int RunLogRetentionDays { get; init; }
+    public Data.DataPurgeRepository.PurgeRun? LastRun { get; init; }
 }
 
 public sealed class DatabaseUsageSummary

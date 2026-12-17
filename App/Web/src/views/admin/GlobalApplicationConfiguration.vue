@@ -229,6 +229,19 @@ async function save() {
         <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.progressRuleLogLabel') }}</span> <input v-model.number="config.progressRuleLogDays" type="number" min="1" max="3650" step="1" required /></label>
         <small>{{ t('admin.globalApplicationConfiguration.progressRuleLogHint') }}</small>
       </p>
+      <!-- D-393: old data is removed once a day after these periods; 0 keeps it for ever. -->
+      <p>
+        <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.deletedAccountRetentionLabel') }}</span> <input v-model.number="config.deletedAccountRetentionDays" name="deletedAccountRetentionDays" type="number" min="0" max="3650" step="1" required /></label>
+        <small>{{ t('admin.globalApplicationConfiguration.deletedAccountRetentionHint') }}</small>
+      </p>
+      <p>
+        <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.historyRetentionLabel') }}</span> <input v-model.number="config.historyRetentionDays" name="historyRetentionDays" type="number" min="0" max="3650" step="1" required /></label>
+        <small>{{ t('admin.globalApplicationConfiguration.historyRetentionHint') }}</small>
+      </p>
+      <p>
+        <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.runLogRetentionLabel') }}</span> <input v-model.number="config.runLogRetentionDays" name="runLogRetentionDays" type="number" min="0" max="3650" step="1" required /></label>
+        <small>{{ t('admin.globalApplicationConfiguration.runLogRetentionHint') }}</small>
+      </p>
       <fieldset class="patterns">
         <legend>{{ t('admin.globalApplicationConfiguration.patternsLegend') }}</legend>
         <div class="pattern-helper">

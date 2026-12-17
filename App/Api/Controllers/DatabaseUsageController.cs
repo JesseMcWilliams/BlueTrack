@@ -10,10 +10,22 @@ namespace BlueTrack.Api.Controllers;
 [ApiController]
 [Route("api/admin/database-usage")]
 [Authorize(Policy = Permissions.ViewDeploymentInfo)]
-public sealed class DatabaseUsageController(DatabaseUsageRepository repository, ReportExportService exportService) : ControllerBase
+public sealed class DatabaseUsageController(DatabaseUsageRepository repository, DataPurgeRepository purgeRepository, ReportExportService exportService) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Get() => Ok(await repository.GetAsync());
+    public async Task<IActionResult> Get()
+    {
+        var usage = await repository.GetAsync();
+        var settings = await purgeRepository.GetSettingsAsync();
+        usage.Purge = new Models.DataPurgeStatus   // D-393
+        {
+            DeletedAccountRetentionDays = settings.DeletedAccountRetentionDays,
+            HistoryRetentionDays = settings.HistoryRetentionDays,
+            RunLogRetentionDays = settings.RunLogRetentionDays,
+            LastRun = await purgeRepository.GetLastRunAsync()
+        };
+        return Ok(usage);
+    }
 
     [HttpGet("export")]
     public async Task<IActionResult> Export([FromQuery] string? format) =>

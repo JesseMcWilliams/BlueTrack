@@ -23,6 +23,7 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
                    CONVERT(varchar(5), ac.BusinessHoursStart, 108) AS BusinessHoursStart,
                    CONVERT(varchar(5), ac.BusinessHoursEnd, 108) AS BusinessHoursEnd, ac.BusinessDays,
                    ac.BulkEditMaxAccounts, ac.ExportMaxRows, ac.ApiKeyDefaultLifetimeDays, ac.ApiRateLimitPerMinute, ac.ApiKeyReminderLeadDays, ac.ApiKeyExpiredRetentionDays, ac.ProgressRuleLogDays,
+                   ac.DeletedAccountRetentionDays, ac.HistoryRetentionDays, ac.RunLogRetentionDays,
                    ac.SafeDecomMode, ac.SafeDecomValue, ac.AccountDecomMode, ac.AccountDecomValue,
                    ac.SafeIgnoreMode, ac.SafeIgnoreValue, dbo.fn_RegexSupported() AS RegexSupported,
                    ac.SiteUrl, ac.FormatCulture
@@ -92,6 +93,9 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
                 ApiKeyReminderLeadDays = COALESCE(@ApiKeyReminderLeadDays, ApiKeyReminderLeadDays),   -- D-243
                 ApiKeyExpiredRetentionDays = COALESCE(@ApiKeyExpiredRetentionDays, ApiKeyExpiredRetentionDays),   -- D-243
                 ProgressRuleLogDays = COALESCE(@ProgressRuleLogDays, ProgressRuleLogDays),   -- D-359
+                DeletedAccountRetentionDays = COALESCE(@DeletedAccountRetentionDays, DeletedAccountRetentionDays),   -- D-393
+                HistoryRetentionDays = COALESCE(@HistoryRetentionDays, HistoryRetentionDays),   -- D-393
+                RunLogRetentionDays = COALESCE(@RunLogRetentionDays, RunLogRetentionDays),   -- D-393
                 -- D-186: a pattern's value changes only when its mode is sent; Off clears it.
                 SafeDecomValue = CASE WHEN @SafeDecomMode IS NULL THEN SafeDecomValue WHEN @SafeDecomMode = 'Off' THEN NULL ELSE @SafeDecomValue END,
                 SafeDecomMode = COALESCE(@SafeDecomMode, SafeDecomMode),
@@ -125,6 +129,9 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
             request.ApiKeyReminderLeadDays,
             request.ApiKeyExpiredRetentionDays,
             request.ProgressRuleLogDays,
+            request.DeletedAccountRetentionDays,
+            request.HistoryRetentionDays,
+            request.RunLogRetentionDays,
             request.SafeDecomMode,
             request.SafeDecomValue,
             request.AccountDecomMode,

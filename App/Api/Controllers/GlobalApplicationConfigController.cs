@@ -115,6 +115,19 @@ public sealed class GlobalApplicationConfigController(
         {
             return Problem(title: "Invalid Progress Rules log retention", detail: "ProgressRuleLogDays must be between 1 and 3650.", statusCode: StatusCodes.Status400BadRequest);
         }
+        // D-393: how long old data is kept; 0 keeps it for ever. The columns' CHECKs match.
+        foreach (var (label, field, days) in new[]
+        {
+            ("deleted account", "DeletedAccountRetentionDays", request.DeletedAccountRetentionDays),
+            ("history", "HistoryRetentionDays", request.HistoryRetentionDays),
+            ("run log", "RunLogRetentionDays", request.RunLogRetentionDays)
+        })
+        {
+            if (days is < 0 or (> 0 and < 30) or > 3650)
+            {
+                return Problem(title: $"Invalid {label} retention", detail: $"{field} must be 0 (keep for ever) or between 30 and 3650.", statusCode: StatusCodes.Status400BadRequest);
+            }
+        }
         // D-294: a specific culture .NET knows, stored by its own name ("de-de" is saved as "de-DE").
         if (request.FormatCulture is not null)
         {
@@ -203,6 +216,9 @@ public sealed class GlobalApplicationConfigController(
         TrackIfSent("ApiKeyReminderLeadDays", before.ApiKeyReminderLeadDays.ToString(), request.ApiKeyReminderLeadDays?.ToString());   // D-243
         TrackIfSent("ApiKeyExpiredRetentionDays", before.ApiKeyExpiredRetentionDays.ToString(), request.ApiKeyExpiredRetentionDays?.ToString());   // D-243
         TrackIfSent("ProgressRuleLogDays", before.ProgressRuleLogDays.ToString(), request.ProgressRuleLogDays?.ToString());   // D-359
+        TrackIfSent("DeletedAccountRetentionDays", before.DeletedAccountRetentionDays.ToString(), request.DeletedAccountRetentionDays?.ToString());   // D-393
+        TrackIfSent("HistoryRetentionDays", before.HistoryRetentionDays.ToString(), request.HistoryRetentionDays?.ToString());   // D-393
+        TrackIfSent("RunLogRetentionDays", before.RunLogRetentionDays.ToString(), request.RunLogRetentionDays?.ToString());   // D-393
         TrackIfSent("SiteUrl", before.SiteUrl ?? "", request.SiteUrl);   // D-224
         TrackIfSent("FormatCulture", before.FormatCulture, request.FormatCulture);   // D-294
         static string? Pattern(string? mode, string? value) => mode is null ? null : mode == "Off" ? "Off" : $"{mode}: {value}";

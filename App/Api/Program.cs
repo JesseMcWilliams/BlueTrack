@@ -90,6 +90,7 @@ builder.Services.AddScoped<RiskScoreReportRepository>();
 builder.Services.AddScoped<SafeDetailRepository>();   // D-308
 builder.Services.AddScoped<PowerBiRepository>();   // D-314
 builder.Services.AddScoped<DatabaseUsageRepository>();   // D-392
+builder.Services.AddScoped<DataPurgeRepository>();   // D-393
 builder.Services.AddScoped<BlueTrack.Api.Dna.DnaRepository>();   // D-325
 builder.Services.AddScoped<BlueTrack.Api.Dna.DnaImportService>();   // D-341
 builder.Services.AddScoped<BlueTrack.Api.Dna.DnaTrackRuleRepository>();   // D-342
@@ -129,6 +130,8 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<BlueTrack.Api.ApiAccess.ApiKeyRepository>();
 builder.Services.AddScoped<BlueTrack.Api.ApiAccess.ApiClientMappingRepository>();
 builder.Services.AddHostedService<BlueTrack.Api.ApiAccess.ApiKeyPurgeService>();
+builder.Services.AddSingleton<BlueTrack.Api.DataPurge.DataPurgeService>();   // D-393
+builder.Services.AddHostedService(sp => sp.GetRequiredService<BlueTrack.Api.DataPurge.DataPurgeService>());
 builder.Services.AddSingleton<BlueTrack.Api.ApiAccess.IIdpMetadataSource, BlueTrack.Api.ApiAccess.OidcIdpMetadataSource>();
 builder.Services.AddScoped<BlueTrack.Api.ApiAccess.IdpTokenValidator>();
 builder.Services.AddSingleton<BlueTrack.Api.ApiAccess.ApiTokenService>();

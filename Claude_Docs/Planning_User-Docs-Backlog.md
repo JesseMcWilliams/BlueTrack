@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-17 | Removing old data: three retention settings (deleted accounts, history snapshots, run and import logs; 0 = keep), a daily purge, its record on Database Usage, DataPurged in the Audit Log (D-393) | Admin_OperationsGuide.md (Database Usage), Admin_SettingsReference.md: done; release notes: done |
 | 2026-12-17 | Admin > Database Usage: files, recovery model and log wait, last backups, space by area and by table, export, findings (D-392) | Admin_OperationsGuide.md (Database Usage): done; release notes |
 | 2026-12-17 | Pending accounts: Self-Hosted Direct reads CyberArk's Pending Accounts list (option, off by default), Reports > Pending Accounts with filters, export and Track in BlueTrack (source PENDING), linked and moved to Onboarded once CyberArk has it (D-391) | User_Guide.md (Reports), Admin_SettingsReference_Data.md (Self-Hosted Direct): done; release notes |
 | 2026-12-17 | Where an account is used as a logon or reconcile account: Used by on the account page, Used as column, filter and export on Accounts, Reports > Logon and Reconcile Accounts (D-390) | User_Guide.md (Accounts list, account page, Reports): done; release notes |
