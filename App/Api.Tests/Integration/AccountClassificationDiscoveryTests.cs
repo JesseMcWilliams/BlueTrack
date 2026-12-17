@@ -88,7 +88,8 @@ public class AccountClassificationDiscoveryTests
             var ouRule = await AddRule(new() { RuleType = "OU", Operator = "Contains", Value = $"OU=Ops{id}", AccountClass = "Admin" });
 
             var service = new AdAccountDiscoveryService(new LdapConfigRepository(factory), directory, new AccessGroupRepository(factory),
-                new DiscoveredAccountRepository(factory), repository, reclassifier, new AdDiscoveryScopeRepository(factory), NullLogger<AdAccountDiscoveryService>.Instance);
+                new DiscoveredAccountRepository(factory), repository, reclassifier, new AdDiscoveryScopeRepository(factory), new TargetRepository(factory), new BlueTrack.Api.RiskScoring.TargetMatchingService(factory),
+                NullLogger<AdAccountDiscoveryService>.Instance);
             await service.RunAsync();
 
             async Task<Dictionary<string, Row>> RowsAsync() =>

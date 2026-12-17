@@ -8,6 +8,8 @@ namespace BlueTrack.Api.AdDiscovery;
 /// D-385 (83_BlueTrack_AdDiscoveryScopes.sql): an OU AD Account Discovery searches for users (Include), or leaves out
 /// of those searches (Exclude), in one LDAP domain. BaseRiskScore and AssignClass apply to the users an Include scope
 /// finds; an Exclude scope only narrows the Include searches (group members are never dropped by it).
+/// D-386 (84): an Include scope finds users, computers (which become Targets, with BaseRiskScore as a new Target's
+/// risk score), or both; an Exclude scope leaves out both.
 /// </summary>
 public sealed class AdDiscoveryScope
 {
@@ -20,6 +22,8 @@ public sealed class AdDiscoveryScope
     public bool IsEnabled { get; init; } = true;
     public int BaseRiskScore { get; init; }
     public string? AssignClass { get; init; }
+    public bool FindUsers { get; init; } = true;
+    public bool FindComputers { get; init; }
 }
 
 public sealed class SaveAdDiscoveryScopeRequest
@@ -31,6 +35,8 @@ public sealed class SaveAdDiscoveryScopeRequest
     public bool IsEnabled { get; init; } = true;
     public int BaseRiskScore { get; init; }
     public string? AssignClass { get; init; }
+    public bool FindUsers { get; init; } = true;
+    public bool FindComputers { get; init; }
 }
 
 public static class AdDiscoveryScopes
@@ -45,6 +51,7 @@ public static class AdDiscoveryScopes
         if (dn.Length > MaxDistinguishedNameLength) return ($"The distinguished name must be {MaxDistinguishedNameLength} characters or fewer.", null);
         if (!DistinguishedNames.LooksLikeDn(dn)) return ("That doesn't look like a distinguished name: it should be name=value pairs separated by commas, e.g. OU=ServiceAccounts,DC=corp,DC=example.", null);
         if (request.BaseRiskScore is < 0 or > 1000) return ("The base risk score must be from 0 to 1000.", null);
+        if (!request.IsExclude && !request.FindUsers && !request.FindComputers) return ("Choose what the OU is searched for: users, computers or both.", null);
 
         string? assignClass = null;
         if (!string.IsNullOrWhiteSpace(request.AssignClass))
@@ -62,14 +69,22 @@ public static class AdDiscoveryScopes
             IsEnabled = request.IsEnabled,
             // An Exclude scope finds nothing, so a score or class on it would mean nothing.
             BaseRiskScore = request.IsExclude ? 0 : request.BaseRiskScore,
-            AssignClass = request.IsExclude ? null : assignClass
+            AssignClass = request.IsExclude ? null : assignClass,
+            // An Exclude scope leaves out everything it holds.
+            FindUsers = request.IsExclude || request.FindUsers,
+            FindComputers = request.IsExclude || request.FindComputers
         });
     }
 
-    /// <summary>English summary for audit details, e.g. <c>Include OU=Svc,DC=corp (subtree, base risk 600, class Service)</c>.</summary>
+    /// <summary>English summary for audit details, e.g. <c>Include OU=Svc,DC=corp (users, subtree, base risk 600, class Service)</c>.</summary>
     public static string Describe(AdDiscoveryScope scope)
     {
-        var parts = new List<string> { scope.IncludeSubtree ? "subtree" : "this OU only" };
+        var parts = new List<string>();
+        if (!scope.IsExclude)
+        {
+            parts.Add(scope.FindUsers && scope.FindComputers ? "users and computers" : scope.FindComputers ? "computers" : "users");
+        }
+        parts.Add(scope.IncludeSubtree ? "subtree" : "this OU only");
         if (!scope.IsExclude)
         {
             parts.Add($"base risk {scope.BaseRiskScore}");
@@ -107,7 +122,7 @@ public sealed class AdDiscoveryScopeRepository(IDbConnectionFactory connectionFa
 {
     private const string SelectSql = """
         SELECT s.AdDiscoveryScopeKey, s.LdapConfigKey, l.DomainName, s.DistinguishedName, s.IsExclude, s.IncludeSubtree,
-               s.IsEnabled, s.BaseRiskScore, s.AssignClass
+               s.IsEnabled, s.BaseRiskScore, s.AssignClass, s.FindUsers, s.FindComputers
         FROM web.ad_discovery_scope s
         JOIN web.ldap_config l ON l.LdapConfigKey = s.LdapConfigKey
         """;
@@ -147,10 +162,13 @@ public sealed class AdDiscoveryScopeRepository(IDbConnectionFactory connectionFa
     {
         using var connection = connectionFactory.Create();
         return await connection.QuerySingleAsync<int>("""
-            INSERT INTO web.ad_discovery_scope (LdapConfigKey, DistinguishedName, IsExclude, IncludeSubtree, IsEnabled, BaseRiskScore, AssignClass, CreatedBy)
+            INSERT INTO web.ad_discovery_scope (LdapConfigKey, DistinguishedName, IsExclude, IncludeSubtree, IsEnabled, BaseRiskScore, AssignClass,
+                                                FindUsers, FindComputers, CreatedBy)
             OUTPUT inserted.AdDiscoveryScopeKey
-            VALUES (@LdapConfigKey, @DistinguishedName, @IsExclude, @IncludeSubtree, @IsEnabled, @BaseRiskScore, @AssignClass, @userKey)
-            """, new { scope.LdapConfigKey, scope.DistinguishedName, scope.IsExclude, scope.IncludeSubtree, scope.IsEnabled, scope.BaseRiskScore, scope.AssignClass, userKey });
+            VALUES (@LdapConfigKey, @DistinguishedName, @IsExclude, @IncludeSubtree, @IsEnabled, @BaseRiskScore, @AssignClass,
+                    @FindUsers, @FindComputers, @userKey)
+            """, new { scope.LdapConfigKey, scope.DistinguishedName, scope.IsExclude, scope.IncludeSubtree, scope.IsEnabled, scope.BaseRiskScore, scope.AssignClass,
+                   scope.FindUsers, scope.FindComputers, userKey });
     }
 
     /// <summary>The domain of a scope doesn't change; delete it and add another instead.</summary>
@@ -160,9 +178,11 @@ public sealed class AdDiscoveryScopeRepository(IDbConnectionFactory connectionFa
         return await connection.ExecuteAsync("""
             UPDATE web.ad_discovery_scope
             SET DistinguishedName = @DistinguishedName, IsExclude = @IsExclude, IncludeSubtree = @IncludeSubtree, IsEnabled = @IsEnabled,
-                BaseRiskScore = @BaseRiskScore, AssignClass = @AssignClass, ModifiedBy = @userKey, ModifiedDate = SYSUTCDATETIME()
+                BaseRiskScore = @BaseRiskScore, AssignClass = @AssignClass, FindUsers = @FindUsers, FindComputers = @FindComputers,
+                ModifiedBy = @userKey, ModifiedDate = SYSUTCDATETIME()
             WHERE AdDiscoveryScopeKey = @scopeKey
-            """, new { scopeKey, scope.DistinguishedName, scope.IsExclude, scope.IncludeSubtree, scope.IsEnabled, scope.BaseRiskScore, scope.AssignClass, userKey }) > 0;
+            """, new { scopeKey, scope.DistinguishedName, scope.IsExclude, scope.IncludeSubtree, scope.IsEnabled, scope.BaseRiskScore, scope.AssignClass,
+                   scope.FindUsers, scope.FindComputers, userKey }) > 0;
     }
 
     /// <summary>Accounts it found keep their rows (ScopeKey becomes NULL; the next run sets FoundBy again).</summary>

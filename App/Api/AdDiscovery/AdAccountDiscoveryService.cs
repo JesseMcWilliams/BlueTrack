@@ -1,6 +1,7 @@
 using BlueTrack.Api.Data;
 using BlueTrack.Api.Ldap;
 using BlueTrack.Api.Models;
+using BlueTrack.Api.RiskScoring;
 using Microsoft.Extensions.Logging;
 
 namespace BlueTrack.Api.AdDiscovery;
@@ -38,6 +39,10 @@ namespace BlueTrack.Api.AdDiscovery;
 /// first, a page at a time; users under an Exclude scope are skipped. A user found by OU and by group is one account
 /// (FoundBy Both); one found only by OU is stored as its page is read (FoundBy OU), so a large OU is never held whole.
 /// The scope's base score is one more value in the account's risk set; its class is applied by the reclassify.
+///
+/// D-386: an Include scope that finds computers is then searched for them the same way (enabled computers only, deepest
+/// OU first, Exclude scopes applied); each becomes or updates a Target (TargetMatchingService.MatchOrCreateFromDirectoryAsync).
+/// A computer no longer found leaves its Target as it is.
 /// </summary>
 public sealed class AdAccountDiscoveryService(
     LdapConfigRepository ldapConfigRepository,
@@ -47,8 +52,13 @@ public sealed class AdAccountDiscoveryService(
     AccountClassificationRepository classificationRepository,
     AccountClassificationService classificationService,
     AdDiscoveryScopeRepository scopeRepository,
+    TargetRepository targetRepository,
+    TargetMatchingService targetMatchingService,
     ILogger<AdAccountDiscoveryService> logger)
 {
+    /// <summary>D-386: the discovery source of a Target AD discovery creates.</summary>
+    public const string TargetDiscoverySource = "AD discovery";
+
     /// <summary>D-233: at most this many names, and this many employee IDs, are looked up for owners per domain per run.</summary>
     public const int MaxOwnerLookupValuesPerDomain = 1000;
 
@@ -75,22 +85,28 @@ public sealed class AdAccountDiscoveryService(
                 .ToList()
             : [];
 
+        var targetTypes = (await targetRepository.GetTargetTypesAsync()).ToDictionary(t => t.TypeCode, t => t.TargetTypeKey, StringComparer.OrdinalIgnoreCase);
+
         var domainsRead = 0;
         var accountsFound = 0;
+        var targetsFound = 0;
+        var targetsCreated = 0;
         var problems = new List<string>();
         foreach (var config in configs)
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                var found = await ProcessDomainAsync(config, accessGroups, settings, ownerNameRules, cancellationToken);
+                var found = await ProcessDomainAsync(config, accessGroups, settings, ownerNameRules, targetTypes, cancellationToken);
                 if (found is null)
                 {
                     problems.Add($"{config.DomainName}: couldn't connect.");
                     continue;
                 }
                 domainsRead++;
-                accountsFound += found.Value;
+                accountsFound += found.Accounts;
+                targetsFound += found.Computers;
+                targetsCreated += found.TargetsCreated;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -109,15 +125,23 @@ public sealed class AdAccountDiscoveryService(
             problems.Add("Classifying the accounts failed; they were stored, and Reclassify now on Discovered Accounts can retry it.");
         }
 
-        return new AdDiscoveryRunSummary(configs.Count, domainsRead, accountsFound, problems, null);
+        return new AdDiscoveryRunSummary(configs.Count, domainsRead, accountsFound, problems, null)
+        {
+            TargetsFound = targetsFound,
+            TargetsCreated = targetsCreated
+        };
     }
 
-    /// <returns>D-317: how many accounts were found in the domain (by group, D-385: or by OU), or null when it couldn't be opened.</returns>
-    private async Task<int?> ProcessDomainAsync(
+    /// <summary>D-317: what was found in one domain: accounts (by group, D-385: or by OU), and D-386: computers and the new Targets among them.</summary>
+    private sealed record DomainResult(int Accounts, int Computers, int TargetsCreated);
+
+    /// <returns>What was found in the domain, or null when it couldn't be opened.</returns>
+    private async Task<DomainResult?> ProcessDomainAsync(
         LdapConfig config,
         IReadOnlyList<(int AccessGroupKey, string GroupName, string GroupIdentifier)> accessGroups,
         AccountClassificationSettings settings,
         IReadOnlyList<AccountClassificationRule> ownerNameRules,
+        IReadOnlyDictionary<string, int> targetTypes,
         CancellationToken cancellationToken)
     {
         using var session = await directory.OpenAsync(config);
@@ -157,7 +181,8 @@ public sealed class AdAccountDiscoveryService(
         var scopes = await scopeRepository.GetEnabledForDomainAsync(config.LdapConfigKey);
         var excludes = scopes.Where(s => s.IsExclude).ToList();
         // Deepest OU first, so an account under nested scopes takes the most specific one's score and class.
-        foreach (var scope in scopes.Where(s => !s.IsExclude).OrderByDescending(s => DistinguishedNames.Normalize(s.DistinguishedName).Count(c => c == ',')))
+        var includes = scopes.Where(s => !s.IsExclude).OrderByDescending(s => DistinguishedNames.Normalize(s.DistinguishedName).Count(c => c == ',')).ToList();
+        foreach (var scope in includes.Where(s => s.FindUsers))
         {
             await foreach (var page in session.FindUsersUnderAsync(scope.DistinguishedName, scope.IncludeSubtree, cancellationToken))
             {
@@ -224,7 +249,61 @@ public sealed class AdAccountDiscoveryService(
             await ScoreAndStoreAsync(config.DomainName, user, matchedAccessGroupKeys.ToList(), attributesRead || scope is not null,
                 scope is null ? "Group" : "Both", scope);
         }
-        return found;
+
+        var (computers, created) = await FindComputersAsync(session, includes.Where(s => s.FindComputers).ToList(), excludes, targetTypes, cancellationToken);
+        return new DomainResult(found, computers, created);
+    }
+
+    /// <summary>
+    /// D-386: the enabled computers under the domain's Include scopes that find computers (deepest first, so a computer
+    /// under nested scopes takes the most specific one's base score), less those under an Exclude scope; each becomes
+    /// or updates a Target. Returns how many computers were found, and how many of them made a new Target.
+    /// </summary>
+    private async Task<(int Found, int Created)> FindComputersAsync(IAdDirectorySession session, IReadOnlyList<AdDiscoveryScope> scopes,
+        IReadOnlyList<AdDiscoveryScope> excludes, IReadOnlyDictionary<string, int> targetTypes, CancellationToken cancellationToken)
+    {
+        if (scopes.Count == 0) return (0, 0);
+        var otherType = targetTypes["Other"];
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var created = 0;
+        foreach (var scope in scopes)
+        {
+            await foreach (var page in session.FindComputersUnderAsync(scope.DistinguishedName, scope.IncludeSubtree, cancellationToken))
+            {
+                foreach (var computer in page)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!computer.IsEnabled) continue;
+                    if (excludes.Any(e => DistinguishedNames.IsUnder(computer.DistinguishedName, e.DistinguishedName))) continue;
+                    if (!seen.Add(computer.SamAccountName)) continue;
+
+                    var result = await targetMatchingService.MatchOrCreateFromDirectoryAsync(
+                        targetTypes[TargetTypeOf(computer.OperatingSystem)], otherType,
+                        string.IsNullOrWhiteSpace(computer.DnsHostName) ? computer.Hostname : computer.DnsHostName.Trim(),
+                        scope.BaseRiskScore, string.IsNullOrWhiteSpace(computer.OperatingSystem) ? null : computer.OperatingSystem.Trim(),
+                        TargetDiscoverySource, TargetIdentifiers(computer));
+                    if (result.Outcome == TargetMatchOutcome.Created) created++;
+                }
+            }
+        }
+        return (seen.Count, created);
+    }
+
+    /// <summary>D-386: Server when the operating system says so, Desktop for any other, Other when AD doesn't say.</summary>
+    public static string TargetTypeOf(string? operatingSystem) =>
+        string.IsNullOrWhiteSpace(operatingSystem) ? "Other"
+        : operatingSystem.Contains("Server", StringComparison.OrdinalIgnoreCase) ? "Server"
+        : "Desktop";
+
+    /// <summary>D-386: ADGuid, ADSid, FQDN (dNSHostName) and Hostname, those AD has.</summary>
+    public static IReadOnlyList<TargetMatchIdentifier> TargetIdentifiers(DirectoryComputer computer)
+    {
+        var identifiers = new List<TargetMatchIdentifier>();
+        if (!string.IsNullOrWhiteSpace(computer.ObjectGuid)) identifiers.Add(new("ADGuid", computer.ObjectGuid));
+        if (!string.IsNullOrWhiteSpace(computer.ObjectSid)) identifiers.Add(new("ADSid", computer.ObjectSid));
+        if (!string.IsNullOrWhiteSpace(computer.DnsHostName)) identifiers.Add(new("FQDN", computer.DnsHostName.Trim()));
+        if (!string.IsNullOrWhiteSpace(computer.Hostname)) identifiers.Add(new("Hostname", computer.Hostname));
+        return identifiers;
     }
 
     /// <summary>
@@ -334,6 +413,10 @@ public sealed class AdAccountDiscoveryService(
 /// </summary>
 public sealed record AdDiscoveryRunSummary(int DomainCount, int DomainsRead, int AccountsFound, IReadOnlyList<string> Problems, string? SkippedReason)
 {
+    /// <summary>D-386: computers found under scopes, over all domains read, and the new Targets among them.</summary>
+    public int TargetsFound { get; init; }
+    public int TargetsCreated { get; init; }
+
     public static AdDiscoveryRunSummary Skip(string reason) => new(0, 0, 0, [], reason);
 
     public string Status => SkippedReason is not null ? "Skipped"

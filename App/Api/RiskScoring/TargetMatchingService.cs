@@ -207,6 +207,84 @@ public sealed class TargetMatchingService(IDbConnectionFactory connectionFactory
         if (scoreChanged) await RiskScoreStalenessPropagator.MarkEntitiesReachingTargetStaleAsync(connection, transaction, targetKey);
     }
 
+    /// <summary>The identifier types that name one AD object: a Target holding a different value of one is another computer.</summary>
+    private static readonly string[] DirectoryObjectIdentifierTypes = ["ADGuid", "ADSid"];
+
+    /// <summary>
+    /// D-386: a computer AD discovery found under a scope. Unlike an import row, it is read again every night, so a match
+    /// never overwrites what an analyst or an import set: it only adds the identifiers no Target carries yet, and makes an
+    /// 'Other' Target (e.g. one derived from a CyberArk address, D-123) the type AD says it is. A Target whose ADGuid or
+    /// ADSid differs from the computer's is a different computer (the same short hostname in two domains), so it isn't
+    /// matched. Every identifier supplied is strong (no IP address), so nothing goes to Target Match Review.
+    /// </summary>
+    public async Task<TargetMatchResult> MatchOrCreateFromDirectoryAsync(
+        int targetTypeKey,
+        int otherTargetTypeKey,
+        string targetName,
+        int riskScore,
+        string? description,
+        string discoverySource,
+        IReadOnlyList<TargetMatchIdentifier> identifiers)
+    {
+        if (identifiers.Count == 0) throw new ArgumentException("A computer needs at least one identifier.", nameof(identifiers));
+
+        using var connection = connectionFactory.Create();
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        var parameters = new DynamicParameters();
+        for (var n = 0; n < identifiers.Count; n++)
+        {
+            parameters.Add($"T{n}", identifiers[n].IdentifierType);
+            parameters.Add($"V{n}", identifiers[n].IdentifierValue);
+        }
+        var where = string.Join(" OR ", identifiers.Select((_, n) => $"(ti.IdentifierType = @T{n} AND ti.IdentifierValue = @V{n})"));
+        var candidates = (await connection.QueryAsync<CandidateMatch>($"""
+            SELECT ti.TargetKey, ti.IdentifierType, ti.IdentifierValue, dt.MatchPriority, dt.RequiresReview
+            FROM web.target_identifier ti
+            JOIN web.dim_target_identifier_type dt ON dt.IdentifierType = ti.IdentifierType
+            WHERE {where}
+            """, parameters, transaction)).AsList();
+
+        var own = identifiers.Where(i => DirectoryObjectIdentifierTypes.Contains(i.IdentifierType)).ToList();
+        var otherComputers = new HashSet<int>();
+        if (own.Count > 0 && candidates.Count > 0)
+        {
+            var held = await connection.QueryAsync<(int TargetKey, string IdentifierType, string IdentifierValue)>("""
+                SELECT TargetKey, IdentifierType, IdentifierValue FROM web.target_identifier
+                WHERE TargetKey IN @Keys AND IdentifierType IN @Types
+                """, new { Keys = candidates.Select(c => c.TargetKey).Distinct().ToList(), Types = DirectoryObjectIdentifierTypes }, transaction);
+            foreach (var h in held)
+            {
+                var mine = own.FirstOrDefault(i => i.IdentifierType == h.IdentifierType);
+                if (mine is not null && !string.Equals(mine.IdentifierValue, h.IdentifierValue, StringComparison.OrdinalIgnoreCase)) otherComputers.Add(h.TargetKey);
+            }
+        }
+
+        var best = candidates.Where(c => !otherComputers.Contains(c.TargetKey) && !c.RequiresReview)
+            .OrderBy(c => c.MatchPriority).ThenBy(c => c.TargetKey).FirstOrDefault();
+        if (best is not null)
+        {
+            await AddMissingIdentifiersAsync(connection, transaction, best.TargetKey, identifiers);
+            await connection.ExecuteAsync("""
+                UPDATE web.dim_target SET TargetTypeKey = @TargetTypeKey, ModifiedDate = SYSUTCDATETIME()
+                WHERE TargetKey = @TargetKey AND TargetTypeKey = @OtherTargetTypeKey AND @TargetTypeKey <> @OtherTargetTypeKey
+                """, new { best.TargetKey, TargetTypeKey = targetTypeKey, OtherTargetTypeKey = otherTargetTypeKey }, transaction);
+            transaction.Commit();
+            return new TargetMatchResult(TargetMatchOutcome.Merged, best.TargetKey);
+        }
+
+        // A new Target, with the identifiers no other Target carries (another computer's short hostname stays that computer's).
+        var targetKey = await connection.QuerySingleAsync<int>("""
+            INSERT INTO web.dim_target (TargetTypeKey, TargetName, RiskScore, Description, DiscoverySource, ModifiedDate)
+            OUTPUT inserted.TargetKey
+            VALUES (@TargetTypeKey, @TargetName, @RiskScore, @Description, @DiscoverySource, SYSUTCDATETIME())
+            """, new { TargetTypeKey = targetTypeKey, TargetName = targetName, RiskScore = riskScore, Description = description, DiscoverySource = discoverySource }, transaction);
+        await AddMissingIdentifiersAsync(connection, transaction, targetKey, identifiers);
+        transaction.Commit();
+        return new TargetMatchResult(TargetMatchOutcome.Created, targetKey);
+    }
+
     /// <summary>Gives <paramref name="targetKey"/> every identifier in <paramref name="identifiers"/> that no Target carries yet.</summary>
     internal static async Task AddMissingIdentifiersAsync(System.Data.IDbConnection connection, System.Data.IDbTransaction transaction,
         int targetKey, IEnumerable<TargetMatchIdentifier> identifiers)

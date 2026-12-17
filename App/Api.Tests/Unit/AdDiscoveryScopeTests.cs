@@ -62,6 +62,49 @@ public class AdDiscoveryScopeTests
         Assert.Equal(0, scope!.BaseRiskScore);
         Assert.Null(scope.AssignClass);
         Assert.Equal("Exclude OU=Disabled,OU=Svc,DC=corp,DC=example (subtree)", AdDiscoveryScopes.Describe(scope));
+        // D-386: it leaves out users and computers alike, whatever was sent.
+        Assert.True(scope.FindUsers && scope.FindComputers);
+    }
+
+    // D-386: an Include scope finds users, computers or both.
+    [Fact]
+    public void Validate_AnIncludeScopeFindsUsersComputersOrBoth()
+    {
+        Assert.Contains("users, computers or both", AdDiscoveryScopes.Validate(new SaveAdDiscoveryScopeRequest
+        {
+            DistinguishedName = "OU=A,DC=b", FindUsers = false, FindComputers = false
+        }).Error);
+
+        var (error, scope) = AdDiscoveryScopes.Validate(new SaveAdDiscoveryScopeRequest
+        {
+            DistinguishedName = "OU=PCs,DC=b", FindUsers = false, FindComputers = true, BaseRiskScore = 300, IncludeSubtree = false
+        });
+        Assert.Null(error);
+        Assert.Equal((false, true), (scope!.FindUsers, scope.FindComputers));
+        Assert.Equal("Include OU=PCs,DC=b (computers, this OU only, base risk 300)", AdDiscoveryScopes.Describe(scope));
+        Assert.Equal("Include OU=PCs,DC=b (users and computers, this OU only, base risk 300)",
+            AdDiscoveryScopes.Describe(new AdDiscoveryScope { DistinguishedName = "OU=PCs,DC=b", FindComputers = true, BaseRiskScore = 300, IncludeSubtree = false }));
+    }
+
+    [Theory]
+    [InlineData("Windows Server 2022 Datacenter", "Server")]
+    [InlineData("Windows Server® 2008 Standard", "Server")]
+    [InlineData("Windows 11 Enterprise", "Desktop")]
+    [InlineData("Mac OS X", "Desktop")]
+    [InlineData("", "Other")]
+    [InlineData(null, "Other")]
+    public void TargetTypeOf_ReadsTheOperatingSystem(string? operatingSystem, string expected) =>
+        Assert.Equal(expected, AdAccountDiscoveryService.TargetTypeOf(operatingSystem));
+
+    [Fact]
+    public void TargetIdentifiers_AreThoseAdHas_WithTheHostnameWithoutItsDollar()
+    {
+        var computer = new DirectoryComputer("WS01$", "CN=WS01,OU=PCs,DC=b", "0f8fad5b-d9cb-469f-a165-70867728950e", "S-1-5-21-1-2-3-1104", " ws01.corp.example ", null, true);
+        Assert.Equal(
+            [("ADGuid", "0f8fad5b-d9cb-469f-a165-70867728950e"), ("ADSid", "S-1-5-21-1-2-3-1104"), ("FQDN", "ws01.corp.example"), ("Hostname", "WS01")],
+            AdAccountDiscoveryService.TargetIdentifiers(computer).Select(i => (i.IdentifierType, i.IdentifierValue)).ToArray());
+        Assert.Equal([("Hostname", "WS02")],
+            AdAccountDiscoveryService.TargetIdentifiers(new DirectoryComputer("WS02$", null, null, null, null, null, true)).Select(i => (i.IdentifierType, i.IdentifierValue)).ToArray());
     }
 
     [Theory]

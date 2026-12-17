@@ -4,6 +4,7 @@
 // seconds.
 // D-385: the OUs it searches for users (Include) or leaves out of those searches (Exclude), per domain, each with a
 // base risk score and an optional class; the OU is checked against the directory on save, or with Check.
+// D-386: an Include OU finds users, computers (each becomes a Target) or both; the runs show the computers found.
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatRunTime } from './dataFeedFormat'
@@ -101,7 +102,13 @@ const checkResult = ref(null)
 const scopeBusy = ref(false)
 
 function emptyScope() {
-  return { ldapConfigKey: '', distinguishedName: '', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 0, assignClass: '' }
+  return { ldapConfigKey: '', distinguishedName: '', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 0, assignClass: '', findUsers: true, findComputers: false }
+}
+
+function findsLabel(scope) {
+  if (scope.isExclude) return '—'
+  if (scope.findUsers && scope.findComputers) return t('admin.adDiscovery.findsBoth')
+  return scope.findComputers ? t('admin.adDiscovery.findsComputers') : t('admin.adDiscovery.findsUsers')
 }
 
 function classLabel(value) {
@@ -124,7 +131,9 @@ async function editScope(scope) {
     includeSubtree: scope.includeSubtree,
     isEnabled: scope.isEnabled,
     baseRiskScore: scope.baseRiskScore,
-    assignClass: scope.assignClass ?? ''
+    assignClass: scope.assignClass ?? '',
+    findUsers: scope.findUsers,
+    findComputers: scope.findComputers
   }
   scopeError.value = null
   scopeNotice.value = null
@@ -141,7 +150,10 @@ function scopeBody() {
     includeSubtree: scopeForm.value.includeSubtree,
     isEnabled: scopeForm.value.isEnabled,
     baseRiskScore: scopeForm.value.isExclude ? 0 : Number(scopeForm.value.baseRiskScore) || 0,
-    assignClass: scopeForm.value.isExclude ? null : (scopeForm.value.assignClass || null)
+    // The class applies to users only.
+    assignClass: scopeForm.value.isExclude || !scopeForm.value.findUsers ? null : (scopeForm.value.assignClass || null),
+    findUsers: scopeForm.value.findUsers,
+    findComputers: scopeForm.value.findComputers
   }
 }
 
@@ -236,7 +248,7 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
       <table v-else class="scopes">
         <thead>
           <tr>
-            <th>{{ t('admin.adDiscovery.colDomain') }}</th><th>{{ t('admin.adDiscovery.colOu') }}</th><th>{{ t('admin.adDiscovery.colKind') }}</th>
+            <th>{{ t('admin.adDiscovery.colDomain') }}</th><th>{{ t('admin.adDiscovery.colOu') }}</th><th>{{ t('admin.adDiscovery.colKind') }}</th><th>{{ t('admin.adDiscovery.colFinds') }}</th>
             <th>{{ t('admin.adDiscovery.colDepth') }}</th><th>{{ t('admin.adDiscovery.colBaseRisk') }}</th><th>{{ t('admin.adDiscovery.colClass') }}</th>
             <th>{{ t('admin.adDiscovery.colEnabled') }}</th><th></th>
           </tr>
@@ -246,9 +258,10 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
             <td>{{ scope.domainName }}</td>
             <td>{{ scope.distinguishedName }}</td>
             <td>{{ scope.isExclude ? t('admin.adDiscovery.kindExclude') : t('admin.adDiscovery.kindInclude') }}</td>
+            <td>{{ findsLabel(scope) }}</td>
             <td>{{ scope.includeSubtree ? t('admin.adDiscovery.depthSubtree') : t('admin.adDiscovery.depthOneLevel') }}</td>
             <td>{{ scope.isExclude ? '—' : formatCount(scope.baseRiskScore) }}</td>
-            <td>{{ scope.isExclude ? '—' : classLabel(scope.assignClass) }}</td>
+            <td>{{ scope.isExclude || !scope.findUsers ? '—' : classLabel(scope.assignClass) }}</td>
             <td>{{ scope.isEnabled ? t('common.yes') : t('common.no') }}</td>
             <td>
               <button type="button" :aria-label="t('admin.adDiscovery.editLabel', { ou: scope.distinguishedName })" @click="editScope(scope)">{{ t('common.edit') }}</button>
@@ -273,9 +286,14 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
           </select></label>
         <label><input v-model="scopeForm.includeSubtree" name="includeSubtree" type="checkbox" /> {{ t('admin.adDiscovery.includeSubtree') }}</label>
         <template v-if="!scopeForm.isExclude">
+          <fieldset class="scope-finds">
+            <legend>{{ t('admin.adDiscovery.scopeFinds') }}</legend>
+            <label><input v-model="scopeForm.findUsers" name="findUsers" type="checkbox" /> {{ t('admin.adDiscovery.findUsers') }}</label>
+            <label><input v-model="scopeForm.findComputers" name="findComputers" type="checkbox" /> {{ t('admin.adDiscovery.findComputers') }}</label>
+          </fieldset>
           <label class="field-label"><span class="field-label-text">{{ t('admin.adDiscovery.scopeBaseRisk') }}</span>
             <input v-model.number="scopeForm.baseRiskScore" name="baseRiskScore" type="number" min="0" max="1000" required /></label>
-          <label class="field-label"><span class="field-label-text">{{ t('admin.adDiscovery.scopeClass') }}</span>
+          <label v-if="scopeForm.findUsers" class="field-label"><span class="field-label-text">{{ t('admin.adDiscovery.scopeClass') }}</span>
             <select v-model="scopeForm.assignClass" name="assignClass">
               <option value="">{{ t('admin.adDiscovery.classNone') }}</option>
               <option v-for="c in CLASSES" :key="c" :value="c">{{ t(CLASS_KEYS[c]) }}</option>
@@ -304,7 +322,7 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
             <td>{{ formatRunTime(run.startedAt) }}</td>
             <td>{{ run.triggeredBy }}</td>
             <td><strong :class="`outcome-${run.status}`">{{ run.status }}</strong></td>
-            <td><template v-if="run.domainCount">{{ t('admin.adDiscovery.foundValue', { accounts: formatCount(run.accountsFound), read: formatCount(run.domainsRead), domains: formatCount(run.domainCount) }) }}</template></td>
+            <td><template v-if="run.domainCount">{{ t('admin.adDiscovery.foundValue', { accounts: formatCount(run.accountsFound), read: formatCount(run.domainsRead), domains: formatCount(run.domainCount) }) }}<template v-if="run.targetsFound">{{ t('admin.adDiscovery.foundTargetsValue', { computers: formatCount(run.targetsFound), created: formatCount(run.targetsCreated ?? 0) }) }}</template></template></td>
             <td>{{ run.message }}</td>
           </tr>
         </tbody>
@@ -318,4 +336,6 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
 .ad-domains { list-style: none; padding-left: 0; }
 .scope-form label { margin-right: 0.5rem; }
 .scope-form h5 { margin-bottom: 0.25rem; }
+.scope-finds { display: inline-block; border: none; padding: 0; margin: 0 0.5rem 0 0; }
+.scope-finds legend { float: left; margin-right: 0.5rem; padding: 0; }
 </style>

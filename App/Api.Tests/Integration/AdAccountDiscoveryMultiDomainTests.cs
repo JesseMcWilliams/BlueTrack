@@ -57,7 +57,8 @@ public class AdAccountDiscoveryMultiDomainTests
             var classification = new AccountClassificationRepository(factory);
             var service = new AdAccountDiscoveryService(new LdapConfigRepository(factory), directory, new AccessGroupRepository(factory),
                 new DiscoveredAccountRepository(factory), classification, new AccountClassificationService(classification),
-                new AdDiscoveryScopeRepository(factory), NullLogger<AdAccountDiscoveryService>.Instance);
+                new AdDiscoveryScopeRepository(factory), new TargetRepository(factory), new BlueTrack.Api.RiskScoring.TargetMatchingService(factory),
+                NullLogger<AdAccountDiscoveryService>.Instance);
             await service.RunAsync();
 
             var found = (await connection.QueryAsync<Found>("""
@@ -120,7 +121,8 @@ public class AdAccountDiscoveryMultiDomainTests
             var classification = new AccountClassificationRepository(factory);
             var discovered = new DiscoveredAccountRepository(factory);
             var service = new AdAccountDiscoveryService(new LdapConfigRepository(factory), directory, new AccessGroupRepository(factory),
-                discovered, classification, new AccountClassificationService(classification), scopes, NullLogger<AdAccountDiscoveryService>.Instance);
+                discovered, classification, new AccountClassificationService(classification), scopes, new TargetRepository(factory), new BlueTrack.Api.RiskScoring.TargetMatchingService(factory),
+                NullLogger<AdAccountDiscoveryService>.Instance);
             var runs = new AdDiscoveryRunRepository(factory);
             runKey = await runs.StartAsync("Test");
             var summary = await service.RunAsync();
@@ -198,7 +200,8 @@ public class AdAccountDiscoveryMultiDomainTests
             var classification = new AccountClassificationRepository(factory);
             var service = new AdAccountDiscoveryService(new LdapConfigRepository(factory), directory, new AccessGroupRepository(factory),
                 new DiscoveredAccountRepository(factory), classification, new AccountClassificationService(classification),
-                new AdDiscoveryScopeRepository(factory), NullLogger<AdAccountDiscoveryService>.Instance);
+                new AdDiscoveryScopeRepository(factory), new TargetRepository(factory), new BlueTrack.Api.RiskScoring.TargetMatchingService(factory),
+                NullLogger<AdAccountDiscoveryService>.Instance);
             await service.RunAsync();
 
             var found = (await connection.QueryAsync<string>(
@@ -214,6 +217,135 @@ public class AdAccountDiscoveryMultiDomainTests
                 DELETE FROM web.ldap_config WHERE DomainName IN @domains;
                 DELETE FROM web.dim_access_group WHERE AccessGroupKey IN @accessGroupKeys;
                 """, new { domains = new[] { domainRead, domainSkipped }, accessGroupKeys });
+        }
+    }
+    private sealed record TargetFound(int TargetKey, string TargetName, string TypeCode, int? RiskScore, string? Description, string? DiscoverySource);
+
+    // D-386: computers under a scope become Targets: nested scopes (deepest wins), Exclude, disabled skipped, an
+    // address-derived 'Other' target matched by hostname (type set, name and score kept), the same short hostname on
+    // another computer (different ADGuid) not matched, a users-only scope not searched for computers and the reverse,
+    // and a second run creates nothing.
+    [Fact]
+    public async Task ComputersUnderAScope_BecomeTargets()
+    {
+        var id = Guid.NewGuid().ToString("N")[..8];
+        var domain = $"ct-pc-{id}.local";
+        string pcOu = $"OU=PCs{id},DC=ct,DC=local", serverOu = $"OU=Servers,OU=PCs{id},DC=ct,DC=local", retiredOu = $"OU=Retired,OU=PCs{id},DC=ct,DC=local";
+        var userOu = $"OU=Users{id},DC=ct,DC=local";
+        DirectoryComputer Pc(string name, string ou, string? os, bool enabled = true) =>
+            new($"{name}$", $"CN={name},{ou}", Guid.NewGuid().ToString("D"), $"S-1-5-21-{id.GetHashCode() & 0xFFFF}-{name.GetHashCode() & 0xFFFF}", $"{name}.ct.local", os, enabled);
+
+        var factory = new TestDbConnectionFactory();
+        await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        var runKeys = new List<int>();
+        try
+        {
+            var ldapConfigKey = await connection.QuerySingleAsync<int>(
+                "INSERT INTO web.ldap_config (DomainName, IsEnabled, UseTrustedConnection, UseSsl) OUTPUT inserted.LdapConfigKey VALUES (@domain, 1, 1, 0)", new { domain });
+            var scopes = new AdDiscoveryScopeRepository(factory);
+            await scopes.CreateAsync(new AdDiscoveryScope { LdapConfigKey = ldapConfigKey, DistinguishedName = pcOu, BaseRiskScore = 400, FindUsers = false, FindComputers = true }, null);
+            await scopes.CreateAsync(new AdDiscoveryScope { LdapConfigKey = ldapConfigKey, DistinguishedName = serverOu, BaseRiskScore = 700, FindUsers = false, FindComputers = true }, null);
+            await scopes.CreateAsync(new AdDiscoveryScope { LdapConfigKey = ldapConfigKey, DistinguishedName = retiredOu, IsExclude = true }, null);
+            await scopes.CreateAsync(new AdDiscoveryScope { LdapConfigKey = ldapConfigKey, DistinguishedName = userOu, BaseRiskScore = 100 }, null);
+
+            // An address-derived target (D-123) for one of the computers, and another computer's target with the same short hostname.
+            var otherType = await connection.QuerySingleAsync<int>("SELECT TargetTypeKey FROM web.dim_target_type WHERE TypeCode = 'Other'");
+            var addressTarget = await connection.QuerySingleAsync<int>(
+                "INSERT INTO web.dim_target (TargetTypeKey, TargetName, RiskScore, DiscoverySource) OUTPUT inserted.TargetKey VALUES (@otherType, @name, 123, 'CyberArk ETL')",
+                new { otherType, name = $"addr{id}" });
+            await connection.ExecuteAsync("INSERT INTO web.target_identifier (TargetKey, IdentifierType, IdentifierValue) VALUES (@addressTarget, 'Hostname', @name)",
+                new { addressTarget, name = $"ADDR{id}" });
+            var otherComputer = await connection.QuerySingleAsync<int>(
+                "INSERT INTO web.dim_target (TargetTypeKey, TargetName, RiskScore, DiscoverySource) OUTPUT inserted.TargetKey VALUES (@otherType, @name, 50, 'Manual')",
+                new { otherType, name = $"dup{id}.other.local" });
+            await connection.ExecuteAsync("""
+                INSERT INTO web.target_identifier (TargetKey, IdentifierType, IdentifierValue) VALUES (@otherComputer, 'Hostname', @name), (@otherComputer, 'ADGuid', @guid)
+                """, new { otherComputer, name = $"dup{id}", guid = Guid.NewGuid().ToString("D") });
+
+            var directory = new FakeAdDirectory(new() { [domain] = new() },
+                new() { [domain] = [new DirectoryUser($"u_{id}", $"CN=u_{id},{userOu}", null, "u", true) { Attributes = new Dictionary<string, string>() }] })
+            {
+                PageSize = 2,
+                ComputersByDomain = new()
+                {
+                    [domain] =
+                    [
+                        Pc($"ws{id}", pcOu, "Windows 11 Enterprise"),
+                        Pc($"srv{id}", serverOu, "Windows Server 2022 Datacenter"),
+                        Pc($"off{id}", pcOu, "Windows 10 Pro", enabled: false),
+                        Pc($"old{id}", retiredOu, "Windows 10 Pro"),
+                        Pc($"addr{id}", pcOu, "Windows 10 Enterprise"),
+                        Pc($"dup{id}", pcOu, null),
+                        Pc($"nouser{id}", userOu, "Windows 11 Pro")
+                    ]
+                }
+            };
+
+            var classification = new AccountClassificationRepository(factory);
+            var service = new AdAccountDiscoveryService(new LdapConfigRepository(factory), directory, new AccessGroupRepository(factory),
+                new DiscoveredAccountRepository(factory), classification, new AccountClassificationService(classification),
+                scopes, new TargetRepository(factory), new BlueTrack.Api.RiskScoring.TargetMatchingService(factory),
+                NullLogger<AdAccountDiscoveryService>.Instance);
+            var runs = new AdDiscoveryRunRepository(factory);
+            runKeys.Add(await runs.StartAsync("Test"));
+            var summary = await service.RunAsync();
+            await runs.FinishAsync(runKeys[0], summary.Status, summary, null);
+
+            Assert.Equal((4, 3, 1), (summary.TargetsFound, summary.TargetsCreated, summary.AccountsFound));
+            Assert.Equal([pcOu, serverOu], directory.ComputerOuSearches.Where(s => s.Domain == domain).Select(s => s.DistinguishedName).Order(StringComparer.Ordinal).ToArray());
+            Assert.Equal([userOu], directory.OuSearches.Where(s => s.Domain == domain).Select(s => s.DistinguishedName).ToArray());
+            var run = (await runs.GetRecentAsync(20)).Single(r => r.AdDiscoveryRunKey == runKeys[0]);
+            Assert.Equal((4, 3), (run.TargetsFound, run.TargetsCreated));
+
+            async Task<Dictionary<string, TargetFound>> TargetsAsync() => (await connection.QueryAsync<TargetFound>("""
+                SELECT t.TargetKey, t.TargetName, tt.TypeCode, t.RiskScore, t.Description, t.DiscoverySource
+                FROM web.dim_target t JOIN web.dim_target_type tt ON tt.TargetTypeKey = t.TargetTypeKey
+                WHERE t.TargetName LIKE @pattern
+                """, new { pattern = $"%{id}%" })).ToDictionary(t => t.TargetName);
+            var targets = await TargetsAsync();
+
+            var ws = targets[$"ws{id}.ct.local"];
+            Assert.Equal(("Desktop", (int?)400, "Windows 11 Enterprise", "AD discovery"), (ws.TypeCode, ws.RiskScore, ws.Description, ws.DiscoverySource));
+            var wsIdentifiers = (await connection.QueryAsync<string>("SELECT IdentifierType FROM web.target_identifier WHERE TargetKey = @k", new { k = ws.TargetKey })).Order().ToArray();
+            Assert.Equal(["ADGuid", "ADSid", "FQDN", "Hostname"], wsIdentifiers);
+            Assert.Equal(("Server", (int?)700), (targets[$"srv{id}.ct.local"].TypeCode, targets[$"srv{id}.ct.local"].RiskScore));
+            Assert.DoesNotContain($"off{id}.ct.local", targets.Keys);
+            Assert.DoesNotContain($"old{id}.ct.local", targets.Keys);
+            Assert.DoesNotContain($"nouser{id}.ct.local", targets.Keys);
+
+            // Matched by hostname: the type is set; the name, score and source stay; the identifiers are added.
+            var addr = targets[$"addr{id}"];
+            Assert.Equal((addressTarget, "Desktop", (int?)123, "CyberArk ETL"), (addr.TargetKey, addr.TypeCode, addr.RiskScore, addr.DiscoverySource));
+            Assert.Equal(4, await connection.QuerySingleAsync<int>("SELECT COUNT(*) FROM web.target_identifier WHERE TargetKey = @addressTarget", new { addressTarget }));
+
+            // Same short hostname, another ADGuid: a new target, without the hostname (it stays the other computer's).
+            var dup = targets[$"dup{id}.ct.local"];
+            Assert.NotEqual(otherComputer, dup.TargetKey);
+            Assert.Equal("Other", dup.TypeCode);
+            Assert.Equal(["ADGuid", "ADSid", "FQDN"], (await connection.QueryAsync<string>("SELECT IdentifierType FROM web.target_identifier WHERE TargetKey = @k", new { k = dup.TargetKey })).Order().ToArray());
+            Assert.Equal("Other", targets[$"dup{id}.other.local"].TypeCode);
+
+            // A second run finds the same computers and changes nothing, even after an analyst changes a score.
+            await connection.ExecuteAsync("UPDATE web.dim_target SET RiskScore = 900 WHERE TargetKey = @k", new { k = ws.TargetKey });
+            runKeys.Add(await runs.StartAsync("Test"));
+            var again = await service.RunAsync();
+            await runs.FinishAsync(runKeys[1], again.Status, again, null);
+            Assert.Equal((4, 0), (again.TargetsFound, again.TargetsCreated));
+            var after = await TargetsAsync();
+            Assert.Equal(targets.Count, after.Count);
+            Assert.Equal((int?)900, after[$"ws{id}.ct.local"].RiskScore);
+        }
+        finally
+        {
+            await connection.ExecuteAsync("""
+                DECLARE @keys TABLE (TargetKey INT);
+                INSERT INTO @keys SELECT TargetKey FROM web.dim_target WHERE TargetName LIKE @pattern;
+                DELETE FROM web.target_identifier WHERE TargetKey IN (SELECT TargetKey FROM @keys);
+                DELETE FROM web.dim_target WHERE TargetKey IN (SELECT TargetKey FROM @keys);
+                DELETE FROM web.discovered_account WHERE DomainName = @domain;
+                DELETE FROM web.ldap_config WHERE DomainName = @domain;
+                DELETE FROM web.ad_discovery_run WHERE AdDiscoveryRunKey IN @runKeys;
+                """, new { pattern = $"%{id}%", domain, runKeys });
         }
     }
 }
