@@ -11,7 +11,7 @@ import { useRightsStore } from '../../stores/rights'
 const names = [
   'reports-overdue-worklist', 'reports-stage-status-summary', 'reports-reconciliation-review',
   'reports-possible-matches', 'reports-unresolved-entitlement-members', 'reports-cpm-health', 'reports-account-use', 'reports-cyberark-applications', 'reports-risk-score',
-  'reports-risk-exception-sod', 'reports-discovered-accounts', 'reports-dna-accounts', 'reports-decom-safes',
+  'reports-risk-exception-sod', 'reports-discovered-accounts', 'reports-pending-accounts', 'reports-dna-accounts', 'reports-decom-safes',
   'reports-decom-accounts', 'reports-kpi-summary', 'reports-trends', 'reports-safe-access', 'reports-safe-administrators'
 ]
 
@@ -45,7 +45,7 @@ describe('ReportsHub.vue', () => {
     // D-330: in four titled groups.
     expect(links(wrapper)).toEqual([
       'Overdue / At-Risk', 'Stage/Status Summary', 'KPI Summary', 'Trends',
-      'Reconciliation Review', 'Possible Account Matches', 'Unresolved Entitlement Members', 'Discovered Accounts', 'DNA Accounts',
+      'Reconciliation Review', 'Possible Account Matches', 'Unresolved Entitlement Members', 'Discovered Accounts', 'Pending Accounts', 'DNA Accounts',
       'Risk Score', 'Risk Exception SoD', 'Safe Access', 'Safe Administrators', 'CyberArk Applications', 'CPM Health',
       'Logon and Reconcile Accounts', 'Safes Flagged for Deletion', 'Accounts Flagged for Deletion'
     ])

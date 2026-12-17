@@ -267,7 +267,71 @@ public sealed class PvwaClient(HttpClient http, Uri apiRoot)
         }
 
         if (options is not null) await ReadApplicationsAsync(token, snapshot, ct, progress);
+        if (options?.ReadPendingAccounts == true) await ReadPendingAccountsAsync(token, snapshot, ct, progress);
         return snapshot;
+    }
+
+    /// <summary>D-391: what PVWA needs for Get discovered accounts, for a refusal's message.</summary>
+    internal const string PendingAccountsRightsNote = "the PVWA user needs to be in Vault Admins or PVWAAccountsFeedAdmins";
+
+    /// <summary>
+    /// D-391: CyberArk's Pending Accounts list (GET DiscoveredAccounts, paged by offset and limit like the account list).
+    /// Never fails the pull: a refused or failed read is a warning and leaves <see cref="PvwaSnapshot.PendingAccounts"/> null,
+    /// so the list BlueTrack has is kept. An entry with no user name or address is skipped.
+    /// </summary>
+    private async Task ReadPendingAccountsAsync(string token, PvwaSnapshot snapshot, CancellationToken ct, PullProgress? progress)
+    {
+        progress?.Begin(PullProgress.Steps.PendingAccounts);
+        var accounts = new List<PvwaPendingAccount>();
+        var skipped = 0;
+        try
+        {
+            await ForEachPagedAsync(token, "DiscoveredAccounts", item =>
+            {
+                if (PendingAccountFrom(item) is { } account) accounts.Add(account);
+                else skipped++;
+            }, ct, progress);
+        }
+        catch (PvwaException ex)
+        {
+            var why = ex.StatusCode is 401 or 403 ? $"{ex.Message} For this list {PendingAccountsRightsNote}." : ex.Message;
+            snapshot.Warnings.Add($"Pending accounts weren't read, so the list from the last read is kept: {why}");
+            return;
+        }
+        if (skipped > 0) snapshot.Warnings.Add($"{ServerTextCulture.Count(skipped)} pending account(s) without a user name or address were skipped.");
+        snapshot.PendingAccounts = accounts;
+    }
+
+    internal static PvwaPendingAccount? PendingAccountFrom(JsonElement item)
+    {
+        var id = Str(item, "id");
+        var userName = Blank(Str(item, "userName"));
+        var address = Blank(Str(item, "address"));
+        if (id is null || userName is null || address is null) return null;
+        var typeProps = Obj(item, "platformTypeAccountProperties");
+        var extra = Obj(item, "additionalProperties");
+        return new PvwaPendingAccount(id, userName, address)
+        {
+            FileName = Blank(Str(item, "name")), Domain = Blank(Str(item, "domain")), PlatformType = Blank(Str(item, "platformType")),
+            AccountType = Blank(StrAnyCase(extra, "AccountType")),
+            IsPrivileged = Bool(item, "privileged"), PrivilegedCriteria = Blank(Str(item, "privilegedCriteria")),
+            IsEnabled = Bool(item, "accountEnabled"), OsGroups = Blank(Str(item, "osGroups")),
+            OsVersion = Blank(Str(item, "osVersion")), OsFamily = Blank(Str(item, "osFamily")),
+            UserDisplayName = Blank(Str(item, "userDisplayName")), Description = Blank(Str(item, "description")),
+            OrganizationalUnit = Blank(Str(item, "organizationalUnit")), Sid = Blank(StrAnyCase(typeProps, "SID")),
+            // The docs name it discoveryDateTime, and their example discoveryDate; the lab PVWA sent discoveryDateTime.
+            DiscoveredAt = Epoch(item, "discoveryDateTime") ?? Epoch(item, "discoveryDate"),
+            LastLogonAt = Epoch(item, "lastLogonDateTime"), PasswordLastSetAt = Epoch(item, "lastPasswordSetDateTime"),
+            PasswordExpiresAt = Epoch(item, "passwordExpirationDateTime"), PasswordNeverExpires = Bool(item, "passwordNeverExpires"),
+            DependencyCount = (int?)Long(item, "numberOfDependencies")
+        };
+    }
+
+    /// <summary>D-391: for Test: how many pending accounts PVWA reports (its count, else what one page returned).</summary>
+    public async Task<int> CountPendingAccountsAsync(string token, CancellationToken ct)
+    {
+        var root = await GetJsonAsync(token, "DiscoveredAccounts?limit=1&offset=0", ct);
+        return CountOf(root) ?? ArrayOf(root, "value").Count;
     }
 
     /// <summary>D-337: counts one item of a parallel step when its call ends, however it ends.</summary>
@@ -836,6 +900,18 @@ public sealed class PvwaClient(HttpClient http, Uri apiRoot)
 
     private static string? Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    /// <summary>A string property whose name may come in any case (the docs say sid, the lab PVWA sent SID); a number reads as its text.</summary>
+    private static string? StrAnyCase(JsonElement e, string name)
+    {
+        if (e.ValueKind != JsonValueKind.Object) return null;
+        foreach (var p in e.EnumerateObject())
+        {
+            if (!string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
+            return p.Value.ValueKind switch { JsonValueKind.String => p.Value.GetString(), JsonValueKind.Number => p.Value.GetRawText(), _ => null };
+        }
+        return null;
+    }
 
     private static long? Long(JsonElement e, string name)
     {

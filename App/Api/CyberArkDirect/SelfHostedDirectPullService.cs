@@ -27,6 +27,8 @@ public sealed class SelfHostedDirectPullService(
     CredentialRepository credentialRepository,
     SecretsStoreRepository secretsStoreRepository,
     SafeGroupAdExpansionService adExpansion,
+    PendingAccounts.PendingAccountRepository pendingAccounts,
+    DataFeedRepository dataFeeds,
     IHttpClientFactory httpClientFactory,
     TimeProvider timeProvider,
     ILogger<SelfHostedDirectPullService> logger)
@@ -60,7 +62,8 @@ public sealed class SelfHostedDirectPullService(
                 // D-299: also re-read details read more than DetailRefreshDays ago, at most DetailRefreshMaxAccounts a pull.
                 RefreshReadBefore = s.DetailRefreshEnabled ? timeProvider.GetUtcNow().UtcDateTime.AddDays(-s.DetailRefreshDays) : null,
                 RefreshMaxAccounts = s.DetailRefreshEnabled ? s.DetailRefreshMaxAccounts : 0,
-                Progress = progress
+                Progress = progress,
+                ReadPendingAccounts = s.ReadPendingAccounts   // D-391
             };
             using var timeLimit = new CancellationTokenSource(TimeSpan.FromMinutes(s.DirectPullTimeLimitMinutes), timeProvider);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeLimit.Token, cancelRequested);
@@ -275,9 +278,56 @@ public sealed class SelfHostedDirectPullService(
         }
         notes.AddRange(snapshot.Warnings);
         notes.AddRange(mappingWarnings);
+        if (await SavePendingAccountsAsync(s, snapshot) is { } pendingNote) notes.Add(pendingNote);
         var message = notes.Count == 0 ? null : string.Join(" | ", notes);
         await repository.CompleteAsync(pullKey, "Succeeded", counts, message, batchId, baseline);
         return new PullOutcome("Succeeded", message, counts, pullKey);
+    }
+
+    /// <summary>
+    /// D-391: after a good pull, saves the Pending Accounts list read (when it was read: a refusal is already a warning),
+    /// or empties it when the option is off; then links the tracked pending accounts CyberArk now has (usp_Link_FeedAccounts,
+    /// as the system user). Never fails the pull: a problem is returned as a note and the list BlueTrack has is kept.
+    /// </summary>
+    private async Task<string?> SavePendingAccountsAsync(Models.CyberArkSourceSettings s, PvwaSnapshot snapshot)
+    {
+        try
+        {
+            if (!s.ReadPendingAccounts)
+            {
+                await pendingAccounts.ClearAsync();
+                return null;
+            }
+            if (snapshot.PendingAccounts is not { } pending) return null;
+            await pendingAccounts.ReplaceAsync(pending, timeProvider.GetUtcNow().UtcDateTime);
+            if (await dataFeeds.GetSystemUserKeyAsync() is { } systemUser) await pendingAccounts.LinkOnboardedAsync(systemUser);
+            return null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            logger.LogWarning(ex, "Self-Hosted Direct: the pending accounts read couldn't be saved.");
+            return $"The pending accounts read couldn't be saved ({ex.Message}); the list from the last read is kept.";
+        }
+    }
+
+    /// <summary>D-391: Test's check that the credential may read the Pending Accounts list, when the option is on.</summary>
+    private static async Task CheckPendingAccountsAsync(PvwaClient client, string token, Models.CyberArkSourceSettings s,
+        List<Models.CyberArkSourceTestCheck> checks, CancellationToken ct)
+    {
+        if (!s.ReadPendingAccounts) return;
+        try
+        {
+            var count = await client.CountPendingAccountsAsync(token, ct);
+            checks.Add(new Models.CyberArkSourceTestCheck { Item = "Pending accounts", Ok = true, Message = $"Can read the Pending Accounts list: {ServerTextCulture.Count(count)} account(s)." });
+        }
+        catch (PvwaException ex)
+        {
+            checks.Add(new Models.CyberArkSourceTestCheck
+            {
+                Item = "Pending accounts", Ok = false,
+                Message = ex.StatusCode is 401 or 403 ? $"{ex.Message} For this list {PvwaClient.PendingAccountsRightsNote}." : ex.Message
+            });
+        }
     }
 
     /// <summary>D-281: the Safe-member groups' AD users. Never fails the pull: a problem is a warning, and the Load keeps what it had.</summary>
@@ -355,8 +405,10 @@ public sealed class SelfHostedDirectPullService(
                 if (!fullRead)
                 {
                     await QuickReadAsync(client, token, s, checks, ct);
+                    await CheckPendingAccountsAsync(client, token, s, checks, ct);
                     return checks;
                 }
+                await CheckPendingAccountsAsync(client, token, s, checks, ct);
                 var snapshot = await client.PullAsync(token, ct, includeBuiltInSafes: s.IncludeBuiltInSafes);
                 var counts = PullCounts.Of(snapshot);
                 checks.Add(new Models.CyberArkSourceTestCheck

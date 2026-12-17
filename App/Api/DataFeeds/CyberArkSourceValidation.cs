@@ -31,6 +31,7 @@ public static class CyberArkSourceValidation
         PvwaFallbackUrls = s.ImportSelfHosted ? Blank(string.Join("\n", FallbackUrls(s.PvwaFallbackUrls))) : null,
         // D-379: missing here before, so every save stored false and the D-327 option could never be turned on.
         IncludeBuiltInSafes = s.ImportSelfHosted && s.IncludeBuiltInSafes,
+        ReadPendingAccounts = s.ImportSelfHosted && s.ReadPendingAccounts,   // D-391
         PvwaCredentialKey = s.ImportSelfHosted ? s.PvwaCredentialKey : null,
         PvwaLogonMethod = s.PvwaLogonMethod?.Trim() ?? "CyberArk",
         DirectPullTime = s.DirectPullTime?.Trim() ?? "01:30",

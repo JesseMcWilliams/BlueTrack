@@ -221,6 +221,13 @@ const routes = [
         meta: { breadcrumb: 'shell.routes.reportsDnaAccounts', breadcrumbParent: 'reports' },
         component: () => import('../views/reports/DnaAccounts.vue')
       },
+      // D-391: CyberArk's Pending Accounts list, as Self-Hosted Direct last read it.
+      {
+        path: 'pending-accounts',
+        name: 'reports-pending-accounts',
+        meta: { breadcrumb: 'shell.routes.reportsPendingAccounts', breadcrumbParent: 'reports' },
+        component: () => import('../views/reports/PendingAccounts.vue')
+      },
       // D-345: the hard-coded credentials of the latest DNA workbook (ViewDnaSensitiveColumns).
       {
         path: 'dna-hard-coded-credentials',

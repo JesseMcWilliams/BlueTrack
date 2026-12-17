@@ -28,6 +28,7 @@ public sealed class PullProgress(TimeProvider timeProvider)
         public const string Users = "Users";
         public const string Groups = "Groups";
         public const string Applications = "Applications";
+        public const string PendingAccounts = "PendingAccounts";   // D-391
         public const string Logoff = "Logoff";
         public const string ChangeCheck = "ChangeCheck";
         public const string AdGroups = "AdGroups";
@@ -48,6 +49,7 @@ public sealed class PullProgress(TimeProvider timeProvider)
         [Steps.Users] = "Users",
         [Steps.Groups] = "Groups",
         [Steps.Applications] = "CyberArk Applications",
+        [Steps.PendingAccounts] = "Pending accounts",
         [Steps.Logoff] = "Logging off PVWA",
         [Steps.ChangeCheck] = "Comparing with the last pull",
         [Steps.AdGroups] = "AD members of the Safe groups",

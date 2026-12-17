@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-17 | Pending accounts: Self-Hosted Direct reads CyberArk's Pending Accounts list (option, off by default), Reports > Pending Accounts with filters, export and Track in BlueTrack (source PENDING), linked and moved to Onboarded once CyberArk has it (D-391) | User_Guide.md (Reports), Admin_SettingsReference_Data.md (Self-Hosted Direct): done; release notes |
 | 2026-12-17 | Where an account is used as a logon or reconcile account: Used by on the account page, Used as column, filter and export on Accounts, Reports > Logon and Reconcile Accounts (D-390) | User_Guide.md (Accounts list, account page, Reports): done; release notes |
 | 2026-12-17 | Deployment Info: the SQL Server health check gives the database size (total, data and used, log and percent used) (D-389) | User_Guide.md (Deployment Info, Health Checks): done; release notes |
 | 2026-12-17 | Safe ID on the Safe's page; Safe ID and Account ID (CyberArk's) on an account's page, for an account in a Safe (D-388) | User_Guide.md (A Safe's page, account page): done; release notes |

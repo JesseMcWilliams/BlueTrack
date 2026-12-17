@@ -102,6 +102,7 @@ instead.
 | 84 | `84_BlueTrack_AdDiscoveryComputers.sql` | D-386: `FindUsers` and `FindComputers` on `web.ad_discovery_scope` (an Include scope finds at least one); `TargetsFound` and `TargetsCreated` on `web.ad_discovery_run`. |
 | 85 | `85_BlueTrack_AdDiscoveryGroups.sql` | D-387: `FindGroups` on `web.ad_discovery_scope`; `AdScopeKey`, `AdLastFoundAt` and `AdMissingSince` on `web.dim_access_group`; `GroupsFound`, `GroupsCreated` and `GroupsMissing` on `web.ad_discovery_run`. |
 | 86 | `86_BlueTrack_AccountUse.sql` | D-390: `dbo.vw_account_use` (each current account's logon and reconcile account) and indexes on `fact_account.LinkedLogonAccountKey` and `LinkedReconcileAccountKey`. |
+| 87 | `87_BlueTrack_PendingAccounts.sql` | D-391: CyberArk's Pending Accounts list as a source: `web.cyberark_source_config.ReadPendingAccounts`, `web.pending_account` (the list as the Self-Hosted pull last read it), source system `PENDING`, audit event `PendingAccountsTracked`. |
 
 ## The baseline (D-195)
 
@@ -126,7 +127,7 @@ scripts but not up to `51` is refused; upgrade it first from the
 
 ## Adding a script
 
-1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`87` is next).
+1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`88` is next).
 2. Start with a header comment: the file name, `RUN THIS AFTER 01-NN.`, what
    it changes and why (with the `D-n` decision), and whether it's safe to
    re-run.

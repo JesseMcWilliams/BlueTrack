@@ -100,6 +100,17 @@ public class CyberArkSourceValidationDirectTests
         Assert.Equal(expected, s.IncludeBuiltInSafes);
     }
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    public void ReadPendingAccounts_IsKept_WhileSelfHostedIsOn(bool selfHosted, bool read, bool expected)
+    {
+        // D-391: the Pending Accounts list is read by the Self-Hosted pull, so it is off while Self-Hosted is.
+        var s = CyberArkSourceValidation.Normalize(new CyberArkSourceSettings { ImportSelfHosted = selfHosted, ReadPendingAccounts = read });
+        Assert.Equal(expected, s.ReadPendingAccounts);
+    }
+
     [Fact]
     public void Normalize_KeepsEverySetting_ThatIsAlreadyClean()
     {
@@ -111,7 +122,7 @@ public class CyberArkSourceValidationDirectTests
             PlatformsFileName = "p.csv", UsersFileName = "u.csv", GroupsFileName = "g.csv", GroupMembersFileName = "gm.csv",
             SafesFileName = "s.csv", AccountsFileName = "a.csv", EntitlementsFileName = "e.csv",
             ImportSelfHosted = true, SelfHostedSource = "Direct", PvwaBaseUrl = "https://pvwa.example.com",
-            PvwaFallbackUrls = "https://pvwa2.example.com", IncludeBuiltInSafes = true, PvwaCredentialKey = 9, PvwaLogonMethod = "LDAP",
+            PvwaFallbackUrls = "https://pvwa2.example.com", IncludeBuiltInSafes = true, ReadPendingAccounts = true, PvwaCredentialKey = 9, PvwaLogonMethod = "LDAP",
             DirectPullTime = "00:45", DirectMaxChangePercent = 33, DirectPullTimeLimitMinutes = 60,
             DetailRefreshEnabled = true, DetailRefreshDays = 3, DetailRefreshMaxAccounts = 50
         };

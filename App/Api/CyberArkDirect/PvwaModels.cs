@@ -81,6 +81,36 @@ public sealed class PvwaPullOptions
 
     /// <summary>D-337: where the pull is; null for a read that isn't a pull (Test with a full read).</summary>
     public PullProgress? Progress { get; init; }
+
+    /// <summary>D-391: also read the Pending Accounts list (Get discovered accounts).</summary>
+    public bool ReadPendingAccounts { get; init; }
+}
+
+/// <summary>
+/// D-391: one account of CyberArk's Pending Accounts list (Get discovered accounts). Times are UTC; PVWA's 0 (never) reads as null.
+/// </summary>
+public sealed record PvwaPendingAccount(string Id, string UserName, string Address)
+{
+    public string? FileName { get; init; }
+    public string? Domain { get; init; }
+    public string? PlatformType { get; init; }
+    public string? AccountType { get; init; }
+    public bool? IsPrivileged { get; init; }
+    public string? PrivilegedCriteria { get; init; }
+    public bool? IsEnabled { get; init; }
+    public string? OsGroups { get; init; }
+    public string? OsVersion { get; init; }
+    public string? OsFamily { get; init; }
+    public string? UserDisplayName { get; init; }
+    public string? Description { get; init; }
+    public string? OrganizationalUnit { get; init; }
+    public string? Sid { get; init; }
+    public DateTime? DiscoveredAt { get; init; }
+    public DateTime? LastLogonAt { get; init; }
+    public DateTime? PasswordLastSetAt { get; init; }
+    public DateTime? PasswordExpiresAt { get; init; }
+    public bool? PasswordNeverExpires { get; init; }
+    public int? DependencyCount { get; init; }
 }
 
 /// <summary>One CPM action from the account's activity log (classic API): its code, name and when it last happened.</summary>
@@ -213,6 +243,9 @@ public sealed class PvwaSnapshot
     /// <summary>D-282: read by a nightly or Pull now pull only; <see cref="ApplicationsRead"/> is false when the list was refused or not asked for.</summary>
     public List<PvwaApplication> Applications { get; } = [];
     public bool ApplicationsRead { get; set; }
+
+    /// <summary>D-391: the Pending Accounts list; null when it wasn't asked for or PVWA refused it (a warning says why).</summary>
+    public List<PvwaPendingAccount>? PendingAccounts { get; set; }
 
     /// <summary>D-281: the AD users of the Safe-member groups, read after PVWA; null when no LDAP domain is enabled (or Test).</summary>
     public AdGroupExpansion? AdGroups { get; set; }

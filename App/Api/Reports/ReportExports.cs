@@ -30,6 +30,7 @@ public static class ReportExports
     public static readonly ReportExportInfo AuditLog = new("audit-log", "AuditLog", "Audit Log");
     public static readonly ReportExportInfo CpmHealth = new("cpm-health", "CpmHealth", "CPM Health");   // D-288
     public static readonly ReportExportInfo AccountUse = new("account-use", "LogonAndReconcileAccounts", "Logon and Reconcile Accounts");   // D-390
+    public static readonly ReportExportInfo PendingAccounts = new("pending-accounts", "PendingAccounts", "Pending Accounts");   // D-391
     public static readonly ReportExportInfo Accounts = new("accounts", "Accounts", "Accounts");   // D-318
     public static readonly ReportExportInfo SafeAdministrators = new("safe-administrators", "SafeAdministrators", "Safe Administrators");   // D-335
     public static readonly ReportExportInfo SafeAdministratorsByPerson = new("safe-administrators-by-person", "SafeAdministratorsByPerson", "Safe Administrators by person");   // D-335
@@ -38,6 +39,7 @@ public static class ReportExports
     // The pages show every date as yyyy-MM-dd (formatDate), so the exports do too.
     private static DateOnly? Day(DateTime? value) => value is { } v ? DateOnly.FromDateTime(v) : null;
     private static string YesNo(bool value) => value ? "Yes" : "No";
+    private static string? YesNo(bool? value) => value is { } v ? YesNo(v) : null;
 
     /// <summary>D-390: "Logon (2); Reconcile (5)", as the Accounts list's Used as column; null when neither.</summary>
     public static string? UsedAs(int logon, int reconcile)
@@ -305,6 +307,32 @@ public static class ReportExports
         new("Last verified", r => Day(r.LastVerifiedDate)),
         new("Last reconciled", r => Day(r.LastReconciledDate)),
         new("Last changed", r => Day(r.LastCPMModifiedDate))
+    ];
+
+    /// <summary>D-391: as PendingAccounts.vue's grid, with the fields it shows under each cell as columns of their own.</summary>
+    public static readonly IReadOnlyList<ExportColumn<PendingAccounts.PendingAccount>> PendingAccountColumns =
+    [
+        new("Platform type", r => r.PlatformType),
+        new("Account type", r => r.AccountType),
+        new("Address", r => r.Address),
+        new("Domain", r => r.Domain),
+        new("Username", r => r.UserName),
+        new("Display name", r => r.UserDisplayName),
+        new("Privileged", r => YesNo(r.IsPrivileged)),
+        new("Privileged because", r => r.PrivilegedCriteria),
+        new("Enabled", r => YesNo(r.IsEnabled)),
+        new("Groups", r => r.OsGroups),
+        new("OS", r => r.OsVersion),
+        new("Organizational unit", r => r.OrganizationalUnit),
+        new("SID", r => r.Sid),
+        new("Last logon", r => Day(r.LastLogonAt)),
+        new("Password set", r => Day(r.PasswordLastSetAt)),
+        new("Password never expires", r => YesNo(r.PasswordNeverExpires)),
+        new("Discovered", r => Day(r.DiscoveredAt)),
+        new("Dependencies", r => r.DependencyCount),
+        new("In BlueTrack", r => r.TrackedAccountName),
+        new("BlueTrack source", r => r.TrackedSource),
+        new("Tracked by", r => r.TrackedBy)
     ];
 
     /// <summary>D-288: as CpmHealth.vue's grid.</summary>

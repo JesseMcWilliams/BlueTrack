@@ -74,7 +74,7 @@ Locations: PVWA gives a path and no id; since D-277 the Load keys Self-Hosted lo
 
 **Permission mapping** (compared with the EVD for 88 Safe members; all agreed): `listAccounts` List, `retrieveAccounts` Retrieve, `addAccounts` CreateObject, `updateAccountContent` UpdateObject, `updateAccountProperties` UpdateObjectProperties, `renameAccounts` RenameObject, `deleteAccounts` Delete, `viewAuditLog` ViewAudit, `viewSafeMembers` ViewOwners, `useAccounts` UsePassword, `initiateCPMAccountManagementOperations` InitiateCPMChange, `specifyNextAccountContent` InitiateCPMChangeWithManualPassword, `createFolders` CreateFolder, `deleteFolders` DeleteFolder, `unlockAccounts` UnlockObject, `moveAccountsAndFolders` MoveFrom and MoveInto, `manageSafe` ManageSafe, `manageSafeMembers` ManageSafeOwners, `backupSafe` Backup, `accessWithoutConfirmation` NoConfirmRequired, `requestsAuthorizationLevel1` Confirm. Left NULL (no REST counterpart): ValidateSafeContent, EventsList, EventsAdd.
 
-**Not read:** discovered (pending) accounts (a separate pool that can be cleared in bulk, so it would distort the change guard); requests and confirmations (dual-control workflow; the tables are emptied); dependent accounts (14.6 and later only); users' addresses and phone numbers (the user's choice, D-270). `DeviceType`, `CreationMethod` and the linked accounts, which REST doesn't return, come from the classic API since D-280 ("Beyond REST").
+**Discovered (pending) accounts** are read only with the option **Read the Pending Accounts list** (D-391), into `web.pending_account` for Reports > Pending Accounts, a separate source; they are never staged or counted by the change guard (a separate pool that can be cleared in bulk would distort it). **Not read:** requests and confirmations (dual-control workflow; the tables are emptied); dependent accounts (14.6 and later only); users' addresses and phone numbers (the user's choice, D-270). `DeviceType`, `CreationMethod` and the linked accounts, which REST doesn't return, come from the classic API since D-280 ("Beyond REST").
 
 ### The `stg_shd_*` tables (D-270, script 41)
 
@@ -158,7 +158,7 @@ Users 43 of 43 matched on id, name, type, source, names, location and enabled fl
 | Relation to the EVD | Replaces it when chosen; the EVD stays an option. (D-278, 2026-10-21: the EVD was removed; Direct is the only Self-Hosted source.) |
 | Credentials | A named credential, so CP or CCP. CyberArk logon (LDAP too). |
 | Where it runs | In the API, ahead of the nightly job. |
-| Change threshold | A setting (percent); a Safe disappearing may be a deletion, so only counts are compared. Pending accounts are not counted or read. |
+| Change threshold | A setting (percent); a Safe disappearing may be a deletion, so only counts are compared. Pending accounts (D-391) are never counted. |
 | A tripped guard | Fails the night (mail), until an admin accepts the change. |
 | Extras | Platforms, Safe details, Safe members, user details (email) and group members, with nested groups. Linked accounts were asked for too; REST doesn't return them, so since D-280 they come from the classic API. Since D-270 everything REST returns is kept in `stg_shd_*` (above). |
 
