@@ -475,6 +475,13 @@ const routes = [
         meta: { breadcrumb: 'shell.routes.adminDeployment', breadcrumbParent: 'admin' },
         component: () => import('../views/admin/DeploymentInfo.vue')
       },
+      // D-392: where the database's space goes.
+      {
+        path: 'database-usage',
+        name: 'admin-database-usage',
+        meta: { breadcrumb: 'shell.routes.adminDatabaseUsage', breadcrumbParent: 'admin' },
+        component: () => import('../views/admin/DatabaseUsage.vue')
+      },
       // D-314: how to report on BlueTrack's data in Power BI.
       {
         path: 'power-bi',

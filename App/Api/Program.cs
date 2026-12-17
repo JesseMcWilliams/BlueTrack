@@ -89,6 +89,7 @@ builder.Services.AddScoped<ImportMappingProfileRepository>();
 builder.Services.AddScoped<RiskScoreReportRepository>();
 builder.Services.AddScoped<SafeDetailRepository>();   // D-308
 builder.Services.AddScoped<PowerBiRepository>();   // D-314
+builder.Services.AddScoped<DatabaseUsageRepository>();   // D-392
 builder.Services.AddScoped<BlueTrack.Api.Dna.DnaRepository>();   // D-325
 builder.Services.AddScoped<BlueTrack.Api.Dna.DnaImportService>();   // D-341
 builder.Services.AddScoped<BlueTrack.Api.Dna.DnaTrackRuleRepository>();   // D-342

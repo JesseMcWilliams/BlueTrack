@@ -31,6 +31,7 @@ public static class ReportExports
     public static readonly ReportExportInfo CpmHealth = new("cpm-health", "CpmHealth", "CPM Health");   // D-288
     public static readonly ReportExportInfo AccountUse = new("account-use", "LogonAndReconcileAccounts", "Logon and Reconcile Accounts");   // D-390
     public static readonly ReportExportInfo PendingAccounts = new("pending-accounts", "PendingAccounts", "Pending Accounts");   // D-391
+    public static readonly ReportExportInfo DatabaseUsage = new("database-usage", "DatabaseUsage", "Database Usage");   // D-392
     public static readonly ReportExportInfo Accounts = new("accounts", "Accounts", "Accounts");   // D-318
     public static readonly ReportExportInfo SafeAdministrators = new("safe-administrators", "SafeAdministrators", "Safe Administrators");   // D-335
     public static readonly ReportExportInfo SafeAdministratorsByPerson = new("safe-administrators-by-person", "SafeAdministratorsByPerson", "Safe Administrators by person");   // D-335
@@ -333,6 +334,18 @@ public static class ReportExports
         new("In BlueTrack", r => r.TrackedAccountName),
         new("BlueTrack source", r => r.TrackedSource),
         new("Tracked by", r => r.TrackedBy)
+    ];
+
+    /// <summary>D-392: Admin > Database Usage's tables, in bytes so a spreadsheet can add them up.</summary>
+    public static readonly IReadOnlyList<ExportColumn<Models.DatabaseTableUsage>> DatabaseUsageColumns =
+    [
+        new("Table", r => $"{r.SchemaName}.{r.TableName}"),
+        new("Area", r => r.Area),
+        new("Rows", r => r.RowCount),
+        new("Size (bytes)", r => r.ReservedBytes),
+        new("Data (bytes)", r => r.DataBytes),
+        new("Indexes (bytes)", r => r.IndexBytes),
+        new("Unused (bytes)", r => r.UnusedBytes)
     ];
 
     /// <summary>D-288: as CpmHealth.vue's grid.</summary>
