@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-16 | Risk Exceptions list: Active by default, All choice, Expired means past review date (D-384) | User_Guide.md and User_Approver.md (done); release notes |
 | 2026-12-16 | Targets search box; Account Progress address links to its target (D-383) | User_Guide.md (done); release notes |
 | 2026-12-16 | The Accounts export has CPM Status and Managed by the CPM (D-382) | User_Guide.md (done); the import page's intro (done); release notes |
 | 2026-12-16 | Sign-in keys kept in the database (D-381): a restart no longer signs users out; a restore on another server signs them out once | Release notes; Admin_OperationsGuide.md (restore) |

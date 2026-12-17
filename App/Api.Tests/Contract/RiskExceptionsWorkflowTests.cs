@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using Dapper;
+using Microsoft.Data.SqlClient;
 using BlueTrack.Api.Tests.Integration;
 using Xunit;
 
@@ -250,6 +253,44 @@ public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplication
         var response = await client.GetAsync("/api/risk-exceptions/999999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetList_Expired_IsTheActiveExceptionsPastTheirReviewDate()
+    {
+        // D-384: nothing sets the Expired status; the filter finds Active exceptions past review instead, as the
+        // Overdue Review worklist does, in the list, its count and the select-all keys.
+        var accountKey = await TestAccounts.GetAccountKeyAsync("TestAccount03");
+        var client = CreateClientAs("TestUser.Approver");
+        var current = await CreateExceptionAsync(client, accountKey);
+        var pastReview = await CreateExceptionAsync(client, accountKey);
+        var revokedPastReview = await CreateExceptionAsync(client, accountKey);
+        await using (var connection = new SqlConnection(TestDatabase.ConnectionString))
+            await connection.ExecuteAsync("UPDATE web.risk_exception SET ReviewDate = DATEADD(DAY, -1, CAST(SYSUTCDATETIME() AS DATE)) WHERE ExceptionKey IN @keys",
+                new { keys = new[] { pastReview, revokedPastReview } });
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/risk-exceptions/{revokedPastReview}/revoke", new { reason = "D-384 test" })).StatusCode);
+        try
+        {
+            var response = await client.GetAsync("/api/risk-exceptions?status=Expired&pageSize=500");
+            var keys = (await response.Content.ReadFromJsonAsync<JsonArray>())!.Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
+            Assert.Contains(pastReview, keys);
+            Assert.DoesNotContain(current, keys);
+            Assert.DoesNotContain(revokedPastReview, keys);
+            Assert.Equal(keys.Count.ToString(), response.Headers.GetValues("X-Filtered-Count").Single());
+
+            var selectAll = await client.GetFromJsonAsync<JsonObject>("/api/risk-exceptions/keys?status=Expired");
+            var selected = selectAll!["keys"]!.AsArray().Select(k => k!.GetValue<int>()).ToList();
+            Assert.Contains(pastReview, selected);
+            Assert.DoesNotContain(current, selected);
+
+            var active = (await client.GetFromJsonAsync<JsonArray>("/api/risk-exceptions?status=Active&pageSize=500"))!.Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
+            Assert.Contains(pastReview, active);   // still Active: what it covers is unchanged
+        }
+        finally
+        {
+            foreach (var key in new[] { current, pastReview })
+                await client.PutAsJsonAsync($"/api/risk-exceptions/{key}/revoke", new { reason = "D-384 test cleanup" });
+        }
     }
 
     private static async Task<int> CreateExceptionAsync(HttpClient client, long accountKey)

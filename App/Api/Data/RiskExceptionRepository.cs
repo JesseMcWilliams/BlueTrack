@@ -32,8 +32,19 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
     // D-124 Phase 3: the three GetListAsync-only filter conditions, shared
     // with GetFilteredCountAsync so the filtered-count query mirrors the
     // list query's own WHERE clause exactly.
-    private const string ListFilterConditionsSql = """
-          AND (@StatusName IS NULL OR des.StatusName = @StatusName)
+    /// <summary>
+    /// D-384: "Expired" finds the Active exceptions past their review date (before today's UTC date, as
+    /// GetOverdueReviewAsync): nothing sets the Expired status (an exception past review stays Active until it is
+    /// re-approved or revoked), so the filter means "past review" instead, and what an exception covers is unchanged.
+    /// </summary>
+    private const string StatusConditionSql = """
+        (@StatusName IS NULL
+             OR (@StatusName = 'Expired' AND (des.StatusName = 'Expired' OR (des.StatusName = 'Active' AND re.ReviewDate < CAST(SYSUTCDATETIME() AS DATE))))
+             OR (@StatusName <> 'Expired' AND des.StatusName = @StatusName))
+        """;
+
+    private const string ListFilterConditionsSql = $"""
+          AND {StatusConditionSql}
           AND (@AccountKey IS NULL OR re.AccountKey = @AccountKey)
           AND (@ScopeType IS NULL OR (CASE WHEN re.AccountKey IS NOT NULL THEN 'Account' ELSE 'Application' END) = @ScopeType)
         """;
@@ -425,8 +436,8 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
             re.SourceTool, re.SourceExceptionId, re.SourceUrl
         """ + "\n" + FromJoinSql;
 
-    private const string ListSql = ListSqlBase + """
-          AND (@StatusName IS NULL OR des.StatusName = @StatusName)
+    private const string ListSql = ListSqlBase + $"""
+          AND {StatusConditionSql}
           AND (@AccountKey IS NULL OR re.AccountKey = @AccountKey)
         ORDER BY re.ReviewDate
         """;

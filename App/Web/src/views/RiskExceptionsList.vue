@@ -34,7 +34,8 @@ const pageSizeStore = usePageSizeStore()
 const exceptions = ref([])
 const error = ref(null)
 const loading = ref(true)
-const statusFilter = ref('')
+// D-384: Active by default, so revoked exceptions are out of the way; All shows every status.
+const statusFilter = ref('Active')
 const scopeTypeFilter = ref('')
 
 // D-124 Phase 3: pagination -- page is local to this page (not persisted);
@@ -107,7 +108,7 @@ async function load() {
   error.value = null
   try {
     const params = new URLSearchParams()
-    if (statusFilter.value) params.set('status', statusFilter.value)
+    if (statusFilter.value !== 'All') params.set('status', statusFilter.value)
     if (scopeTypeFilter.value) params.set('scopeType', scopeTypeFilter.value)
     if (sortQueryParam.value) params.set('sort', sortQueryParam.value)
     params.set('page', page.value)
@@ -133,12 +134,12 @@ async function load() {
 const { isApplying } = useAddressState({
   sources: () => [statusFilter.value, scopeTypeFilter.value, sortQueryParam.value, page.value],
   apply(query) {
-    statusFilter.value = readOneOf(query, 'status', ['Active', 'Expired', 'Revoked'], '')
+    statusFilter.value = readOneOf(query, 'status', ['All', 'Active', 'Expired', 'Revoked'], 'Active')
     scopeTypeFilter.value = readOneOf(query, 'scopeType', ['Account', 'Application'], '')
     sortColumns.value = parseSort(readText(query, 'sort'), columns.map(c => c.field))
     page.value = readPage(query)
   },
-  current: () => compactQuery({ status: statusFilter.value, scopeType: scopeTypeFilter.value, sort: sortQueryParam.value, page: page.value }, { page: 1 }),
+  current: () => compactQuery({ status: statusFilter.value, scopeType: scopeTypeFilter.value, sort: sortQueryParam.value, page: page.value }, { status: 'Active', page: 1 }),
   remember: (query) => listState.remember('risk-exceptions-list', query),
   onApplied: load
 })
@@ -155,7 +156,7 @@ const newReviewDate = ref('')
 const pageKeys = computed(() => exceptions.value.map(e => e.exceptionKey))
 const keysUrl = computed(() => {
   const params = new URLSearchParams()
-  if (statusFilter.value) params.set('status', statusFilter.value)
+  if (statusFilter.value !== 'All') params.set('status', statusFilter.value)
   if (scopeTypeFilter.value) params.set('scopeType', scopeTypeFilter.value)
   return `/api/risk-exceptions/keys?${params.toString()}`
 })
@@ -200,7 +201,7 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
     <p class="filter-row">
       <label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionsList.status') }}</span>
         <select v-model="statusFilter">
-          <option value="">{{ t('pages.riskExceptionsList.all') }}</option>
+          <option value="All">{{ t('pages.riskExceptionsList.all') }}</option>
           <option value="Active">{{ t('common.active') }}</option>
           <option value="Expired">{{ t('pages.riskExceptionsList.expired') }}</option>
           <option value="Revoked">{{ t('pages.riskExceptionsList.revoked') }}</option>

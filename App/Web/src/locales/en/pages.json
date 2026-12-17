@@ -377,7 +377,7 @@
     "status": "Status:",
     "scope": "Scope:",
     "all": "All",
-    "expired": "Expired",
+    "expired": "Expired (past review date)",
     "revoked": "Revoked",
     "account": "Account",
     "application": "Application",
