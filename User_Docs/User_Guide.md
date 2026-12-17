@@ -127,7 +127,7 @@ Saving (or Cancel) returns you to the Accounts list as you left it.
 
 ### The list
 
-Filter by Status (Active/Expired/Revoked) and Scope (Account/Application). If you hold `ApproveExceptions`, a **+ New Exception** button appears above the filters. **Reviews overdue** and **Approval worklist** (the latter with `ApproveExceptions`) open the worklists below. Click an Exception ID to open it.
+The list shows **Active** exceptions until you change the Status filter: **All**, **Active**, **Expired (past review date)** (Active exceptions whose review date has passed, and any imported as Expired) or **Revoked**. Filter by Scope (Account/Application) too. If you hold `ApproveExceptions`, a **+ New Exception** button appears above the filters. **Reviews overdue** and **Approval worklist** (the latter with `ApproveExceptions`) open the worklists below. Click an Exception ID to open it.
 
 Columns: Exception ID, Scope, Approved By, Approval Date, Review Date, Status, Justification and **Source**. An account's name in Scope opens the account. Source names the tool and ID an imported exception came from, as a link when the import gave one; it's blank for exceptions created in BlueTrack.
 

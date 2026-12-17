@@ -116,11 +116,31 @@ describe('RiskExceptionsList.vue', () => {
     expect(wrapper.text()).toContain('Page 2 of')
 
     const statusSelect = wrapper.findAll('select')[0]
-    await statusSelect.setValue('Active')
+    await statusSelect.setValue('Revoked')   // D-384: Active is already the default
     await flushPromises()
 
     const calls = globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/risk-exceptions?'))
     expect(calls.at(-1)).toContain('page=1')
-    expect(calls.at(-1)).toContain('status=Active')
+    expect(calls.at(-1)).toContain('status=Revoked')
+  })
+
+  // D-384: Active by default (revoked exceptions out of the way); All sends no status; Expired means past review.
+  it('shows Active exceptions by default, every status with All, and past-review ones with Expired', async () => {
+    mockInitialLoad({ exceptions: [sampleException] })
+    const wrapper = mount(RiskExceptionsList, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+
+    const calls = () => globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/risk-exceptions?'))
+    expect(calls().at(-1)).toContain('status=Active')
+
+    const statusSelect = wrapper.findAll('select')[0]
+    await statusSelect.setValue('All')
+    await flushPromises()
+    expect(calls().at(-1)).not.toContain('status=')
+
+    await statusSelect.setValue('Expired')
+    await flushPromises()
+    expect(calls().at(-1)).toContain('status=Expired')
+    expect(statusSelect.text()).toContain('Expired (past review date)')
   })
 })

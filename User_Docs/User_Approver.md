@@ -14,7 +14,7 @@
 
 **Where**: **Exceptions** in the top nav (`/exceptions`).
 
-- **The list** — filter by Status (Active/Expired/Revoked) and Scope (Account/Application). Use **+ New Exception** to create one. The **Source** column shows where an imported exception came from.
+- **The list** — shows Active exceptions by default; filter by Status (All, Active, Expired (past review date), Revoked) and Scope (Account/Application). Use **+ New Exception** to create one. The **Source** column shows where an imported exception came from.
 - **Creating one** — choose Account or Application scope (for an account, type part of its user name, account name or address and choose it from the list), fill in Justification, Review Date, and an optional External Ticket Reference, then **Create Exception**.
 - **Managing an existing one** — the page names the account (a link) or the application, and for an application lists the accounts it covers. While Active, **Extend Review Date** re-approves it with a new Review Date; **Revoke Exception** needs a **Reason to revoke** and ends it immediately once you confirm. An exception that's no longer Active can't be re-approved or revoked.
 - **Bulk actions** — tick **Select exceptions for bulk actions**, select exceptions, then **Extend review…** (a new review date for all of them) or **Revoke…** (needs a reason). Exceptions that aren't Active are skipped and listed.
