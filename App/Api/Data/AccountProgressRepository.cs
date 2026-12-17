@@ -233,7 +233,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         using var connection = connectionFactory.Create();
         var sql = $"""
             SELECT TOP (@Limit)
-                   fa.AccountKey, fa.UserName, fa.Address, fa.AccountName, sf.SafeName,
+                   fa.AccountKey, fa.UserName, fa.Address, fa.AccountName, sf.SafeName, fa.CPMStatus, fa.AutoManaged,
                    stg.StageName, sts.StatusName, rl.RiskLevelName,
                    (SELECT t.AccountTypeName FROM dbo.dim_account_type t WHERE t.AccountTypeKey = fap.AccountTypeKey) AS AccountTypeName,
                    (SELECT r.SORName FROM dbo.dim_source_of_record r WHERE r.SORKey = fap.SORKey) AS SORName,

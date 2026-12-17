@@ -6,6 +6,8 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### New
 
+- **The Accounts export now includes CPM Status and Managed by the CPM**, as the Account Progress list shows them. They are only for reading: importing the file back ignores them. (Account Progress > Export CSV or Export Excel)
+
 ### Changed
 
 - **A pull uses less memory while it saves what it read.** A Self-Hosted Direct pull now prepares and saves its staging tables one at a time instead of preparing them all first, which roughly halves the memory that step needs on a large vault. Nothing else about the pull changes.
