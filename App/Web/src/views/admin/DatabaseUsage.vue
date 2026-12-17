@@ -41,6 +41,15 @@ const summary = computed(() => usage.value?.summary ?? null)
 const total = computed(() => (summary.value?.dataBytes ?? 0) + (summary.value?.logBytes ?? 0))
 const share = (part, whole) => (whole ? part / whole : null)
 const dataReserved = computed(() => usage.value?.tables.reduce((sum, table) => sum + table.reservedBytes, 0) ?? 0)
+// D-393: the retention settings and the last purge.
+const purge = computed(() => usage.value?.purge ?? null)
+const purgeStatusKeys = {
+  Running: 'admin.databaseUsage.purgeStatus_Running',
+  Succeeded: 'admin.databaseUsage.purgeStatus_Succeeded',
+  Failed: 'admin.databaseUsage.purgeStatus_Failed'
+}
+const purgeStatus = status => (purgeStatusKeys[status] ? t(purgeStatusKeys[status]) : status)
+const kept = days => (days > 0 ? t('admin.databaseUsage.purgeKeptDays', { days: formatCount(days) }) : t('admin.databaseUsage.purgeKeptForever'))
 const tablesShown = computed(() => (showAllTables.value ? usage.value?.tables : usage.value?.tables.slice(0, TABLES_SHOWN)) ?? [])
 
 onMounted(async () => {
@@ -84,6 +93,27 @@ onMounted(async () => {
         </template>
       </dl>
       <p v-if="!usage.backups" class="hint backups-unknown">{{ t('admin.databaseUsage.backupsUnknown') }}</p>
+
+      <template v-if="purge">
+        <h3>{{ t('admin.databaseUsage.purgeTitle') }}</h3>
+        <p class="hint">{{ t('admin.databaseUsage.purgeHint') }}</p>
+        <dl class="usage-purge">
+          <dt>{{ t('admin.databaseUsage.purgeDeletedAccounts') }}</dt><dd class="purge-accounts">{{ kept(purge.deletedAccountRetentionDays) }}</dd>
+          <dt>{{ t('admin.databaseUsage.purgeHistory') }}</dt><dd class="purge-history">{{ kept(purge.historyRetentionDays) }}</dd>
+          <dt>{{ t('admin.databaseUsage.purgeRunLogs') }}</dt><dd class="purge-run-logs">{{ kept(purge.runLogRetentionDays) }}</dd>
+          <dt>{{ t('admin.databaseUsage.purgeLastRun') }}</dt>
+          <dd class="purge-last-run">
+            <template v-if="purge.lastRun">
+              {{ t('admin.databaseUsage.purgeRunResult', {
+                when: formatUtcDateTime(purge.lastRun.startedAt), status: purgeStatus(purge.lastRun.status),
+                accounts: formatCount(purge.lastRun.accountsRemoved), history: formatCount(purge.lastRun.historyRowsRemoved),
+                runLogs: formatCount(purge.lastRun.runLogRowsRemoved) }) }}
+              <span v-if="purge.lastRun.errorMessage" class="purge-error">{{ t('admin.databaseUsage.purgeRunError', { error: purge.lastRun.errorMessage }) }}</span>
+            </template>
+            <template v-else>{{ t('admin.databaseUsage.purgeNever') }}</template>
+          </dd>
+        </dl>
+      </template>
 
       <h3>{{ t('admin.databaseUsage.areasTitle') }}</h3>
       <p class="hint">{{ t('admin.databaseUsage.areasHint') }}</p>

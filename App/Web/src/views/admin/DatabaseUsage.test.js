@@ -82,6 +82,45 @@ describe('DatabaseUsage.vue', () => {
     expect(wrapper.find('.usage-findings').exists()).toBe(false)
   })
 
+  // D-393: the retention settings and the last purge.
+  it('shows how long old data is kept and what the last purge removed', async () => {
+    setFormatLocale('en-US')
+    respond(usage({
+      purge: {
+        deletedAccountRetentionDays: 0, historyRetentionDays: 365, runLogRetentionDays: 90,
+        lastRun: { startedAt: '2026-12-17T03:00:00', status: 'Succeeded', accountsRemoved: 12, historyRowsRemoved: 1500000, runLogRowsRemoved: 40, errorMessage: null }
+      }
+    }))
+    const wrapper = mount(DatabaseUsage)
+    await flushPromises()
+
+    expect(wrapper.find('.purge-accounts').text()).toBe('Kept for ever')
+    expect(wrapper.find('.purge-history').text()).toBe('Removed after 365 days')
+    expect(wrapper.find('.purge-run-logs').text()).toBe('Removed after 90 days')
+    const last = wrapper.find('.purge-last-run').text()
+    expect(last).toContain('succeeded')
+    expect(last).toContain('Removed 12 accounts, 1,500,000 history rows and 40 log entries.')
+    expect(wrapper.find('.purge-error').exists()).toBe(false)
+  })
+
+  it('says when no purge has run, and shows a failed purge\'s error', async () => {
+    respond(usage({ purge: { deletedAccountRetentionDays: 0, historyRetentionDays: 0, runLogRetentionDays: 0, lastRun: null } }))
+    let wrapper = mount(DatabaseUsage)
+    await flushPromises()
+    expect(wrapper.find('.purge-last-run').text()).toBe("Hasn't run")
+
+    respond(usage({
+      purge: {
+        deletedAccountRetentionDays: 30, historyRetentionDays: 0, runLogRetentionDays: 0,
+        lastRun: { startedAt: '2026-12-17T03:00:00', status: 'Failed', accountsRemoved: 0, historyRowsRemoved: 0, runLogRowsRemoved: 0, errorMessage: 'Timeout' }
+      }
+    }))
+    wrapper = mount(DatabaseUsage)
+    await flushPromises()
+    expect(wrapper.find('.purge-last-run').text()).toContain('failed')
+    expect(wrapper.find('.purge-error').text()).toBe('Error: Timeout')
+  })
+
   it('says when the usage could not be read', async () => {
     globalThis.fetch = vi.fn(() => Promise.resolve({ ok: false, status: 403 }))
     const wrapper = mount(DatabaseUsage)
