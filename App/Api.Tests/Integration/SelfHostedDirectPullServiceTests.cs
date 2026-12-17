@@ -18,6 +18,7 @@ namespace BlueTrack.Api.Tests.Integration;
 /// guard, writes staging, and logs the outcome. The saved source settings are put back afterwards, as are the
 /// pull log and the staging tables.
 /// </summary>
+[Collection("PendingAccounts")]   // D-391: a pull empties or replaces web.pending_account, which PendingAccountsTests fills
 public class SelfHostedDirectPullServiceTests : IClassFixture<BlueTrackWebApplicationFactory>, IAsyncLifetime
 {
     private readonly PvwaStub _pvwa = new();
@@ -51,6 +52,9 @@ public class SelfHostedDirectPullServiceTests : IClassFixture<BlueTrackWebApplic
         public HashSet<string> UnreachableHosts { get; } = new(StringComparer.OrdinalIgnoreCase);
         public HashSet<string> RefusingHosts { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<string> Hosts { get; } = [];
+        /// <summary>D-391: the Pending Accounts list's answer: its status, and the accounts as JSON (an array's items).</summary>
+        public HttpStatusCode PendingStatus { get; set; } = HttpStatusCode.OK;
+        public string PendingItems { get; set; } = "";
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -118,6 +122,9 @@ public class SelfHostedDirectPullServiceTests : IClassFixture<BlueTrackWebApplic
             }
             else if (path.StartsWith("Safes/") && path.EndsWith("/Members")) json = """{"value":[]}""";
             else if (path == "Users") json = """{"Users":[{"id":910001,"username":"pulltest.user","source":"LDAP","userType":"EPVUser","componentUser":false,"enableUser":true,"personalDetails":{"firstName":"A","lastName":"B"}}],"Total":1}""";
+            else if (path == "DiscoveredAccounts" && PendingStatus != HttpStatusCode.OK)
+                return Task.FromResult(new HttpResponseMessage(PendingStatus) { Content = new StringContent("{\"ErrorMessage\":\"You are not authorized to perform this action.\"}") });
+            else if (path == "DiscoveredAccounts") json = offset > 0 ? "{\"value\":[],\"count\":2}" : "{\"value\":[" + PendingItems + "],\"count\":2}";
             else if (path == "Users/910001") json = """{"internet":{"businessEmail":"pulltest@example.com"}}""";
             else if (path == "UserGroups") json = """{"value":[{"id":910002,"groupName":"PullTestGroup","groupType":"Vault","members":[{"id":910001,"username":"pulltest.user"}]}]}""";
             else return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{\"ErrorMessage\":\"no route: " + path + "\"}") });
@@ -203,7 +210,14 @@ public class SelfHostedDirectPullServiceTests : IClassFixture<BlueTrackWebApplic
                     PvwaLogonMethod NVARCHAR(20), DirectPullTime NVARCHAR(5), DirectMaxChangePercent INT,
                     DirectPullTimeLimitMinutes INT)
                 """, new { json = _savedConfig });
+            // D-391, and the D-327 option: kept as they were too.
+            await connection.ExecuteAsync("""
+                UPDATE web.cyberark_source_config
+                SET ReadPendingAccounts = ISNULL(JSON_VALUE(@json, '$.ReadPendingAccounts'), 0),
+                    IncludeBuiltInSafes = ISNULL(JSON_VALUE(@json, '$.IncludeBuiltInSafes'), 0)
+                """, new { json = _savedConfig });
         }
+        await connection.ExecuteAsync("DELETE FROM web.pending_account");
         await connection.ExecuteAsync("DELETE FROM web.credential WHERE CredentialKey = @credentialKey", new { credentialKey = _credentialKey });
         await _factory.DisposeAsync();
     }
@@ -485,6 +499,97 @@ public class SelfHostedDirectPullServiceTests : IClassFixture<BlueTrackWebApplic
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = new StringContent("{\"ErrorMessage\":\"Authentication failure\"}") });
+    }
+
+    private static async Task SetReadPendingAccountsAsync(bool on)
+    {
+        await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        await connection.ExecuteAsync("UPDATE web.cyberark_source_config SET ReadPendingAccounts = @on", new { on });
+    }
+
+    private static async Task<List<(string UserName, string Address, string? Sid, DateTime? DiscoveredAt, DateTime? LastLogonAt)>> PendingSavedAsync()
+    {
+        await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        return (await connection.QueryAsync<(string, string, string?, DateTime?, DateTime?)>(
+            "SELECT UserName, Address, Sid, DiscoveredAt, LastLogonAt FROM web.pending_account ORDER BY UserName")).ToList();
+    }
+
+    /// <summary>D-391: the lab PVWA's shape: epoch seconds, 0 for never, the SID under platformTypeAccountProperties as SID.</summary>
+    private const string TwoPendingAccounts = """
+        {"id":"19_22","name":"example.com-pt.admin-1","userName":"pt.admin","address":"example.com","discoveryDateTime":1792024718,
+         "accountEnabled":true,"platformType":"Windows Domain","privileged":true,"lastLogonDateTime":0,
+         "platformTypeAccountProperties":{"SID":"S-1-5-21-1-2-3-4"},"additionalProperties":{"AccountType":"Domain"},"numberOfDependencies":0},
+        {"id":"19_23","userName":"","address":"example.com"}
+        """;
+
+    [Fact]
+    public async Task WithReadPendingAccountsOn_APullReadsTheList_AndSavesIt()
+    {
+        await SetReadPendingAccountsAsync(true);
+        _pvwa.PendingItems = TwoPendingAccounts;
+
+        var outcome = await PullAsync();
+
+        Assert.Equal("Succeeded", outcome.Status);
+        var saved = Assert.Single(await PendingSavedAsync());
+        Assert.Equal(("pt.admin", "example.com", "S-1-5-21-1-2-3-4"), (saved.UserName, saved.Address, saved.Sid));
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1792024718).UtcDateTime, saved.DiscoveredAt);
+        Assert.Null(saved.LastLogonAt);   // 0: never
+        Assert.Contains("1 pending account(s) without a user name or address were skipped", outcome.Message);
+
+        using var scope = _factory.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<SelfHostedDirectRepository>();
+        var steps = await repository.GetPullStepsAsync((await repository.GetLastSucceededAsync())!.PullKey);
+        Assert.Contains(steps, s => s.StepName == "PendingAccounts" && s.ItemsDone == 2);
+    }
+
+    [Fact]
+    public async Task AListPvwaRefuses_IsAWarning_TheListReadBeforeIsKept_AndThePullSucceeds()
+    {
+        await SetReadPendingAccountsAsync(true);
+        _pvwa.PendingItems = TwoPendingAccounts;
+        Assert.Equal("Succeeded", (await PullAsync()).Status);
+
+        _pvwa.PendingStatus = HttpStatusCode.Forbidden;
+        var outcome = await PullAsync();
+
+        Assert.Equal("Succeeded", outcome.Status);
+        Assert.Contains("Pending accounts weren't read", outcome.Message);
+        Assert.Contains("Vault Admins or PVWAAccountsFeedAdmins", outcome.Message);
+        Assert.Single(await PendingSavedAsync());
+    }
+
+    [Fact]
+    public async Task WithReadPendingAccountsOff_APullEmptiesTheList()
+    {
+        await SetReadPendingAccountsAsync(true);
+        _pvwa.PendingItems = TwoPendingAccounts;
+        Assert.Equal("Succeeded", (await PullAsync()).Status);
+        Assert.Single(await PendingSavedAsync());
+
+        await SetReadPendingAccountsAsync(false);
+        Assert.Equal("Succeeded", (await PullAsync()).Status);
+
+        Assert.Empty(await PendingSavedAsync());
+        Assert.DoesNotContain(_pvwa.Requests.Skip(_pvwa.Requests.LastIndexOf("POST auth/CyberArk/Logon")), r => r.Contains("DiscoveredAccounts"));
+    }
+
+    [Fact]
+    public async Task Test_WithReadPendingAccountsOn_ChecksTheListCanBeRead()
+    {
+        await SetReadPendingAccountsAsync(true);
+        using var scope = _factory.Services.CreateScope();
+        var settings = (await scope.ServiceProvider.GetRequiredService<CyberArkSourceConfigRepository>().GetAsync()).Settings;
+        var service = scope.ServiceProvider.GetRequiredService<SelfHostedDirectPullService>();
+
+        var ok = (await service.TestAsync(settings, CancellationToken.None)).Single(c => c.Item == "Pending accounts");
+        Assert.True(ok.Ok);
+        Assert.Contains("2 account(s)", ok.Message);
+
+        _pvwa.PendingStatus = HttpStatusCode.Forbidden;
+        var refused = (await service.TestAsync(settings, CancellationToken.None)).Single(c => c.Item == "Pending accounts");
+        Assert.False(refused.Ok);
+        Assert.Contains("PVWAAccountsFeedAdmins", refused.Message);
     }
 
     [Fact]

@@ -17,6 +17,7 @@ const pullStepKeys = {
   Users: 'admin.runProgress.step_Users',
   Groups: 'admin.runProgress.step_Groups',
   Applications: 'admin.runProgress.step_Applications',
+  PendingAccounts: 'admin.runProgress.step_PendingAccounts',
   Logoff: 'admin.runProgress.step_Logoff',
   ChangeCheck: 'admin.runProgress.step_ChangeCheck',
   AdGroups: 'admin.runProgress.step_AdGroups',

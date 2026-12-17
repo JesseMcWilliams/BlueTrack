@@ -36,6 +36,7 @@ const reports = [
   { name: 'reports-possible-matches', labelKey: 'reports.reportsHub.possibleMatches', group: 'reconciliation' },
   { name: 'reports-unresolved-entitlement-members', labelKey: 'reports.reportsHub.unresolvedEntitlementMembers', group: 'reconciliation' },
   { name: 'reports-discovered-accounts', labelKey: 'reports.reportsHub.discoveredAccounts', group: 'reconciliation' },
+  { name: 'reports-pending-accounts', labelKey: 'reports.reportsHub.pendingAccounts', group: 'reconciliation' },   // D-391
   { name: 'reports-dna-accounts', labelKey: 'reports.reportsHub.dnaAccounts', group: 'reconciliation' },   // D-325
   { name: 'reports-dna-hard-coded-credentials', labelKey: 'reports.reportsHub.dnaHardCoded', group: 'reconciliation' },   // D-345
   { name: 'reports-risk-score', labelKey: 'reports.reportsHub.riskScore', group: 'risk' },

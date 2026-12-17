@@ -205,6 +205,11 @@ function cancel() {
                 <label><input v-model="editing.includeBuiltInSafes" type="checkbox" /> {{ t('admin.cyberArkSourcesEdit.includeBuiltInSafes') }}</label>
                 <br /><small>{{ t('admin.cyberArkSourcesEdit.includeBuiltInSafesHint') }}</small>
               </p>
+              <!-- D-391: CyberArk's Pending Accounts list, a separate source (Reports > Pending Accounts), off by default. -->
+              <p>
+                <label><input v-model="editing.readPendingAccounts" type="checkbox" class="read-pending-accounts" /> {{ t('admin.cyberArkSourcesEdit.readPendingAccounts') }}</label>
+                <br /><small>{{ t('admin.cyberArkSourcesEdit.readPendingAccountsHint') }}</small>
+              </p>
               <p>
                 <label class="field-label"><span class="field-label-text">{{ t('admin.cyberArkSourcesEdit.credentialLabel') }}</span>
                   <select v-model="editing.pvwaCredentialKey" required>

@@ -126,6 +126,58 @@ public class PvwaClientTests
     }
 
     [Fact]
+    public async Task PendingAccounts_AreReadOnlyWhenAskedFor_WithEveryField_InTheDocsAndTheLabShapes()
+    {
+        // D-391: the docs' example spells the discovery time discoveryDate and the SID sid; the lab PVWA sent
+        // discoveryDateTime and SID. Both are read. 0 is never; an entry with no user name is skipped with a warning.
+        var fake = FullPvwa();
+        fake.Json("/PasswordVault/API/DiscoveredAccounts", """
+            {"value":[
+              {"id":"18_5","name":"win8-administrator-1","userName":"administrator","address":"win8.example.com","discoveryDateTime":1530635686,
+               "accountEnabled":true,"osGroups":"Backup Operators,IIS_IUSRS","platformType":"Windows Server Local","domain":"example.com",
+               "lastLogonDateTime":1530635686,"lastPasswordSetDateTime":0,"passwordNeverExpires":false,"osVersion":"Windows Server 2012 R2",
+               "privileged":false,"privilegedCriteria":"Administrators;Backup Operators","userDisplayName":"Admin","description":"Built-in",
+               "passwordExpirationDateTime":1530645686,"osFamily":"Server","organizationalUnit":"CN=Users,DC=example,DC=com",
+               "platformTypeAccountProperties":{"SID":"S-1-5-21-1-500"},"additionalProperties":{"AccountType":"Local","Port":445},"numberOfDependencies":2},
+              {"id":"18_6","userName":"svc","address":"example.com","discoveryDate":1530635688,"platformTypeAccountProperties":{"sid":"S-1-5-21-1-1104"}},
+              {"id":"18_7","userName":"","address":"example.com"}
+            ],"count":3}
+            """);
+
+        var without = await Client(fake).PullAsync(Token, CancellationToken.None, new PvwaPullOptions());
+        Assert.Null(without.PendingAccounts);
+        Assert.DoesNotContain(fake.Requests, r => r.PathAndQuery.Contains("DiscoveredAccounts"));
+
+        var snapshot = await Client(fake).PullAsync(Token, CancellationToken.None, new PvwaPullOptions { ReadPendingAccounts = true });
+        Assert.Contains(fake.Requests, r => r.PathAndQuery == "/PasswordVault/API/DiscoveredAccounts?limit=1000&offset=0");
+        Assert.Equal(2, snapshot.PendingAccounts!.Count);
+        var first = snapshot.PendingAccounts[0];
+        Assert.Equal(("18_5", "win8-administrator-1", "administrator", "win8.example.com", "example.com"), (first.Id, first.FileName, first.UserName, first.Address, first.Domain));
+        Assert.Equal(("Windows Server Local", "Local", false, "Administrators;Backup Operators", true), (first.PlatformType, first.AccountType, first.IsPrivileged, first.PrivilegedCriteria, first.IsEnabled));
+        Assert.Equal(("Backup Operators,IIS_IUSRS", "Windows Server 2012 R2", "Server", "Admin", "Built-in"), (first.OsGroups, first.OsVersion, first.OsFamily, first.UserDisplayName, first.Description));
+        Assert.Equal(("CN=Users,DC=example,DC=com", "S-1-5-21-1-500", 2), (first.OrganizationalUnit, first.Sid, first.DependencyCount));
+        var at = DateTimeOffset.FromUnixTimeSeconds(1530635686).UtcDateTime;
+        Assert.Equal((at, at, (DateTime?)null, DateTimeOffset.FromUnixTimeSeconds(1530645686).UtcDateTime, false),
+            (first.DiscoveredAt, first.LastLogonAt, first.PasswordLastSetAt, first.PasswordExpiresAt, first.PasswordNeverExpires));
+        var second = snapshot.PendingAccounts[1];
+        Assert.Equal((DateTimeOffset.FromUnixTimeSeconds(1530635688).UtcDateTime, "S-1-5-21-1-1104"), (second.DiscoveredAt, second.Sid));
+        Assert.Contains("1 pending account(s) without a user name or address were skipped.", snapshot.Warnings);
+    }
+
+    [Fact]
+    public async Task PendingAccountsRefused_AreAWarningNamingTheRightsNeeded_AndThePullGoesOn()
+    {
+        var fake = FullPvwa();
+        fake.Json("/PasswordVault/API/DiscoveredAccounts", "{\"ErrorMessage\":\"You are not authorized to perform this action.\"}", HttpStatusCode.Forbidden);
+
+        var snapshot = await Client(fake).PullAsync(Token, CancellationToken.None, new PvwaPullOptions { ReadPendingAccounts = true });
+
+        Assert.Null(snapshot.PendingAccounts);
+        Assert.Single(snapshot.Safes);
+        Assert.Contains(snapshot.Warnings, w => w.StartsWith("Pending accounts weren't read") && w.Contains("(403)") && w.Contains("Vault Admins or PVWAAccountsFeedAdmins"));
+    }
+
+    [Fact]
     public async Task Pull_KeepsEveryFieldRestReturns()
     {
         var snapshot = await Client(RichPvwa()).PullAsync(Token, CancellationToken.None);
