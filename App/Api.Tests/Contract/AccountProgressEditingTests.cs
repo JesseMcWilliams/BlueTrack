@@ -332,16 +332,24 @@ public class AccountProgressEditingTests : IClassFixture<BlueTrackWebApplication
         var stage = await LookupStageKeyAsync("Onboarded to Vault");
         var status = await LookupStatusKeyAsync("In Progress");
 
-        await client.PostAsync($"/api/account-progress/{accountKey}/lock", null);
-        var set = await client.PutAsJsonAsync($"/api/account-progress/{accountKey}", new { currentStageKey = stage, currentStatusKey = status, applicationKey });
-        Assert.Equal(HttpStatusCode.NoContent, set.StatusCode);
-        var detail = await client.GetFromJsonAsync<ApplicationDetail>($"/api/account-progress/{accountKey}");
-        Assert.Equal(applicationKey, detail!.ApplicationKey);
+        try
+        {
+            await client.PostAsync($"/api/account-progress/{accountKey}/lock", null);
+            var set = await client.PutAsJsonAsync($"/api/account-progress/{accountKey}", new { currentStageKey = stage, currentStatusKey = status, applicationKey });
+            Assert.Equal(HttpStatusCode.NoContent, set.StatusCode);
+            var detail = await client.GetFromJsonAsync<ApplicationDetail>($"/api/account-progress/{accountKey}");
+            Assert.Equal(applicationKey, detail!.ApplicationKey);
 
-        await client.PostAsync($"/api/account-progress/{accountKey}/lock", null);
-        var clear = await client.PutAsJsonAsync($"/api/account-progress/{accountKey}", new { currentStageKey = stage, currentStatusKey = status });
-        Assert.Equal(HttpStatusCode.NoContent, clear.StatusCode);
-        Assert.Null((await client.GetFromJsonAsync<ApplicationDetail>($"/api/account-progress/{accountKey}"))!.ApplicationKey);
+            await client.PostAsync($"/api/account-progress/{accountKey}/lock", null);
+            var clear = await client.PutAsJsonAsync($"/api/account-progress/{accountKey}", new { currentStageKey = stage, currentStatusKey = status });
+            Assert.Equal(HttpStatusCode.NoContent, clear.StatusCode);
+            Assert.Null((await client.GetFromJsonAsync<ApplicationDetail>($"/api/account-progress/{accountKey}"))!.ApplicationKey);
+        }
+        finally
+        {
+            await ReleaseAnyLockAsync(accountKey);
+            await TestApplications.DeleteAsync(applicationKey);
+        }
     }
 
     /// <summary>

@@ -11,8 +11,15 @@ namespace BlueTrack.Api.Tests.Contract;
 /// (here through the Safe the application is assigned to), is empty for an account-scoped exception, and 404s for an
 /// unknown one.
 /// </summary>
-public class RiskExceptionCoveredAccountsTests(BlueTrackWebApplicationFactory factory) : IClassFixture<BlueTrackWebApplicationFactory>
+public class RiskExceptionCoveredAccountsTests(BlueTrackWebApplicationFactory factory) : IClassFixture<BlueTrackWebApplicationFactory>, IAsyncLifetime
 {
+    private readonly CreatedRiskExceptions _created = new();
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // Deletes what the test created, pass or fail.
+    public Task DisposeAsync() => _created.DeleteAsync();
+
     private HttpClient Client(string user)
     {
         var client = factory.CreateClient();
@@ -28,7 +35,7 @@ public class RiskExceptionCoveredAccountsTests(BlueTrackWebApplicationFactory fa
         var tag = Guid.NewGuid().ToString("N")[..8];
         var appResponse = await admin.PostAsJsonAsync("/api/applications", new { applicationCode = "COV" + tag, applicationName = "Covered " + tag });
         appResponse.EnsureSuccessStatusCode();
-        var applicationKey = (await appResponse.Content.ReadFromJsonAsync<JsonObject>())!["applicationKey"]!.GetValue<int>();
+        var applicationKey = _created.AddApplication((await appResponse.Content.ReadFromJsonAsync<JsonObject>())!["applicationKey"]!.GetValue<int>());
         var safes = await admin.GetFromJsonAsync<JsonArray>("/api/safes");
         var safe = safes!.First(s => s!["safeName"]!.GetValue<string>() == "TestSafe01")!;
         var safeKey = safe["safeKey"]!.GetValue<int>();
@@ -43,7 +50,7 @@ public class RiskExceptionCoveredAccountsTests(BlueTrackWebApplicationFactory fa
                 reviewDate = DateTime.UtcNow.Date.AddDays(30)
             });
             created.EnsureSuccessStatusCode();
-            var exceptionKey = (await created.Content.ReadFromJsonAsync<JsonObject>())!["exceptionKey"]!.GetValue<int>();
+            var exceptionKey = _created.Add((await created.Content.ReadFromJsonAsync<JsonObject>())!["exceptionKey"]!.GetValue<int>());
 
             var response = await Client("TestUser.Viewer").GetAsync($"/api/risk-exceptions/{exceptionKey}/accounts");
 
@@ -70,7 +77,7 @@ public class RiskExceptionCoveredAccountsTests(BlueTrackWebApplicationFactory fa
             reviewDate = DateTime.UtcNow.Date.AddDays(30)
         });
         created.EnsureSuccessStatusCode();
-        var exceptionKey = (await created.Content.ReadFromJsonAsync<JsonObject>())!["exceptionKey"]!.GetValue<int>();
+        var exceptionKey = _created.Add((await created.Content.ReadFromJsonAsync<JsonObject>())!["exceptionKey"]!.GetValue<int>());
         var viewer = Client("TestUser.Viewer");
 
         var accounts = await viewer.GetFromJsonAsync<JsonArray>($"/api/risk-exceptions/{exceptionKey}/accounts");

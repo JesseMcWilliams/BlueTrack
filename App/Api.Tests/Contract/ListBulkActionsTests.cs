@@ -12,14 +12,20 @@ namespace BlueTrack.Api.Tests.Contract;
 /// D-190: bulk actions on the Targets, Access Groups and Risk Exceptions
 /// lists. Each test creates its own rows and removes them.
 /// </summary>
-public class ListBulkActionsTests : IClassFixture<BlueTrackWebApplicationFactory>
+public class ListBulkActionsTests : IClassFixture<BlueTrackWebApplicationFactory>, IAsyncLifetime
 {
     private readonly BlueTrackWebApplicationFactory _factory;
+    private readonly CreatedRiskExceptions _created = new();
 
     public ListBulkActionsTests(BlueTrackWebApplicationFactory factory)
     {
         _factory = factory;
     }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // Deletes what the test created, pass or fail.
+    public Task DisposeAsync() => _created.DeleteAsync();
 
     private HttpClient Client(string user)
     {
@@ -140,7 +146,7 @@ public class ListBulkActionsTests : IClassFixture<BlueTrackWebApplicationFactory
             {
                 accountKey, justification = $"Bulk test {n}", reviewDate = DateTime.UtcNow.Date.AddDays(30)
             })).Content.ReadFromJsonAsync<JsonObject>();
-            keys.Add(created!["exceptionKey"]!.GetValue<int>());
+            keys.Add(_created.Add(created!["exceptionKey"]!.GetValue<int>()));
         }
         var newDate = DateTime.UtcNow.Date.AddDays(200);
 
