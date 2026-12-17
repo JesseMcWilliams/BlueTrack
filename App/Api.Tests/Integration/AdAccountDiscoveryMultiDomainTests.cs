@@ -255,6 +255,12 @@ public class AdAccountDiscoveryMultiDomainTests
                 new { otherType, name = $"addr{id}" });
             await connection.ExecuteAsync("INSERT INTO web.target_identifier (TargetKey, IdentifierType, IdentifierValue) VALUES (@addressTarget, 'Hostname', @name)",
                 new { addressTarget, name = $"ADDR{id}" });
+            // D-123 stores a full DNS name as a Hostname too.
+            var fqdnAddressTarget = await connection.QuerySingleAsync<int>(
+                "INSERT INTO web.dim_target (TargetTypeKey, TargetName, RiskScore, DiscoverySource) OUTPUT inserted.TargetKey VALUES (@otherType, @name, 321, 'CyberArk ETL')",
+                new { otherType, name = $"fq{id}.ct.local" });
+            await connection.ExecuteAsync("INSERT INTO web.target_identifier (TargetKey, IdentifierType, IdentifierValue) VALUES (@fqdnAddressTarget, 'Hostname', @name)",
+                new { fqdnAddressTarget, name = $"FQ{id}.CT.LOCAL" });
             var otherComputer = await connection.QuerySingleAsync<int>(
                 "INSERT INTO web.dim_target (TargetTypeKey, TargetName, RiskScore, DiscoverySource) OUTPUT inserted.TargetKey VALUES (@otherType, @name, 50, 'Manual')",
                 new { otherType, name = $"dup{id}.other.local" });
@@ -276,6 +282,7 @@ public class AdAccountDiscoveryMultiDomainTests
                         Pc($"old{id}", retiredOu, "Windows 10 Pro"),
                         Pc($"addr{id}", pcOu, "Windows 10 Enterprise"),
                         Pc($"dup{id}", pcOu, null),
+                        Pc($"fq{id}", serverOu, "Windows Server 2019 Standard"),
                         Pc($"nouser{id}", userOu, "Windows 11 Pro")
                     ]
                 }
@@ -291,11 +298,11 @@ public class AdAccountDiscoveryMultiDomainTests
             var summary = await service.RunAsync();
             await runs.FinishAsync(runKeys[0], summary.Status, summary, null);
 
-            Assert.Equal((4, 3, 1), (summary.TargetsFound, summary.TargetsCreated, summary.AccountsFound));
+            Assert.Equal((5, 3, 1), (summary.TargetsFound, summary.TargetsCreated, summary.AccountsFound));
             Assert.Equal([pcOu, serverOu], directory.ComputerOuSearches.Where(s => s.Domain == domain).Select(s => s.DistinguishedName).Order(StringComparer.Ordinal).ToArray());
             Assert.Equal([userOu], directory.OuSearches.Where(s => s.Domain == domain).Select(s => s.DistinguishedName).ToArray());
             var run = (await runs.GetRecentAsync(20)).Single(r => r.AdDiscoveryRunKey == runKeys[0]);
-            Assert.Equal((4, 3), (run.TargetsFound, run.TargetsCreated));
+            Assert.Equal((5, 3), (run.TargetsFound, run.TargetsCreated));
 
             async Task<Dictionary<string, TargetFound>> TargetsAsync() => (await connection.QueryAsync<TargetFound>("""
                 SELECT t.TargetKey, t.TargetName, tt.TypeCode, t.RiskScore, t.Description, t.DiscoverySource
@@ -318,6 +325,12 @@ public class AdAccountDiscoveryMultiDomainTests
             Assert.Equal((addressTarget, "Desktop", (int?)123, "CyberArk ETL"), (addr.TargetKey, addr.TypeCode, addr.RiskScore, addr.DiscoverySource));
             Assert.Equal(4, await connection.QuerySingleAsync<int>("SELECT COUNT(*) FROM web.target_identifier WHERE TargetKey = @addressTarget", new { addressTarget }));
 
+            // Its DNS name held as a Hostname: matched, retyped; its FQDN isn't added again, its short hostname is.
+            var fq = targets[$"fq{id}.ct.local"];
+            Assert.Equal((fqdnAddressTarget, "Server", (int?)321), (fq.TargetKey, fq.TypeCode, fq.RiskScore));
+            Assert.Equal(["ADGuid", "ADSid", "Hostname", "Hostname"],
+                (await connection.QueryAsync<string>("SELECT IdentifierType FROM web.target_identifier WHERE TargetKey = @k", new { k = fqdnAddressTarget })).Order().ToArray());
+
             // Same short hostname, another ADGuid: a new target, without the hostname (it stays the other computer's).
             var dup = targets[$"dup{id}.ct.local"];
             Assert.NotEqual(otherComputer, dup.TargetKey);
@@ -330,7 +343,7 @@ public class AdAccountDiscoveryMultiDomainTests
             runKeys.Add(await runs.StartAsync("Test"));
             var again = await service.RunAsync();
             await runs.FinishAsync(runKeys[1], again.Status, again, null);
-            Assert.Equal((4, 0), (again.TargetsFound, again.TargetsCreated));
+            Assert.Equal((5, 0), (again.TargetsFound, again.TargetsCreated));
             var after = await TargetsAsync();
             Assert.Equal(targets.Count, after.Count);
             Assert.Equal((int?)900, after[$"ws{id}.ct.local"].RiskScore);
