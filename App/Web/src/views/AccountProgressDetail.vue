@@ -608,9 +608,12 @@ onUnmounted(releaseLock)
         </dl>
         <!-- D-308: the account's Safe, linked to its page. -->
         <!-- The folder sits beside the Safe (2026-11-05): a Self-Hosted account's says "not read" until a pull reads its details. -->
-        <p v-if="detail.safeKey || detail.folder" class="account-progress-identity-secondary account-safe">
+        <p v-if="detail.safeKey || detail.folder || detail.accountId" class="account-progress-identity-secondary account-safe">
           <span v-if="detail.safeKey" class="account-progress-identity-item"><strong>{{ t('pages.accountProgressDetail.safe') }}</strong> <router-link :to="{ name: 'safe-detail', params: { safeKey: detail.safeKey } }">{{ detail.safeName }}</router-link></span>
+          <!-- D-388: the CyberArk IDs of the Safe and the account. -->
+          <span v-if="detail.safeId != null" class="account-progress-identity-item account-safe-id"><strong>{{ t('pages.accountProgressDetail.safeId') }}</strong> {{ detail.safeId }}</span>
           <span v-if="detail.folder || detail.isSelfHosted" class="account-progress-identity-item account-folder"><strong>{{ t('pages.accountProgressDetail.folder') }}</strong> {{ detail.folder ?? t('pages.accountProgressDetail.folderNotRead') }}</span>
+          <span v-if="detail.accountId" class="account-progress-identity-item account-id"><strong>{{ t('pages.accountProgressDetail.accountId') }}</strong> {{ detail.accountId }}</span>
         </p>
         <!-- D-283: which Progress Rule moved the account to its stage. -->
         <p v-if="detail.lastAdvancedByRuleName" class="account-progress-identity-secondary moved-by-rule">{{ t('pages.accountProgressDetail.movedByRule', { rule: detail.lastAdvancedByRuleName, date: formatUtcDateTime(detail.lastAdvancedAt) }) }}</p>

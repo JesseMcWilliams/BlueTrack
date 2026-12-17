@@ -72,6 +72,18 @@ describe('SafeDetail.vue', () => {
     expect(wrapper.findAll('a').map(a => a.attributes('href'))).toContain('/accounts?safe=7')
   })
 
+  // D-388: the Safe's ID in CyberArk.
+  it('shows the Safe ID, and nothing for it when the Safe has none', async () => {
+    mockApi({ safe: { ...SAFE, safeId: 42 } })
+    let wrapper = await mountPage()
+    expect(wrapper.find('.safe-id').text()).toBe('42')
+    expect(wrapper.text()).toContain('Safe ID')
+
+    mockApi({ safe: { ...SAFE, safeId: null } })
+    wrapper = await mountPage()
+    expect(wrapper.find('.safe-id').exists()).toBe(false)
+  })
+
   it('says how many it shows when the Safe has more accounts than the page lists', async () => {
     mockApi({ filteredCount: 60 })
     const wrapper = await mountPage()

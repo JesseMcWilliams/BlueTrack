@@ -97,6 +97,15 @@ public sealed class AccountProgressDetail
     /// <summary>D-308: the account's Safe, linked to its page (null for a feed account with no Safe).</summary>
     public int? SafeKey { get; init; }
     public string? SafeName { get; init; }
+
+    /// <summary>D-388: the Safe's ID in CyberArk (dim_safe.SafeNumber, both sources).</summary>
+    public int? SafeId { get; init; }
+
+    /// <summary>
+    /// D-388: the account's ID in CyberArk, SafeNumber_FileId (fact_account.SourceAccountId). Null for an account in no
+    /// Safe, whose SourceAccountId is a SID, a feed's ID or a DNA identity rather than a CyberArk ID.
+    /// </summary>
+    public string? AccountId { get; init; }
     public string? CreationMethod { get; init; }
     public string? LinkedLogonAccount { get; init; }
     public long? LinkedLogonAccountKey { get; init; }

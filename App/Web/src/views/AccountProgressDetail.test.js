@@ -588,6 +588,19 @@ describe('AccountProgressDetail.vue: an account in a CyberArk internal Safe', ()
     wrapper = await mountEditable()
     expect(wrapper.find('.account-folder').exists()).toBe(false)
   })
+
+  // D-388: the CyberArk IDs beside the Safe; an account in no Safe shows neither.
+  it('shows the Safe ID and the Account ID beside the Safe', async () => {
+    mockLoad({ detailOverrides: { safeKey: 5, safeName: 'Win Domain', safeId: 12, accountId: '12_34', folder: 'Root', isSelfHosted: true } })
+    let wrapper = await mountEditable()
+    expect(wrapper.find('.account-safe-id').text()).toBe('Safe ID: 12')
+    expect(wrapper.find('.account-id').text()).toBe('Account ID: 12_34')
+
+    mockLoad({ detailOverrides: { safeKey: null, safeName: null, safeId: null, accountId: null, folder: null, isSelfHosted: false } })
+    wrapper = await mountEditable()
+    expect(wrapper.find('.account-safe-id').exists()).toBe(false)
+    expect(wrapper.find('.account-id').exists()).toBe(false)
+  })
 })
 
 // D-291: a field with a RequiredPermission the user lacks is read-only and says which permission it needs.
