@@ -6,6 +6,8 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### New
 
+- **Search on Targets.** Type part of a target's name, hostname, FQDN or IP address to filter the list. (Targets)
+- **An account's address opens its target.** On Account Progress, the address is a link to the target it names, if you can open Targets. (Account Progress)
 - **The Accounts export now includes CPM Status and Managed by the CPM**, as the Account Progress list shows them. They are only for reading: importing the file back ignores them. (Account Progress > Export CSV or Export Excel)
 
 ### Changed

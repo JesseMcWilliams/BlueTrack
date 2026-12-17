@@ -48,7 +48,13 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
           AND (@ApplicationKey IS NULL OR t.ApplicationKey = @ApplicationKey)
           -- D-229: a target linked to another is hidden (its primary shows) unless asked for.
           AND (@LinkedFilter = 'Show' OR NOT EXISTS (SELECT 1 FROM web.vw_linked_target hide WHERE hide.TargetKey = t.TargetKey))
+          -- D-383: text in the name or any identifier (hostname, FQDN, IP, ...), as the typeahead (SearchAsync) matches.
+          AND (@SearchPattern IS NULL OR t.TargetName LIKE @SearchPattern
+               OR EXISTS (SELECT 1 FROM web.target_identifier sti WHERE sti.TargetKey = t.TargetKey AND sti.IdentifierValue LIKE @SearchPattern))
         """;
+
+    /// <summary>D-383: the list's text filter as a "contains" LIKE pattern, or null for none.</summary>
+    public static string? SearchPattern(string? search) => string.IsNullOrWhiteSpace(search) ? null : SqlLike.Contains(search.Trim());
 
     /// <summary>D-229: linked targets are hidden ("Hide", the default) or shown too ("Show"), as D-212's linked feed accounts.</summary>
     public static string NormalizeLinked(string? linked) =>
@@ -61,7 +67,8 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         IReadOnlyList<(string Field, bool Descending)>? sortBy = null,
         int? page = null,
         int? pageSize = null,
-        string? linked = null)
+        string? linked = null,
+        string? search = null)
     {
         using var connection = connectionFactory.Create();
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
@@ -76,6 +83,7 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
             TargetTypeKey = targetTypeKey,
             ApplicationKey = applicationKey,
             LinkedFilter = NormalizeLinked(linked),
+            SearchPattern = SearchPattern(search),
             Offset = PagingParams.Offset(normalizedPage, normalizedPageSize),
             PageSize = normalizedPageSize
         })).ToList();
@@ -85,7 +93,9 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         }
 
         var identifierRows = await connection.QueryAsync<(int TargetKey, string IdentifierType, string IdentifierValue)>(
-            "SELECT TargetKey, IdentifierType, IdentifierValue FROM web.target_identifier ORDER BY IdentifierType");
+            // D-383: the page's targets only (it read every target's identifiers for each page).
+            "SELECT TargetKey, IdentifierType, IdentifierValue FROM web.target_identifier WHERE TargetKey IN @Keys ORDER BY IdentifierType",
+            new { Keys = targets.Select(t => t.TargetKey).ToList() });
         var identifiersByTarget = identifierRows
             .GroupBy(r => r.TargetKey)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<TargetIdentifier>)g.Select(r => new TargetIdentifier { IdentifierType = r.IdentifierType, IdentifierValue = r.IdentifierValue }).ToList());
@@ -223,7 +233,7 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
     }
 
     /// <summary>D-124 Phase 3: how many Targets match the current filter (ignoring paging) -- backs the new X-Filtered-Count header, distinct from GetTotalCountAsync's unfiltered grand total.</summary>
-    public async Task<int> GetFilteredCountAsync(int? targetTypeKey = null, int? applicationKey = null, string? linked = null)
+    public async Task<int> GetFilteredCountAsync(int? targetTypeKey = null, int? applicationKey = null, string? linked = null, string? search = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"""
@@ -231,7 +241,7 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
             FROM web.dim_target t
             {FilterWhereSql}
             """;
-        return await connection.QuerySingleAsync<int>(sql, new { TargetTypeKey = targetTypeKey, ApplicationKey = applicationKey, LinkedFilter = NormalizeLinked(linked) });
+        return await connection.QuerySingleAsync<int>(sql, new { TargetTypeKey = targetTypeKey, ApplicationKey = applicationKey, LinkedFilter = NormalizeLinked(linked), SearchPattern = SearchPattern(search) });
     }
 
     private static string BuildOrderByClause(IReadOnlyList<(string Field, bool Descending)>? sortBy)
@@ -461,10 +471,10 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
     }
 
     /// <summary>D-190: "Select all matching" -- the keys of targets matching the list's filters, at most <paramref name="limit"/>.</summary>
-    public async Task<IReadOnlyList<int>> GetFilteredKeysAsync(int? targetTypeKey, int? applicationKey, int limit, string? linked = null)
+    public async Task<IReadOnlyList<int>> GetFilteredKeysAsync(int? targetTypeKey, int? applicationKey, int limit, string? linked = null, string? search = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"SELECT TOP (@Limit) t.TargetKey FROM web.dim_target t\n{FilterWhereSql}\nORDER BY t.TargetName, t.TargetKey";
-        return (await connection.QueryAsync<int>(sql, new { TargetTypeKey = targetTypeKey, ApplicationKey = applicationKey, Limit = limit, LinkedFilter = NormalizeLinked(linked) })).AsList();
+        return (await connection.QueryAsync<int>(sql, new { TargetTypeKey = targetTypeKey, ApplicationKey = applicationKey, Limit = limit, LinkedFilter = NormalizeLinked(linked), SearchPattern = SearchPattern(search) })).AsList();
     }
 }

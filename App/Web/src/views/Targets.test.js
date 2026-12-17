@@ -214,6 +214,22 @@ describe('Targets.vue', () => {
     expect(targetsCalls.some(u => u.includes('targetTypeKey=1'))).toBe(true)
   })
 
+  // D-383: a text filter on the name or any identifier, sent after a pause in typing (the API test covers select-all).
+  it('sends the trimmed search box as search after a pause, from page 1, and puts it in the address', async () => {
+    mockInitialLoad({ targets: [] })
+    const wrapper = mount(Targets, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+
+    await wrapper.get('input[type="search"]').setValue('  web01.example  ')
+    await new Promise(resolve => setTimeout(resolve, 450))
+    await flushPromises()
+
+    const targetsCalls = globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/admin/targets?'))
+    expect(targetsCalls.at(-1)).toContain('search=web01.example')
+    expect(targetsCalls.at(-1)).toContain('page=1')
+    expect(wrapper.vm.$router.currentRoute.value.query.search).toBe('web01.example')
+  })
+
   it('renders the Type dropdown options using DisplayName, not the raw code', async () => {
     mockInitialLoad({ targets: [] })
     const wrapper = mount(Targets, { global: { plugins: [makeRouter()] } })

@@ -35,6 +35,8 @@ const rights = useRightsStore()
 const selection = useAccountSelectionStore()
 const canEdit = computed(() => rights.hasPermission('EditAccountProgress'))
 const canDelete = computed(() => rights.hasPermission('DeleteAccounts'))
+// D-383: the address links to its target for those who can open Targets (ManageTargets).
+const canOpenTargets = computed(() => rights.hasPermission('ManageTargets'))
 
 // D-185: delete / undelete the selected accounts, with a required reason
 // (an inline form in the selection bar, since the shared confirm dialog
@@ -495,7 +497,11 @@ watch(() => route.query, async (query) => {
               <router-link v-if="account.linkedToAccountKey" class="linked-badge" :to="{ name: 'account-progress-detail', params: { accountKey: account.linkedToAccountKey } }"
                 :title="t('pages.accountProgressList.linkedTitle', { name: account.linkedToAccountName })">{{ t('pages.accountProgressList.linked') }}<span class="visually-hidden">{{ t('pages.accountProgressList.linkedHidden', { name: account.linkedToAccountName }) }}</span></router-link>
             </td>
-            <td>{{ account.address }}</td>
+            <td>
+              <router-link v-if="canOpenTargets && account.addressTargetKey" :to="{ name: 'target-edit', params: { targetKey: account.addressTargetKey } }"
+                :title="t('pages.accountProgressList.addressTargetTitle', { address: account.address })">{{ account.address }}</router-link>
+              <template v-else>{{ account.address }}</template>
+            </td>
             <td><router-link v-if="account.safeKey" :to="{ name: 'safe-detail', params: { safeKey: account.safeKey } }">{{ account.safeName }}</router-link></td>
             <td>{{ account.stageName }}</td>
             <td>{{ account.statusName }}</td>

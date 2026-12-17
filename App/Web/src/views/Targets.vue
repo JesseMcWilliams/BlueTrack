@@ -129,6 +129,8 @@ const pageSizeStore = usePageSizeStore()
 const typeFilter = ref('')
 const applicationFilter = ref('')
 const linkedFilter = ref('Hide')
+// D-383: text in a target's name or any identifier (hostname, FQDN, IP, ...).
+const searchFilter = ref('')
 
 // D-124 Phase 3: pagination -- page is local to this page (not persisted);
 // pageSize comes from the shared, server-persisted pageSize store.
@@ -197,6 +199,7 @@ let applyingAddress = false
 
 function applyAddress(query) {
   typeFilter.value = readText(query, 'type')
+  searchFilter.value = readText(query, 'search')
   applicationFilter.value = readText(query, 'application')
   linkedFilter.value = readOneOf(query, 'linked', ['Hide', 'Show'], 'Hide')
   sortColumns.value = parseSort(readText(query, 'sort'), columns.map(c => c.field))
@@ -204,7 +207,7 @@ function applyAddress(query) {
 }
 
 function currentAddress() {
-  return compactQuery({ type: typeFilter.value, application: applicationFilter.value, linked: linkedFilter.value, sort: sortQueryParam.value, page: page.value }, QUERY_DEFAULTS)
+  return compactQuery({ search: searchFilter.value.trim(), type: typeFilter.value, application: applicationFilter.value, linked: linkedFilter.value, sort: sortQueryParam.value, page: page.value }, QUERY_DEFAULTS)
 }
 
 applyAddress(route.query)
@@ -226,6 +229,7 @@ async function load() {
     if (typeFilter.value) params.set('targetTypeKey', typeFilter.value)
     if (applicationFilter.value) params.set('applicationKey', applicationFilter.value)
     if (linkedFilter.value !== 'Hide') params.set('linked', linkedFilter.value)
+    if (searchFilter.value.trim()) params.set('search', searchFilter.value.trim())
     if (sortQueryParam.value) params.set('sort', sortQueryParam.value)
     params.set('page', page.value)
     params.set('pageSize', pageSizeStore.current)
@@ -280,6 +284,20 @@ watch([typeFilter, applicationFilter, linkedFilter, sortQueryParam], () => {
 
 watch([typeFilter, applicationFilter, linkedFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
 
+// D-383: the search box searches after a short pause in typing, as Account Progress's (D-306).
+const TYPING_PAUSE_MS = 400
+let typingTimer = null
+watch(searchFilter, () => {
+  if (applyingAddress) return
+  clearTimeout(typingTimer)
+  typingTimer = setTimeout(() => {
+    typingTimer = null
+    page.value = 1
+    writeAddress()
+    load()
+  }, TYPING_PAUSE_MS)
+})
+
 // Back and Forward (or a link to this list while it is open) change the address under the page: show what it says.
 watch(() => route.query, async (query) => {
   if (route.name !== LIST_ROUTE || sameQuery(query, currentAddress())) return
@@ -302,6 +320,7 @@ const keysUrl = computed(() => {
   if (typeFilter.value) params.set('targetTypeKey', typeFilter.value)
   if (applicationFilter.value) params.set('applicationKey', applicationFilter.value)
   if (linkedFilter.value !== 'Hide') params.set('linked', linkedFilter.value)
+  if (searchFilter.value.trim()) params.set('search', searchFilter.value.trim())
   return `/api/admin/targets/keys?${params.toString()}`
 })
 const bulkFields = computed(() => [
@@ -362,6 +381,7 @@ async function remove(item) {
     <p v-if="error" role="alert">{{ error }}</p>
 
     <p class="filter-row">
+      <label class="field-label"><span class="field-label-text">{{ t('pages.targets.search') }}</span> <input v-model="searchFilter" type="search" :placeholder="t('pages.targets.searchPlaceholder')" /></label>
       <label class="field-label"><span class="field-label-text">{{ t('pages.targets.type') }}</span>
         <select v-model="typeFilter">
           <option value="">{{ t('pages.targets.all') }}</option>

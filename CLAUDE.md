@@ -60,7 +60,7 @@ CyberArk PAM Blueprint progress tracking: a SQL Server warehouse (ETL from Cyber
 
 ## Git
 - Don't work directly on `main`. Create a topic branch named `YYYY-MM-DD-<topic>` and open a PR into `main` with `gh`.
-- Commit, push, open a PR or merge only when asked. "Commit and push" means both.
+- After each coding step, without asking: commit, run the tests (the full suite before the commit), push, open a PR into `main`, merge it once CI passes, then move on to the next step (the user, 2026-12-16). If tests or CI fail, fix them before merging; if they can't be fixed, stop and report. Still ask before anything else outward-facing: deploying, a release, or a message to a customer.
 
 ## Live testing
 - Lab environment details are in `Live-Testing.local.md` in the project root. That file is gitignored. **Read it only when a task involves live testing.** Never copy its contents into tracked files, commit messages or PR descriptions.
