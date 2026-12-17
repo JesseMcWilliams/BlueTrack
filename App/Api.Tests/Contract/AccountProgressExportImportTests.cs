@@ -63,7 +63,7 @@ public class AccountProgressExportImportTests(BlueTrackWebApplicationFactory fac
         response.EnsureSuccessStatusCode();
         var lines = (await response.Content.ReadAsStringAsync()).TrimStart('﻿').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal("Account Key,Username,Address,Account Name,Safe,CPM Status,Managed by the CPM,Stage,Status,Risk Level,Account Type,Source of Record,Application,Owner,Business Unit,"
+        Assert.Equal("Account Key,Username,Address,Account Name,Safe,CPM Status,Managed by the CPM,Used As,Stage,Status,Risk Level,Account Type,Source of Record,Application,Owner,Business Unit,"
             + "Target Remediation Date,Actual Completion Date,Notes,Risk Score Override,Override Reason", lines[0]);
         Assert.Contains(lines.Skip(1), l => l.Contains("TestAccount03"));
     }

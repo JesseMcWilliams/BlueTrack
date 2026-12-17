@@ -10,7 +10,7 @@ import { useRightsStore } from '../../stores/rights'
 // hub), each permission-gated report shown only to holders of its permission.
 const names = [
   'reports-overdue-worklist', 'reports-stage-status-summary', 'reports-reconciliation-review',
-  'reports-possible-matches', 'reports-unresolved-entitlement-members', 'reports-cpm-health', 'reports-cyberark-applications', 'reports-risk-score',
+  'reports-possible-matches', 'reports-unresolved-entitlement-members', 'reports-cpm-health', 'reports-account-use', 'reports-cyberark-applications', 'reports-risk-score',
   'reports-risk-exception-sod', 'reports-discovered-accounts', 'reports-dna-accounts', 'reports-decom-safes',
   'reports-decom-accounts', 'reports-kpi-summary', 'reports-trends', 'reports-safe-access', 'reports-safe-administrators'
 ]
@@ -47,7 +47,7 @@ describe('ReportsHub.vue', () => {
       'Overdue / At-Risk', 'Stage/Status Summary', 'KPI Summary', 'Trends',
       'Reconciliation Review', 'Possible Account Matches', 'Unresolved Entitlement Members', 'Discovered Accounts', 'DNA Accounts',
       'Risk Score', 'Risk Exception SoD', 'Safe Access', 'Safe Administrators', 'CyberArk Applications', 'CPM Health',
-      'Safes Flagged for Deletion', 'Accounts Flagged for Deletion'
+      'Logon and Reconcile Accounts', 'Safes Flagged for Deletion', 'Accounts Flagged for Deletion'
     ])
     const groups = wrapper.findAll('nav [role="group"]')
     expect(groups.map(g => g.get('.hub-subnav-group-title').text())).toEqual(['Progress', 'Reconciliation and discovery', 'Risk and access', 'Decommission'])
@@ -62,7 +62,8 @@ describe('ReportsHub.vue', () => {
 
     expect(links(wrapper)).toEqual([
       'Overdue / At-Risk', 'Stage/Status Summary', 'KPI Summary', 'Trends', 'Unresolved Entitlement Members',
-      'Safe Access', 'Safe Administrators', 'CyberArk Applications', 'CPM Health', 'Safes Flagged for Deletion', 'Accounts Flagged for Deletion'
+      'Safe Access', 'Safe Administrators', 'CyberArk Applications', 'CPM Health', 'Logon and Reconcile Accounts',
+      'Safes Flagged for Deletion', 'Accounts Flagged for Deletion'
     ])
   })
 

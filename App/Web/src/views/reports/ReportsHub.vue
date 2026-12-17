@@ -44,6 +44,7 @@ const reports = [
   { name: 'reports-safe-administrators', labelKey: 'reports.reportsHub.safeAdministrators', group: 'risk' },   // D-335
   { name: 'reports-cyberark-applications', labelKey: 'reports.reportsHub.cyberArkApplications', group: 'risk' },   // D-282
   { name: 'reports-cpm-health', labelKey: 'reports.reportsHub.cpmHealth', group: 'risk' },   // D-288
+  { name: 'reports-account-use', labelKey: 'reports.reportsHub.accountUse', group: 'risk' },   // D-390
   { name: 'reports-decom-safes', labelKey: 'reports.reportsHub.decomSafes', group: 'decommission' },
   { name: 'reports-decom-accounts', labelKey: 'reports.reportsHub.decomAccounts', group: 'decommission' }
 ]

@@ -589,6 +589,28 @@ describe('AccountProgressDetail.vue: an account in a CyberArk internal Safe', ()
     expect(wrapper.find('.account-folder').exists()).toBe(false)
   })
 
+  // D-390: the accounts that use this one as their logon or reconcile account.
+  it('lists the accounts that use it as their logon account, then as their reconcile account', async () => {
+    mockLoad({ detailOverrides: { usedBy: [
+      { useType: 'Logon', accountKey: 77, accountName: 'Win-adm', userName: 'adm', address: 'srv1', safeName: 'Win', hasPage: true },
+      { useType: 'Reconcile', accountKey: 78, accountName: 'Win-svc', userName: 'svc', address: 'srv2', safeName: 'Win', hasPage: true },
+      { useType: 'Reconcile', accountKey: 79, accountName: 'Win-old', userName: null, address: null, safeName: null, hasPage: false }
+    ] } })
+    let wrapper = await mountEditable()
+    const usedBy = wrapper.find('.account-used-by')
+    expect(usedBy.text()).toContain('The logon account of 1 account:')
+    expect(usedBy.text()).toContain('The reconcile account of 2 accounts:')
+    expect(wrapper.find('.used-by-logon li').text()).toBe('adm on srv1 (Safe Win)')
+    expect(wrapper.find('.used-by-logon a').attributes('href')).toBe('/accounts/77')
+    const reconcile = wrapper.findAll('.used-by-reconcile li')
+    expect(reconcile.map(li => li.text())).toEqual(['svc on srv2 (Safe Win)', 'Win-old'])
+    expect(reconcile[1].find('a').exists()).toBe(false)
+
+    mockLoad({ detailOverrides: { usedBy: [] } })
+    wrapper = await mountEditable()
+    expect(wrapper.find('.account-used-by').exists()).toBe(false)
+  })
+
   // D-388: the CyberArk IDs beside the Safe; an account in no Safe shows neither.
   it('shows the Safe ID and the Account ID beside the Safe', async () => {
     mockLoad({ detailOverrides: { safeKey: 5, safeName: 'Win Domain', safeId: 12, accountId: '12_34', folder: 'Root', isSelfHosted: true } })

@@ -389,6 +389,20 @@ describe('AccountProgressList.vue', () => {
     expect(calls.at(-1)).toContain('linked=Show')
   })
 
+  // D-390: the Used as column, and its filter under More filters.
+  it('shows how an account is used as a logon or reconcile account, and filters by it', async () => {
+    mockInitialLoad({ accounts: [{ ...sampleAccount, usedAsLogonCount: 2, usedAsReconcileCount: 5 }, { ...sampleAccount, accountKey: 2 }] })
+    const wrapper = mount(AccountProgressList, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+
+    expect(wrapper.findAll('.used-as').map(td => td.text())).toEqual(['Logon (2), Reconcile (5)', ''])
+    const usedAsSelect = wrapper.findAll('select').find(sel => sel.findAll('option').some(o => o.text() === 'Logon or reconcile account'))
+    await usedAsSelect.setValue('Reconcile')
+    await flushPromises()
+    const calls = globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/account-progress?'))
+    expect(calls.at(-1)).toContain('usedAs=Reconcile')
+  })
+
   // UI review W2-2: the filters, sort and page are in the page address.
   describe('list state in the address', () => {
     const referenceData = {

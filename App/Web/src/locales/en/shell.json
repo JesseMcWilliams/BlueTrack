@@ -113,6 +113,7 @@
     "adminSafeRoleCreate": "New Safe Role",
     "adminSafeRoleEdit": "Edit Safe Role",
     "reportsCpmHealth": "CPM Health",
+    "reportsAccountUse": "Logon and Reconcile Accounts",
     "reportsSafeAccess": "Safe Access",
     "reportsSafeAdministrators": "Safe Administrators"
   },

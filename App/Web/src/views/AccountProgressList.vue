@@ -122,6 +122,7 @@ function currentFilterParams() {
   if (linkedFilter.value !== 'Hide') params.set('linked', linkedFilter.value)
   if (kpiFilter.value) params.set('kpi', kpiFilter.value)
   if (safeFilter.value) params.set('safe', safeFilter.value)
+  if (usedAsFilter.value) params.set('usedAs', usedAsFilter.value)
   return params
 }
 
@@ -160,11 +161,21 @@ const searchFilter = ref('')
 const deletedFilter = ref('Hide')
 // D-212: a feed account linked to a CyberArk account is hidden unless shown here.
 const linkedFilter = ref('Hide')
-// D-330: those two sit under "More filters", which opens by itself whenever either is in use (from the address too).
+// D-390: accounts used as another account's logon or reconcile account ('' = all).
+const USED_AS_FILTERS = ['Logon', 'Reconcile', 'Any']
+const usedAsFilter = ref('')
+// D-330: those sit under "More filters", which opens by itself whenever one is in use (from the address too).
 const moreFiltersOpen = ref(false)
-watch([deletedFilter, linkedFilter], ([deleted, linked]) => {
-  if (deleted !== 'Hide' || linked !== 'Hide') moreFiltersOpen.value = true
+watch([deletedFilter, linkedFilter, usedAsFilter], ([deleted, linked, usedAs]) => {
+  if (deleted !== 'Hide' || linked !== 'Hide' || usedAs) moreFiltersOpen.value = true
 }, { immediate: true })
+// D-390: "Logon (2), Reconcile (5)", or nothing.
+function usedAsText(account) {
+  const parts = []
+  if (account.usedAsLogonCount > 0) parts.push(t('pages.accountProgressList.usedAsLogon', { count: account.usedAsLogonCount }))
+  if (account.usedAsReconcileCount > 0) parts.push(t('pages.accountProgressList.usedAsReconcile', { count: account.usedAsReconcileCount }))
+  return parts.join(', ')
+}
 // UI review W7-1: one of the KPI Summary's counts (D-143), opened from a count there; '' = no KPI filter.
 const KPI_FILTERS = ['total', 'inScope', 'onboarded', 'managed', 'compliant', 'archived']
 const kpiFilter = ref('')
@@ -191,6 +202,7 @@ const columns = [
   { field: 'statusName', labelKey: 'pages.accountProgressList.colStatus' },
   { field: 'cpmStatus', labelKey: 'pages.accountProgressList.colCpmStatus' },   // D-358
   { field: 'autoManaged', labelKey: 'pages.accountProgressList.colAutoManaged' },
+  { field: 'usedAs', labelKey: 'pages.accountProgressList.colUsedAs' },   // D-390
   { field: 'riskLevelName', labelKey: 'pages.accountProgressList.colRiskLevel' },
   { field: 'ownerName', labelKey: 'pages.accountProgressList.colOwner' },
   { field: 'targetRemediationDate', labelKey: 'pages.accountProgressList.colTargetRemediationDate' },
@@ -245,7 +257,7 @@ const sortQueryParam = computed(() => formatSort(sortColumns.value))
 // report can link straight to a stage. Defaults are left out of the address.
 // UI review W2-7: Clear filters puts every filter back to its default (the sort stays); one change, so one reload.
 const filtersActive = computed(() => !!(stageFilter.value || statusFilter.value || riskLevelFilter.value || ownerFilter.value
-  || searchFilter.value.trim() || deletedFilter.value !== 'Hide' || linkedFilter.value !== 'Hide' || kpiFilter.value || safeFilter.value))
+  || searchFilter.value.trim() || deletedFilter.value !== 'Hide' || linkedFilter.value !== 'Hide' || kpiFilter.value || safeFilter.value || usedAsFilter.value))
 
 function clearFilters() {
   stageFilter.value = ''
@@ -257,6 +269,7 @@ function clearFilters() {
   linkedFilter.value = 'Hide'
   kpiFilter.value = ''
   safeFilter.value = ''
+  usedAsFilter.value = ''
 }
 
 const LIST_ROUTE = 'account-progress-list'
@@ -273,6 +286,7 @@ function applyAddress(query) {
   linkedFilter.value = readOneOf(query, 'linked', ['Hide', 'Show'], 'Hide')
   kpiFilter.value = readOneOf(query, 'kpi', KPI_FILTERS, '')
   safeFilter.value = /^\d+$/.test(readText(query, 'safe')) ? readText(query, 'safe') : ''
+  usedAsFilter.value = readOneOf(query, 'usedAs', USED_AS_FILTERS, '')
   sortColumns.value = parseSort(readText(query, 'sort'), columns.map(c => c.field))
   page.value = readPage(query)
 }
@@ -280,7 +294,7 @@ function applyAddress(query) {
 function currentAddress() {
   return compactQuery({
     stage: stageFilter.value, status: statusFilter.value, riskLevel: riskLevelFilter.value, owner: ownerFilter.value,
-    search: searchFilter.value.trim(), deleted: deletedFilter.value, linked: linkedFilter.value, kpi: kpiFilter.value, safe: safeFilter.value, sort: sortQueryParam.value, page: page.value
+    search: searchFilter.value.trim(), deleted: deletedFilter.value, linked: linkedFilter.value, kpi: kpiFilter.value, safe: safeFilter.value, usedAs: usedAsFilter.value, sort: sortQueryParam.value, page: page.value
   }, QUERY_DEFAULTS)
 }
 
@@ -343,7 +357,7 @@ let typingTimer = null
 
 // D-124 Phase 3: a filter/sort change resets to page 1 -- see Targets.vue's
 // identical comment for why page-size/Prev/Next changes are handled separately.
-watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, sortQueryParam], () => {
+watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, usedAsFilter, sortQueryParam], () => {
   if (applyingAddress) return
   clearTimeout(typingTimer)
   page.value = 1
@@ -370,7 +384,7 @@ function settleTyping() {
 onBeforeRouteLeave(settleTyping)
 onBeforeUnmount(settleTyping)
 
-watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
+watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, usedAsFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
 
 // Back and Forward (or a link to this list while it is open) change the address under the page: show what it says.
 watch(() => route.query, async (query) => {
@@ -425,6 +439,15 @@ watch(() => route.query, async (query) => {
           <select v-model="linkedFilter">
             <option value="Hide">{{ t('pages.accountProgressList.hide') }}</option>
             <option value="Show">{{ t('pages.accountProgressList.show') }}</option>
+          </select>
+        </label>
+        <!-- D-390 -->
+        <label class="field-label"><span class="field-label-text">{{ t('pages.accountProgressList.usedAsFilter') }}</span>
+          <select v-model="usedAsFilter">
+            <option value="">{{ t('pages.accountProgressList.all') }}</option>
+            <option value="Logon">{{ t('pages.accountProgressList.usedAsLogonAccount') }}</option>
+            <option value="Reconcile">{{ t('pages.accountProgressList.usedAsReconcileAccount') }}</option>
+            <option value="Any">{{ t('pages.accountProgressList.usedAsEither') }}</option>
           </select>
         </label>
       </div>
@@ -507,6 +530,7 @@ watch(() => route.query, async (query) => {
             <td>{{ account.statusName }}</td>
             <td :class="{ 'cpm-failing': account.cpmStatus === 'failure' }">{{ account.cpmStatus }}</td>
             <td>{{ account.autoManaged === true ? t('common.yes') : account.autoManaged === false ? t('common.no') : '' }}</td>
+            <td class="used-as">{{ usedAsText(account) }}</td>
             <td>{{ account.riskLevelName }}</td>
             <td>{{ account.ownerName }}</td>
             <td>{{ formatDate(account.targetRemediationDate) }}</td>

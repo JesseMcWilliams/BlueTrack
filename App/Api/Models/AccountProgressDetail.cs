@@ -112,6 +112,9 @@ public sealed class AccountProgressDetail
     public string? LinkedReconcileAccount { get; init; }
     public long? LinkedReconcileAccountKey { get; init; }
 
+    /// <summary>D-390: the current accounts that use this one as their logon or reconcile account (dbo.vw_account_use).</summary>
+    public IReadOnlyList<AccountUse> UsedBy { get; set; } = [];
+
     /// <summary>D-277: its Safe is a CyberArk internal Self-Hosted one (dbo.vw_selfhosted_internal_safe), which PVWA never returns, so after the switch to Direct "Deleted in CyberArk" says why.</summary>
     public bool IsInInternalSafe { get; init; }
 }

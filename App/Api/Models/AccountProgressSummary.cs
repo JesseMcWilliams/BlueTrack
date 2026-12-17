@@ -34,6 +34,9 @@ public sealed class AccountProgressSummary
     /// <summary>D-358: fact_account.CPMStatus (success, failure, ...) and AutoManaged (managed by the CPM); null when not known.</summary>
     public string? CPMStatus { get; init; }
     public bool? AutoManaged { get; init; }
+    /// <summary>D-390: how many current accounts use this one as their logon account, and as their reconcile account (dbo.vw_account_use).</summary>
+    public int UsedAsLogonCount { get; init; }
+    public int UsedAsReconcileCount { get; init; }
     public string? RiskLevelName { get; init; }
     public string? OwnerName { get; init; }
     public DateTime? TargetRemediationDate { get; init; }

@@ -69,6 +69,9 @@ public sealed class AccountProgressExportRow
     /// <summary>D-382: the CPM's status and whether it manages the account, as the page shows them (read only).</summary>
     public string? CPMStatus { get; init; }
     public bool? AutoManaged { get; init; }
+    /// <summary>D-390: as the list's Used as column (read only).</summary>
+    public int UsedAsLogonCount { get; init; }
+    public int UsedAsReconcileCount { get; init; }
     public string? StageName { get; init; }
     public string? StatusName { get; init; }
     public string? RiskLevelName { get; init; }

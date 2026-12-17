@@ -178,6 +178,12 @@ const routes = [
         component: () => import('../views/reports/CpmHealth.vue')
       },
       {
+        path: 'logon-and-reconcile-accounts',
+        name: 'reports-account-use',
+        meta: { breadcrumb: 'shell.routes.reportsAccountUse', breadcrumbParent: 'reports' },
+        component: () => import('../views/reports/AccountUseReport.vue')   // D-390
+      },
+      {
         // D-335
         path: 'safe-administrators',
         name: 'reports-safe-administrators',
