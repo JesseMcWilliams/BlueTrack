@@ -10,7 +10,7 @@ namespace BlueTrack.Api.Controllers;
 
 /// <summary>
 /// D-233: Admin > Account Classification -- the settings and rules that give each discovered account a class
-/// (Primary / Secondary / Admin / Unknown) and an owner. Gated by ManageDiscoveredAccounts: the rules only change
+/// (Primary / Secondary / Admin / Service (D-385) / Unknown) and an owner. Gated by ManageDiscoveredAccounts: the rules only change
 /// how Discovered Accounts rows are labelled, the same data the per-row override changes, and need no directory
 /// or credential access. Every change is audited (AccountClassification) and followed by a reclassify, which
 /// needs no LDAP.

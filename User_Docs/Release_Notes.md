@@ -6,6 +6,10 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### New
 
+- **AD account discovery can search OUs.** On Admin > Data Sources, add the OUs to search in each domain: discovery then also finds every user under them, not only the members of the inventoried Access Groups. An OU can be left out instead (Exclude), searched with or without the OUs under it, given a base risk score that counts toward each account's risk score, and given a class. Each OU is checked when you save it. (Admin > Data Sources)
+- **A Service account class.** Classification rules, discovery OUs and a manual Classify can now mark an account as Service. A Service account gets no owner from a name rule. (Admin > Account Classification; Reports > Discovered Accounts)
+- **Discovered Accounts shows how each account was found.** New **Found by** (group, OU or both) and **Created in AD** columns, also in the export, and filters for **Found by**, **New in AD** (in the last 30 days, or the number of days you choose) and **Not seen in the last run**. (Reports > Discovered Accounts)
+- **New notification: AdDiscoveryNewOuAccount.** After a discovery run, one email lists the accounts found under a discovery OU for the first time, so accounts created without telling you are noticed. Off until you turn it on and give it recipients. (Admin > Notifications)
 - **Search on Targets.** Type part of a target's name, hostname, FQDN or IP address to filter the list. (Targets)
 - **An account's address opens its target.** On Account Progress, the address is a link to the target it names, if you can open Targets. (Account Progress)
 - **The Accounts export now includes CPM Status and Managed by the CPM**, as the Account Progress list shows them. They are only for reading: importing the file back ignores them. (Account Progress > Export CSV or Export Excel)

@@ -4,6 +4,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import { useRightsStore } from '../../stores/rights'
 import DiscoveredAccounts from './DiscoveredAccounts.vue'
+import { formatDate } from '../../utils/formatDate'
 
 // D-128: confirmDelete is this app's one generic confirm-before-a-real-write
 // dialog (Accept reuses it here) -- mocked per AccessGroups.test.js/
@@ -427,5 +428,66 @@ describe('DiscoveredAccounts.vue', () => {
     expect(headers[headers.length - 1]).toBe('Matched by')
     expect(cells[headers.indexOf('Account')]).toContain('jsmith')
     expect(cells[headers.indexOf('Domain')]).toBe('company.local')
+  })
+
+  // D-385: accounts found under a discovery OU.
+  const ouRow = {
+    ...sampleRow, discoveredAccountKey: 5, samAccountName: 'svc_report', foundBy: 'OU', scopeKey: 3, scopeDistinguishedName: 'OU=Svc,DC=company,DC=local',
+    whenCreated: '2026-12-01T08:00:00Z', accountClass: 'Service', classSource: 'Scope'
+  }
+
+  it('shows Found by with the OU, Created in AD, the Service class and the OU as Matched by', async () => {
+    mockInitialLoad({ rows: [ouRow, { ...sampleRow, foundBy: 'Both', scopeDistinguishedName: null, classSource: 'Scope' }] })
+    const wrapper = mount(DiscoveredAccounts)
+    await flushPromises()
+
+    const headers = wrapper.findAll('thead th').map(th => th.text().replace(/[▲▼\d]/g, '').trim())
+    const [first, second] = wrapper.findAll('tbody tr').map(r => r.findAll('td').map(td => td.text()))
+    expect(first[headers.indexOf('Found by')]).toBe('OU in OU=Svc,DC=company,DC=local')
+    expect(first[headers.indexOf('Created in AD')]).toBe(formatDate('2026-12-01T08:00:00Z'))
+    expect(first[headers.indexOf('Account Class')]).toBe('Service')
+    expect(first[headers.indexOf('Matched by')]).toContain('Discovery OU: OU=Svc,DC=company,DC=local')
+    expect(second[headers.indexOf('Found by')]).toBe('Group and OU')
+    expect(second[headers.indexOf('Created in AD')]).toBe('—')
+    expect(second[headers.indexOf('Matched by')]).toContain('Discovery OU (since removed)')
+  })
+
+  it('Found by, New in AD and Not seen filter the list and the export', async () => {
+    mockInitialLoad({ rows: [ouRow] })
+    const wrapper = mount(DiscoveredAccounts)
+    await flushPromises()
+
+    await wrapper.findAll('select[name="foundBy"] option').find(o => o.text() === 'OU').setSelected()
+    await wrapper.get('input[name="newOnly"]').setValue(true)
+    await flushPromises()
+    await wrapper.get('input[name="newDays"]').setValue(7)
+    await wrapper.get('input[name="newDays"]').trigger('change')
+    await wrapper.get('input[name="notSeen"]').setValue(true)
+    await flushPromises()
+
+    const last = globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/reports/discovered-accounts?')).at(-1)
+    expect(last).toContain('foundBy=OU')
+    expect(last).toContain('newWithinDays=7')
+    expect(last).toContain('notSeenInLastRun=true')
+    expect(last).toContain('page=1')
+
+    await wrapper.findAll('button').find(b => b.text() === 'Export CSV').trigger('click')
+    await flushPromises()
+    const exportUrl = globalThis.fetch.mock.calls.map(c => c[0]).find(u => u.startsWith('/api/reports/discovered-accounts/export?'))
+    expect(exportUrl).toContain('foundBy=OU')
+    expect(exportUrl).toContain('newWithinDays=7')
+    expect(exportUrl).toContain('notSeenInLastRun=true')
+  })
+
+  it('New in AD defaults to the last 30 days', async () => {
+    mockInitialLoad({ rows: [ouRow] })
+    const wrapper = mount(DiscoveredAccounts)
+    await flushPromises()
+
+    await wrapper.get('input[name="newOnly"]').setValue(true)
+    await flushPromises()
+    expect(wrapper.get('input[name="newDays"]').element.value).toBe('30')
+    const last = globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/reports/discovered-accounts?')).at(-1)
+    expect(last).toContain('newWithinDays=30')
   })
 })

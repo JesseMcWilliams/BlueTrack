@@ -260,6 +260,7 @@ builder.Services.AddScoped<INotificationCheck, SamlCertificateExpiringCheck>(); 
 builder.Services.AddScoped<INotificationCheck, CpmHealthCheck>();                // D-288
 builder.Services.AddScoped<INotificationCheck, AuditChainBrokenCheck>();         // D-295
 builder.Services.AddScoped<INotificationCheck, RunStalledCheck>();               // D-348
+builder.Services.AddScoped<INotificationCheck, AdDiscoveryNewOuAccountCheck>();  // D-385
 builder.Services.AddHostedService<NotificationCheckBackgroundService>();
 
 // AD Account Discovery (2026-09-16): same same-process-BackgroundService
@@ -278,6 +279,7 @@ builder.Services.AddScoped<RunStallDetector>();   // D-348
 builder.Services.AddScoped<BlueTrack.Api.CyberArkDirect.MissedPullDetector>();   // D-363
 builder.Services.AddScoped<AdAccountDiscoveryService>();
 builder.Services.AddScoped<AdDiscoveryRunRepository>();   // D-317
+builder.Services.AddScoped<AdDiscoveryScopeRepository>();   // D-385
 builder.Services.AddSingleton<AdDiscoveryRunner>();   // D-317: one run at a time, for the schedule and Run now
 builder.Services.AddScoped<AccountClassificationRepository>();   // D-233
 builder.Services.AddScoped<BlueTrack.Api.AdDiscovery.AccountClassificationService>();

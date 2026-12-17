@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-16 | AD discovery by OU: scopes on Data Sources (Include/Exclude, subtree, base risk, class, Check); Service class; Discovered Accounts Found by and Created in AD columns and filters; AdDiscoveryNewOuAccount notification (D-385) | User_Guide.md, Admin_SettingsReference_Data.md, Admin_SettingsReference_Notifications.md, Admin_SettingsReference (Account Classification classes) (done); release notes |
 | 2026-12-16 | Risk Exceptions list: Active by default, All choice, Expired means past review date (D-384) | User_Guide.md and User_Approver.md (done); release notes |
 | 2026-12-16 | Targets search box; Account Progress address links to its target (D-383) | User_Guide.md (done); release notes |
 | 2026-12-16 | The Accounts export has CPM Status and Managed by the CPM (D-382) | User_Guide.md (done); the import page's intro (done); release notes |

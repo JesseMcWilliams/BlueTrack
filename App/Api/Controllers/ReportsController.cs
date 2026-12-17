@@ -219,28 +219,49 @@ public sealed class ReportsController(
     [HttpGet("discovered-accounts")]
     [Authorize(Policy = Permissions.ViewDiscoveredAccounts)]
     public async Task<IActionResult> GetDiscoveredAccounts(
-        [FromQuery] string? sort = null, [FromQuery] int? page = null, [FromQuery] int? pageSize = null, [FromQuery] string? accountClass = null, [FromQuery] bool dismissed = false)
+        [FromQuery] string? sort = null, [FromQuery] int? page = null, [FromQuery] int? pageSize = null, [FromQuery] string? accountClass = null, [FromQuery] bool dismissed = false,
+        [FromQuery] string? foundBy = null, [FromQuery] int? newWithinDays = null, [FromQuery] bool notSeenInLastRun = false)
     {
         if (!TryParseClassFilter(accountClass, out var classFilter)) return ClassFilterProblem();
+        if (DiscoveredAccountFilterProblem(foundBy, newWithinDays, notSeenInLastRun, out var filter) is { } problem) return problem;
         var sortBy = SortParser.Parse(sort);
         // UI review W5-4: dismissed=true shows the dismissed candidates (which can be restored) instead of the New ones.
         var status = dismissed ? "Dismissed" : "New";
-        var results = await discoveredAccountRepository.GetListAsync(sortBy, page, pageSize, status, classFilter);
+        var results = await discoveredAccountRepository.GetListAsync(sortBy, page, pageSize, status, classFilter, filter);
         Response.Headers["X-Total-Count"] = (await discoveredAccountRepository.GetTotalCountAsync()).ToString();
-        Response.Headers["X-Filtered-Count"] = (await discoveredAccountRepository.GetFilteredCountAsync(status, classFilter)).ToString();
+        Response.Headers["X-Filtered-Count"] = (await discoveredAccountRepository.GetFilteredCountAsync(status, classFilter, filter)).ToString();
         return Ok(results);
     }
 
-    /// <summary>D-220: every New row (all pages) in the page's sort order. D-233: and Class filter.</summary>
+    /// <summary>D-220: every New row (all pages) in the page's sort order. D-233: and Class filter. D-385: and the discovery-by-OU filters.</summary>
     [HttpGet("discovered-accounts/export")]
     [Authorize(Policy = Permissions.ViewDiscoveredAccounts)]
-    public async Task<IActionResult> ExportDiscoveredAccounts([FromQuery] string? format, [FromQuery] string? sort = null, [FromQuery] string? accountClass = null)
+    public async Task<IActionResult> ExportDiscoveredAccounts([FromQuery] string? format, [FromQuery] string? sort = null, [FromQuery] string? accountClass = null,
+        [FromQuery] string? foundBy = null, [FromQuery] int? newWithinDays = null, [FromQuery] bool notSeenInLastRun = false)
     {
         if (!TryParseClassFilter(accountClass, out var classFilter)) return ClassFilterProblem();
-        return await exportService.ExportAsync(this, ReportExports.DiscoveredAccounts, format, Params(("sort", sort), ("accountClass", classFilter)),
-            await discoveredAccountRepository.GetFilteredCountAsync(accountClass: classFilter),
+        if (DiscoveredAccountFilterProblem(foundBy, newWithinDays, notSeenInLastRun, out var filter) is { } problem) return problem;
+        return await exportService.ExportAsync(this, ReportExports.DiscoveredAccounts, format,
+            Params(("sort", sort), ("accountClass", classFilter), ("foundBy", filter.FoundBy), ("newWithinDays", filter.NewWithinDays?.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                ("notSeenInLastRun", notSeenInLastRun ? "true" : null)),
+            await discoveredAccountRepository.GetFilteredCountAsync(accountClass: classFilter, filter: filter),
             async limit => ReportTable.From(ReportExports.DiscoveredAccountsColumns,
-                await discoveredAccountRepository.GetExportRowsAsync(SortParser.Parse(sort), limit, accountClass: classFilter)));
+                await discoveredAccountRepository.GetExportRowsAsync(SortParser.Parse(sort), limit, accountClass: classFilter, filter: filter)));
+    }
+
+    /// <summary>D-385: Found by is Group, OU or Both; New in the last N days is 1 to 3650.</summary>
+    private ObjectResult? DiscoveredAccountFilterProblem(string? foundBy, int? newWithinDays, bool notSeenInLastRun, out DiscoveredAccountFilter filter)
+    {
+        filter = new DiscoveredAccountFilter();
+        string? canonical = null;
+        if (!string.IsNullOrWhiteSpace(foundBy))
+        {
+            canonical = new[] { "Group", "OU", "Both" }.FirstOrDefault(v => string.Equals(v, foundBy.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (canonical is null) return Problem(title: "Invalid filter", detail: "Found by must be Group, OU or Both.", statusCode: StatusCodes.Status400BadRequest);
+        }
+        if (newWithinDays is < 1 or > 3650) return Problem(title: "Invalid filter", detail: "New in the last N days must be from 1 to 3650.", statusCode: StatusCodes.Status400BadRequest);
+        filter = new DiscoveredAccountFilter(canonical, newWithinDays, notSeenInLastRun);
+        return null;
     }
 
     private static bool TryParseClassFilter(string? value, out string? accountClass)
@@ -252,7 +273,7 @@ public sealed class ReportsController(
     }
 
     private ObjectResult ClassFilterProblem() =>
-        Problem(title: "Invalid class filter", detail: "Class must be Primary, Secondary, Admin or Unknown.", statusCode: StatusCodes.Status400BadRequest);
+        Problem(title: "Invalid class filter", detail: "Class must be Primary, Secondary, Admin, Service or Unknown.", statusCode: StatusCodes.Status400BadRequest);
 
     /// <summary>
     /// D-233: a discovered account's manual class and/or owner, kept across discovery runs (the discovery

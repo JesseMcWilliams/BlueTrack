@@ -33,6 +33,11 @@ namespace BlueTrack.Api.AdDiscovery;
 /// prefix/suffix, and the shared employee IDs, each capped at
 /// MaxOwnerLookupValuesPerDomain values, 50 per search); after every domain,
 /// AccountClassificationService reclassifies from what was stored.
+///
+/// D-385: each domain's enabled Include scopes (web.ad_discovery_scope) are then searched for users, deepest OU
+/// first, a page at a time; users under an Exclude scope are skipped. A user found by OU and by group is one account
+/// (FoundBy Both); one found only by OU is stored as its page is read (FoundBy OU), so a large OU is never held whole.
+/// The scope's base score is one more value in the account's risk set; its class is applied by the reclassify.
 /// </summary>
 public sealed class AdAccountDiscoveryService(
     LdapConfigRepository ldapConfigRepository,
@@ -41,6 +46,7 @@ public sealed class AdAccountDiscoveryService(
     DiscoveredAccountRepository discoveredAccountRepository,
     AccountClassificationRepository classificationRepository,
     AccountClassificationService classificationService,
+    AdDiscoveryScopeRepository scopeRepository,
     ILogger<AdAccountDiscoveryService> logger)
 {
     /// <summary>D-233: at most this many names, and this many employee IDs, are looked up for owners per domain per run.</summary>
@@ -57,15 +63,15 @@ public sealed class AdAccountDiscoveryService(
         }
 
         var accessGroups = await accessGroupRepository.GetAllIdentifiersAsync();
-        if (accessGroups.Count == 0)
+        if (accessGroups.Count == 0 && !(await scopeRepository.GetAllAsync()).Any(s => s.IsEnabled && !s.IsExclude))
         {
-            return AdDiscoveryRunSummary.Skip("No Access Groups are inventoried, so there are no group members to look for.");
+            return AdDiscoveryRunSummary.Skip("No Access Groups are inventoried and no discovery OU is set (Admin > Data Sources), so there is nothing to look for.");
         }
 
         var settings = await classificationRepository.GetSettingsAsync();
         IReadOnlyList<AccountClassificationRule> ownerNameRules = settings.IsEnabled
             ? AccountClassifier.EvaluationOrder(await classificationRepository.GetRulesAsync())
-                .Where(r => r.RuleType == "Name" && r.AccountClass != AccountClasses.Primary)
+                .Where(r => r.RuleType == "Name" && AccountClassifier.IsOwnerNameRule(r))
                 .ToList()
             : [];
 
@@ -106,7 +112,7 @@ public sealed class AdAccountDiscoveryService(
         return new AdDiscoveryRunSummary(configs.Count, domainsRead, accountsFound, problems, null);
     }
 
-    /// <returns>D-317: how many accounts the domain's inventoried groups hold, or null when it couldn't be opened.</returns>
+    /// <returns>D-317: how many accounts were found in the domain (by group, D-385: or by OU), or null when it couldn't be opened.</returns>
     private async Task<int?> ProcessDomainAsync(
         LdapConfig config,
         IReadOnlyList<(int AccessGroupKey, string GroupName, string GroupIdentifier)> accessGroups,
@@ -142,14 +148,44 @@ public sealed class AdAccountDiscoveryService(
             }
         }
 
-        // D-233: one batched read of the classification attributes, then the owner lookups.
+        // D-385: the users under each Include scope. Group members found here are only noted (stored below, as Both,
+        // with the attributes read here); the others are stored page by page. Only names and IDs are kept for the
+        // owner lookups.
+        var owners = new OwnerLookupInputs(settings, ownerNameRules);
+        var alsoFoundByOu = new Dictionary<string, (DirectoryUser User, AdDiscoveryScope Scope)>(StringComparer.OrdinalIgnoreCase);
+        var foundOnlyByOu = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var scopes = await scopeRepository.GetEnabledForDomainAsync(config.LdapConfigKey);
+        var excludes = scopes.Where(s => s.IsExclude).ToList();
+        // Deepest OU first, so an account under nested scopes takes the most specific one's score and class.
+        foreach (var scope in scopes.Where(s => !s.IsExclude).OrderByDescending(s => DistinguishedNames.Normalize(s.DistinguishedName).Count(c => c == ',')))
+        {
+            await foreach (var page in session.FindUsersUnderAsync(scope.DistinguishedName, scope.IncludeSubtree, cancellationToken))
+            {
+                foreach (var user in page)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (excludes.Any(e => DistinguishedNames.IsUnder(user.DistinguishedName, e.DistinguishedName))) continue;
+                    if (matchedUsers.ContainsKey(user.SamAccountName))
+                    {
+                        alsoFoundByOu.TryAdd(user.SamAccountName, (user, scope));
+                        continue;
+                    }
+                    if (!foundOnlyByOu.Add(user.SamAccountName)) continue;
+                    owners.Add(user, scope.AssignClass);
+                    await ScoreAndStoreAsync(config.DomainName, user, [], attributesRead: true, "OU", scope);
+                }
+            }
+        }
+
+        // D-233: one batched read of the classification attributes of the group members the OU searches didn't read.
         var attributesRead = settings.IsEnabled && matchedUsers.Count > 0;
         if (attributesRead)
         {
-            var detailed = session.FindUsers("sAMAccountName", matchedUsers.Keys.ToList())
+            var toRead = matchedUsers.Keys.Where(sam => !alsoFoundByOu.ContainsKey(sam)).ToList();
+            var detailed = (toRead.Count == 0 ? [] : session.FindUsers("sAMAccountName", toRead))
                 .GroupBy(u => u.SamAccountName, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-            foreach (var sam in matchedUsers.Keys.ToList())
+            foreach (var sam in toRead)
             {
                 var (user, groups) = matchedUsers[sam];
                 var detail = detailed.GetValueOrDefault(sam);
@@ -158,20 +194,65 @@ public sealed class AdAccountDiscoveryService(
                     UserPrincipalName = detail?.UserPrincipalName,
                     EmployeeId = detail?.EmployeeId,
                     EmployeeNumber = detail?.EmployeeNumber,
+                    WhenCreated = detail?.WhenCreated,
                     Attributes = detail?.Attributes ?? new Dictionary<string, string>()
                 }, groups);
             }
+        }
+        foreach (var (sam, (ouUser, _)) in alsoFoundByOu)
+        {
+            var (user, groups) = matchedUsers[sam];
+            matchedUsers[sam] = (ouUser with { NestedPath = user.NestedPath }, groups);
+        }
 
-            var ownerLookups = ReadOwnerLookups(config.DomainName, session, settings, ownerNameRules, matchedUsers.Values.Select(v => v.User).ToList());
+        var found = matchedUsers.Count + foundOnlyByOu.Count;
+        if (settings.IsEnabled && found > 0)
+        {
+            foreach (var sam in matchedUsers.Keys)
+            {
+                owners.Add(matchedUsers[sam].User, alsoFoundByOu.TryGetValue(sam, out var both) ? both.Scope.AssignClass : null);
+            }
+            var discoveredNames = new HashSet<string>(matchedUsers.Keys.Concat(foundOnlyByOu), StringComparer.OrdinalIgnoreCase);
+            var ownerLookups = ReadOwnerLookups(config.DomainName, session, settings, owners, discoveredNames);
             await classificationRepository.ReplaceOwnerLookupsAsync(config.DomainName, ownerLookups);
         }
 
-        foreach (var (user, matchedAccessGroupKeys) in matchedUsers.Values)
+        foreach (var (sam, (user, matchedAccessGroupKeys)) in matchedUsers)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await ScoreAndStoreAsync(config.DomainName, user, matchedAccessGroupKeys.ToList(), attributesRead);
+            var scope = alsoFoundByOu.TryGetValue(sam, out var both) ? both.Scope : null;
+            await ScoreAndStoreAsync(config.DomainName, user, matchedAccessGroupKeys.ToList(), attributesRead || scope is not null,
+                scope is null ? "Group" : "Both", scope);
         }
-        return matchedUsers.Count;
+        return found;
+    }
+
+    /// <summary>
+    /// D-233/D-385: what the owner lookups need from the discovered accounts, collected as they are read: the names a
+    /// Secondary/Admin name rule leaves after stripping (not for an account its scope makes Service), and the employee IDs.
+    /// </summary>
+    private sealed class OwnerLookupInputs(AccountClassificationSettings settings, IReadOnlyList<AccountClassificationRule> ownerNameRules)
+    {
+        public HashSet<string> Names { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> EmployeeIds { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public void Add(DirectoryUser user, string? scopeClass)
+        {
+            if (!settings.IsEnabled) return;
+            if (scopeClass != AccountClasses.Service)
+            {
+                foreach (var rule in ownerNameRules)
+                {
+                    var name = AccountClassifier.OwnerFromName(rule, user.SamAccountName);
+                    if (name is not null) Names.Add(name);
+                }
+            }
+            if (settings.OwnerByEmployeeId)
+            {
+                var id = settings.EmployeeIdAttribute == "employeeNumber" ? user.EmployeeNumber : user.EmployeeId;
+                if (!string.IsNullOrWhiteSpace(id)) EmployeeIds.Add(id.Trim());
+            }
+        }
     }
 
     /// <summary>
@@ -183,17 +264,13 @@ public sealed class AdAccountDiscoveryService(
         string domainName,
         IAdDirectorySession session,
         AccountClassificationSettings settings,
-        IReadOnlyList<AccountClassificationRule> ownerNameRules,
-        IReadOnlyList<DirectoryUser> discovered)
+        OwnerLookupInputs inputs,
+        HashSet<string> discoveredNames)
     {
-        var discoveredNames = new HashSet<string>(discovered.Select(u => u.SamAccountName), StringComparer.OrdinalIgnoreCase);
         var found = new List<DirectoryUser>();
 
-        var names = discovered
-            .SelectMany(u => ownerNameRules.Select(r => AccountClassifier.OwnerFromName(r, u.SamAccountName)))
-            .Where(n => n is not null && !discoveredNames.Contains(n))
-            .Select(n => n!)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+        var names = inputs.Names
+            .Where(n => !discoveredNames.Contains(n))
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
         if (names.Count > 0)
@@ -201,20 +278,11 @@ public sealed class AdAccountDiscoveryService(
             found.AddRange(session.FindUsers("sAMAccountName", Cap(names, "owner names", domainName)));
         }
 
-        if (settings.OwnerByEmployeeId)
+        if (settings.OwnerByEmployeeId && inputs.EmployeeIds.Count > 0)
         {
             var byNumber = settings.EmployeeIdAttribute == "employeeNumber";
-            var ids = discovered
-                .Select(u => byNumber ? u.EmployeeNumber : u.EmployeeId)
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .Select(id => id!.Trim())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Order(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            if (ids.Count > 0)
-            {
-                found.AddRange(session.FindUsers(byNumber ? "employeeNumber" : "employeeID", Cap(ids, "employee IDs", domainName)));
-            }
+            var ids = inputs.EmployeeIds.Order(StringComparer.OrdinalIgnoreCase).ToList();
+            found.AddRange(session.FindUsers(byNumber ? "employeeNumber" : "employeeID", Cap(ids, "employee IDs", domainName)));
         }
 
         return found.Where(u => !discoveredNames.Contains(u.SamAccountName)).ToList();
@@ -228,7 +296,8 @@ public sealed class AdAccountDiscoveryService(
         return values.Take(MaxOwnerLookupValuesPerDomain).ToList();
     }
 
-    private async Task ScoreAndStoreAsync(string domainName, DirectoryUser user, IReadOnlyList<int> matchedAccessGroupKeys, bool attributesRead)
+    private async Task ScoreAndStoreAsync(string domainName, DirectoryUser user, IReadOnlyList<int> matchedAccessGroupKeys, bool attributesRead,
+        string foundBy, AdDiscoveryScope? scope)
     {
         var possibleExistingAccountKey = await discoveredAccountRepository.FindPossibleExistingAccountKeyAsync(domainName, user.SamAccountName);
 
@@ -246,10 +315,14 @@ public sealed class AdAccountDiscoveryService(
             EmployeeNumber = user.EmployeeNumber,
             DirectoryAttributes = AccountClassificationRepository.SerializeAttributes(user.Attributes),
             MatchedAccessGroupKeys = matchedAccessGroupKeys,
-            PossibleExistingAccountKey = possibleExistingAccountKey
+            PossibleExistingAccountKey = possibleExistingAccountKey,
+            FoundBy = foundBy,
+            ScopeKey = scope?.AdDiscoveryScopeKey,
+            WhenCreated = user.WhenCreated
         };
 
-        var score = await discoveredAccountRepository.CalculateRiskScoreAsync(matchedAccessGroupKeys);
+        // D-385 (decision 3): the scope's base score is one more value in the account's risk set.
+        var score = await discoveredAccountRepository.CalculateRiskScoreAsync(matchedAccessGroupKeys, scope?.BaseRiskScore);
         var discoveredAccountKey = await discoveredAccountRepository.UpsertCandidateAsync(candidate, score);
         await discoveredAccountRepository.ReplaceAccessGroupMappingsAsync(discoveredAccountKey, matchedAccessGroupKeys);
     }

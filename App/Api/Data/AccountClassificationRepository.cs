@@ -120,7 +120,7 @@ public sealed class AccountClassificationRepository(IDbConnectionFactory connect
 
     private sealed record SubjectRow(int DiscoveredAccountKey, string DomainName, string SamAccountName, string? UserPrincipalName,
         string? DistinguishedName, string? DisplayName, bool IsEnabled, string? EmployeeId, string? EmployeeNumber, string? DirectoryAttributes,
-        string? ClassOverride, string? OwnerOverrideSamAccountName);
+        string? ClassOverride, string? OwnerOverrideSamAccountName, string? ScopeClass);
 
     private sealed record LookupRow(string DomainName, string SamAccountName, string? UserPrincipalName, string? DistinguishedName,
         string? DisplayName, bool IsEnabled, string? EmployeeId, string? EmployeeNumber, string? DirectoryAttributes);
@@ -130,15 +130,18 @@ public sealed class AccountClassificationRepository(IDbConnectionFactory connect
     {
         using var connection = connectionFactory.Create();
         using var grid = await connection.QueryMultipleAsync("""
-            SELECT DiscoveredAccountKey, DomainName, SamAccountName, UserPrincipalName, DistinguishedName, DisplayName, IsEnabled,
-                   EmployeeId, EmployeeNumber, DirectoryAttributes, ClassOverride, OwnerOverrideSamAccountName
-            FROM web.discovered_account;
+            SELECT da.DiscoveredAccountKey, da.DomainName, da.SamAccountName, da.UserPrincipalName, da.DistinguishedName, da.DisplayName, da.IsEnabled,
+                   da.EmployeeId, da.EmployeeNumber, da.DirectoryAttributes, da.ClassOverride, da.OwnerOverrideSamAccountName,
+                   -- D-385: the class of the scope that found it, while that scope is enabled and the account was found by OU this run.
+                   CASE WHEN da.FoundBy IN ('OU', 'Both') AND s.IsEnabled = 1 THEN s.AssignClass END AS ScopeClass
+            FROM web.discovered_account da
+            LEFT JOIN web.ad_discovery_scope s ON s.AdDiscoveryScopeKey = da.ScopeKey;
             SELECT DomainName, SamAccountName, UserPrincipalName, DistinguishedName, DisplayName, IsEnabled, EmployeeId, EmployeeNumber, DirectoryAttributes
             FROM web.ad_owner_lookup;
             """);
         var discovered = (await grid.ReadAsync<SubjectRow>())
             .Select(r => new ClassificationSubject(r.DiscoveredAccountKey, r.DomainName, r.SamAccountName, r.UserPrincipalName, r.DistinguishedName,
-                r.DisplayName, r.IsEnabled, r.EmployeeId, r.EmployeeNumber, ParseAttributes(r.DirectoryAttributes), r.ClassOverride, r.OwnerOverrideSamAccountName))
+                r.DisplayName, r.IsEnabled, r.EmployeeId, r.EmployeeNumber, ParseAttributes(r.DirectoryAttributes), r.ClassOverride, r.OwnerOverrideSamAccountName, r.ScopeClass))
             .ToList();
         var lookups = (await grid.ReadAsync<LookupRow>())
             .Select(r => new ClassificationSubject(null, r.DomainName, r.SamAccountName, r.UserPrincipalName, r.DistinguishedName,

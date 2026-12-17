@@ -43,6 +43,7 @@ const CLASS_KEYS = {
   Primary: 'admin.accountClassification.classPrimary',
   Secondary: 'admin.accountClassification.classSecondary',
   Admin: 'admin.accountClassification.classAdmin',
+  Service: 'admin.accountClassification.classService',   // D-385
   Unknown: 'admin.accountClassification.classUnknown'
 }
 

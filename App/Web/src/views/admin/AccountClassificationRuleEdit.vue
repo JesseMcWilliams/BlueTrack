@@ -47,7 +47,8 @@ const OPERATOR_KEYS = {
 const CLASS_KEYS = {
   Primary: 'admin.accountClassificationRuleEdit.classPrimary',
   Secondary: 'admin.accountClassificationRuleEdit.classSecondary',
-  Admin: 'admin.accountClassificationRuleEdit.classAdmin'
+  Admin: 'admin.accountClassificationRuleEdit.classAdmin',
+  Service: 'admin.accountClassificationRuleEdit.classService'   // D-385
 }
 const HINT_KEYS = {
   Attribute: 'admin.accountClassificationRuleEdit.hintAttribute',
@@ -155,7 +156,7 @@ function cancel() {
       <p>
         <label class="field-label"><span class="field-label-text">{{ t('admin.accountClassificationRuleEdit.accountClass') }}</span>
           <select v-model="editing.accountClass">
-            <option v-for="c in ['Admin', 'Secondary', 'Primary']" :key="c" :value="c">{{ t(CLASS_KEYS[c]) }}</option>
+            <option v-for="c in ['Admin', 'Secondary', 'Primary', 'Service']" :key="c" :value="c">{{ t(CLASS_KEYS[c]) }}</option>
           </select>
         </label>
       </p>

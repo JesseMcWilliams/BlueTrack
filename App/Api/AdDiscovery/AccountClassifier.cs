@@ -27,7 +27,7 @@ public static class AccountClassificationAttributes
     public static readonly IReadOnlyList<string> PropertiesToLoad =
     [
         "sAMAccountName", "distinguishedName", "objectSid", "displayName", "userAccountControl",
-        "userPrincipalName", "employeeID", "employeeNumber", .. Allowed
+        "userPrincipalName", "employeeID", "employeeNumber", "whenCreated", .. Allowed
     ];
 
     /// <summary>The allow-listed spelling of <paramref name="name"/> (case ignored), or null if it isn't allowed.</summary>
@@ -59,13 +59,15 @@ public static class AccountClasses
     public const string Primary = "Primary";
     public const string Secondary = "Secondary";
     public const string Admin = "Admin";
+    /// <summary>D-385: an account used by a process, not a person; it gets no owner from a name rule.</summary>
+    public const string Service = "Service";
     public const string Unknown = "Unknown";
 
-    /// <summary>What a rule can assign.</summary>
-    public static readonly IReadOnlyList<string> RuleClasses = [Primary, Secondary, Admin];
+    /// <summary>What a rule (or a discovery scope, D-385) can assign.</summary>
+    public static readonly IReadOnlyList<string> RuleClasses = [Primary, Secondary, Admin, Service];
 
     /// <summary>What a manual override can set (and the report's Class filter).</summary>
-    public static readonly IReadOnlyList<string> All = [Primary, Secondary, Admin, Unknown];
+    public static readonly IReadOnlyList<string> All = [Primary, Secondary, Admin, Service, Unknown];
 
     public static string? Canonical(IReadOnlyList<string> allowed, string? value) =>
         allowed.FirstOrDefault(c => string.Equals(c, value?.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -84,9 +86,10 @@ public sealed record ClassificationSubject(
     string? EmployeeNumber,
     IReadOnlyDictionary<string, string> Attributes,
     string? ClassOverride = null,
-    string? OwnerOverrideSamAccountName = null);
+    string? OwnerOverrideSamAccountName = null,
+    string? ScopeClass = null);
 
-/// <summary>What the classifier works out for one discovered account. ClassSource: Rule | Default | Manual; OwnerSource: Self | Name | EmployeeId | Ambiguous | Manual.</summary>
+/// <summary>What the classifier works out for one discovered account. ClassSource: Rule | Scope | Default | Manual; OwnerSource: Self | Name | EmployeeId | Ambiguous | Manual.</summary>
 public sealed record ClassificationResult(
     int DiscoveredAccountKey,
     string? AccountClass,
@@ -97,11 +100,13 @@ public sealed record ClassificationResult(
     string? OwnerSource);
 
 /// <summary>
-/// D-233: classifies discovered accounts as Primary / Secondary / Admin / Unknown and finds each one's owner.
-/// Pure: everything it needs comes in as arguments, so a reclassify needs no LDAP and the rules are unit tested.
+/// D-233: classifies discovered accounts as Primary / Secondary / Admin / Service (D-385) / Unknown and finds each
+/// one's owner. Pure: everything it needs comes in as arguments, so a reclassify needs no LDAP and the rules are unit tested.
 ///
-/// Class: a manual override wins; otherwise the first enabled rule that matches, Attribute rules first, then
-/// Name, then OU, each in DisplayOrder; otherwise the default class (Unknown, or Primary if set).
+/// Class: a manual override wins; then the class of the discovery scope that found the account (D-385, applied even
+/// while classification is off, since it is a setting of the scope); otherwise the first enabled rule that matches,
+/// Attribute rules first, then Name, then OU, each in DisplayOrder; otherwise the default class (Unknown, or Primary if set).
+/// A Service account gets no owner from a name rule (its name isn't a person's), and a Service name rule gives no owners.
 ///
 /// Owner (same domain only): a manual override wins; a Primary account owns itself; otherwise the first enabled
 /// Secondary/Admin Name rule on sAMAccountName that matches gives the owner by stripping its prefix/suffix (or the
@@ -135,8 +140,9 @@ public static class AccountClassifier
         {
             foreach (var d in discovered)
             {
+                var fixedClass = d.ClassOverride ?? d.ScopeClass;
                 results.Add(new ClassificationResult(d.DiscoveredAccountKey!.Value,
-                    d.ClassOverride, d.ClassOverride is null ? null : "Manual", null,
+                    fixedClass, d.ClassOverride is not null ? "Manual" : d.ScopeClass is not null ? "Scope" : null, null,
                     d.OwnerOverrideSamAccountName, d.OwnerOverrideSamAccountName is null ? null : FindDisplayName(discovered, ownerLookups, d),
                     d.OwnerOverrideSamAccountName is null ? null : "Manual"));
             }
@@ -145,7 +151,7 @@ public static class AccountClassifier
 
         var ordered = EvaluationOrder(rules);
         var ownerNameRules = ordered
-            .Where(r => r.RuleType == "Name" && IsSamRule(r) && r.AccountClass != AccountClasses.Primary)
+            .Where(r => r.RuleType == "Name" && IsSamRule(r) && IsOwnerNameRule(r))
             .ToList();
 
         foreach (var domain in discovered.GroupBy(d => d.DomainName, StringComparer.OrdinalIgnoreCase))
@@ -158,10 +164,10 @@ public static class AccountClassifier
             var ruleMatch = known.Values.ToDictionary(s => s, s => FirstMatch(ordered, s));
 
             string EffectiveClass(ClassificationSubject s) =>
-                s.ClassOverride ?? ruleMatch[s]?.AccountClass ?? settings.DefaultAccountClass;
+                s.ClassOverride ?? s.ScopeClass ?? ruleMatch[s]?.AccountClass ?? settings.DefaultAccountClass;
             bool ExplicitlyPrimary(ClassificationSubject s) =>
-                (s.ClassOverride ?? ruleMatch[s]?.AccountClass) == AccountClasses.Primary;
-            bool MatchesNothing(ClassificationSubject s) => s.ClassOverride is null && ruleMatch[s] is null;
+                (s.ClassOverride ?? s.ScopeClass ?? ruleMatch[s]?.AccountClass) == AccountClasses.Primary;
+            bool MatchesNothing(ClassificationSubject s) => s.ClassOverride is null && s.ScopeClass is null && ruleMatch[s] is null;
 
             var byEmployeeId = settings.OwnerByEmployeeId
                 ? known.Values
@@ -174,8 +180,8 @@ public static class AccountClassifier
             {
                 var match = ruleMatch[d];
                 var accountClass = EffectiveClass(d);
-                var classSource = d.ClassOverride is not null ? "Manual" : match is not null ? "Rule" : "Default";
-                var classRuleKey = d.ClassOverride is null ? match?.AccountClassificationRuleKey : null;
+                var classSource = d.ClassOverride is not null ? "Manual" : d.ScopeClass is not null ? "Scope" : match is not null ? "Rule" : "Default";
+                var classRuleKey = classSource == "Rule" ? match?.AccountClassificationRuleKey : null;
 
                 string? ownerSam = null, ownerDisplay = null, ownerSource = null;
                 if (d.OwnerOverrideSamAccountName is not null)
@@ -190,7 +196,7 @@ public static class AccountClassifier
                 }
                 else
                 {
-                    foreach (var rule in ownerNameRules)
+                    foreach (var rule in accountClass == AccountClasses.Service ? [] : ownerNameRules)
                     {
                         var stripped = OwnerFromName(rule, d.SamAccountName);
                         if (stripped is null || string.Equals(stripped, d.SamAccountName, StringComparison.OrdinalIgnoreCase)) continue;
@@ -235,6 +241,10 @@ public static class AccountClassifier
 
     private static string? EmployeeIdOf(AccountClassificationSettings settings, ClassificationSubject s) =>
         settings.EmployeeIdAttribute == "employeeNumber" ? s.EmployeeNumber : s.EmployeeId;
+
+    /// <summary>A Secondary or Admin name rule: stripping its prefix/suffix gives the person who owns the account.</summary>
+    public static bool IsOwnerNameRule(AccountClassificationRule rule) =>
+        rule.AccountClass is AccountClasses.Secondary or AccountClasses.Admin;
 
     private static bool IsSamRule(AccountClassificationRule rule) =>
         rule.AttributeName is null || string.Equals(rule.AttributeName, "sAMAccountName", StringComparison.OrdinalIgnoreCase);
@@ -343,7 +353,7 @@ public static class AccountClassifier
         if (ruleType is null) return ("Rule type must be Attribute, Name or OU.", null);
 
         var accountClass = AccountClasses.Canonical(AccountClasses.RuleClasses, request.AccountClass);
-        if (accountClass is null) return ("Class must be Primary, Secondary or Admin.", null);
+        if (accountClass is null) return ("Class must be Primary, Secondary, Admin or Service.", null);
 
         var value = string.IsNullOrWhiteSpace(request.Value) ? null : request.Value.Trim();
         if (value?.Length > 500) return ("Value must be 500 characters or fewer.", null);

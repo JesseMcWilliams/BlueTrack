@@ -192,6 +192,25 @@ describe('AccountClassificationRuleEdit.vue', () => {
     expect(operatorSelect.findAll('option').map(o => o.text())).toEqual(['starts with', 'ends with', 'matches pattern'])
   })
 
+  // D-385: Service is a fourth class a rule can assign.
+  it('new OU rule: offers the Service class, and posts it', async () => {
+    mockApi()
+    const router = makeRouter()
+    await router.push({ name: 'admin-account-classification-rule-create', query: { type: 'OU' } })
+    const wrapper = mount(AccountClassificationRuleEdit, { global: { plugins: [router] } })
+    await flushPromises()
+
+    const classSelect = wrapper.findAll('select').find(sel => sel.findAll('option').some(o => o.text() === 'Service'))
+    expect(classSelect.findAll('option').map(o => o.text())).toEqual(['Admin', 'Secondary', 'Primary', 'Service'])
+    await classSelect.findAll('option').find(o => o.text() === 'Service').setSelected()
+    await wrapper.get('input:not([type])').setValue('OU=Svc,DC=corp,DC=example')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    const post = globalThis.fetch.mock.calls.find(c => c[0] === '/api/admin/account-classification/rules')
+    expect(JSON.parse(post[1].body)).toMatchObject({ ruleType: 'OU', value: 'OU=Svc,DC=corp,DC=example', accountClass: 'Service' })
+  })
+
   it('edit: pre-fills the rule, shows a 400 detail and stays on the page', async () => {
     mockApi({ 'PUT /api/admin/account-classification/rules/2': jsonResponse({ detail: 'Value is required.' }, { ok: false, status: 400 }) })
     const router = makeRouter()

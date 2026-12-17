@@ -96,4 +96,87 @@ describe('AdDiscoverySection.vue', () => {
 
     expect(wrapper.find('[role="alert"]').text()).toBe('AD Account Discovery is already running.')
   })
+
+  // D-385: the OUs discovery searches, with their base risk score and class.
+  const choose = (form, name, text) => form.findAll(`select[name="${name}"] option`).find(o => o.text() === text).setSelected()
+  const SCOPE = { adDiscoveryScopeKey: 7, ldapConfigKey: 1, domainName: 'corp.example', distinguishedName: 'OU=Svc,DC=corp,DC=example', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 600, assignClass: 'Service' }
+  const EXCLUDE = { adDiscoveryScopeKey: 8, ldapConfigKey: 1, domainName: 'corp.example', distinguishedName: 'OU=Old,OU=Svc,DC=corp,DC=example', isExclude: true, includeSubtree: true, isEnabled: false, baseRiskScore: 0, assignClass: null }
+
+  it('lists the OUs searched and left out', async () => {
+    routeFetch({ 'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [SCOPE, EXCLUDE] }) })
+    const wrapper = await mountSection()
+
+    const rows = wrapper.findAll('table.scopes tbody tr').map(r => r.findAll('td').map(td => td.text()))
+    expect(rows[0].slice(0, 7)).toEqual(['corp.example', 'OU=Svc,DC=corp,DC=example', 'Include', 'This OU and the OUs under it', '600', 'Service', 'Yes'])
+    expect(rows[1].slice(2, 7)).toEqual(['Exclude', 'This OU and the OUs under it', '—', '—', 'No'])
+  })
+
+  it('says when no OU is set', async () => {
+    routeFetch({ 'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [] }) })
+    const wrapper = await mountSection()
+    expect(wrapper.text()).toContain('No OUs are set, so only the members of the inventoried Access Groups are read.')
+  })
+
+  it('adds an OU, and shows why the server refused one', async () => {
+    let attempt = 0
+    routeFetch({
+      'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [] }),
+      'POST /api/admin/ad-discovery/scopes': () => ++attempt === 1
+        ? jsonResponse({ detail: 'The OU couldn\'t be read in corp.example: There is no such object on the server.' }, false, 400)
+        : jsonResponse({ adDiscoveryScopeKey: 9 }, true, 201)
+    })
+    const wrapper = await mountSection()
+    const form = wrapper.find('form.scope-form')
+
+    await choose(form, 'ldapConfigKey', 'corp.example')
+    await form.find('input[name="distinguishedName"]').setValue('OU=Svc,DC=corp,DC=example')
+    await form.find('input[name="baseRiskScore"]').setValue(600)
+    await choose(form, 'assignClass', 'Service')
+    await form.trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toContain('There is no such object on the server.')
+
+    await form.trigger('submit')
+    await flushPromises()
+    const posts = globalThis.fetch.mock.calls.filter(([url, o]) => url === '/api/admin/ad-discovery/scopes' && o?.method === 'POST')
+    expect(JSON.parse(posts[1][1].body)).toEqual({ ldapConfigKey: 1, distinguishedName: 'OU=Svc,DC=corp,DC=example', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 600, assignClass: 'Service' })
+    expect(wrapper.text()).toContain('Saved. The next run uses it.')
+  })
+
+  it('checks an OU against the directory', async () => {
+    routeFetch({
+      'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [] }),
+      'POST /api/admin/ad-discovery/scopes/check': jsonResponse({ ok: false, error: 'There is no such object on the server.' })
+    })
+    const wrapper = await mountSection()
+    const form = wrapper.find('form.scope-form')
+    await choose(form, 'ldapConfigKey', 'lab.example')
+    await form.find('input[name="distinguishedName"]').setValue('OU=Missing,DC=lab,DC=example')
+    await wrapper.findAll('button').find(b => b.text() === 'Check').trigger('click')
+    await flushPromises()
+
+    const check = globalThis.fetch.mock.calls.find(([url]) => url === '/api/admin/ad-discovery/scopes/check')
+    expect(JSON.parse(check[1].body)).toEqual({ ldapConfigKey: 2, distinguishedName: 'OU=Missing,DC=lab,DC=example' })
+    expect(wrapper.find('.check-result').text()).toBe('Not readable: There is no such object on the server.')
+  })
+
+  it('edits an OU as an Exclude, which sends no score or class', async () => {
+    routeFetch({
+      'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [SCOPE] }),
+      'PUT /api/admin/ad-discovery/scopes/7': jsonResponse(null, true, 204)
+    })
+    const wrapper = await mountSection()
+    await wrapper.find('button[aria-label="Edit OU=Svc,DC=corp,DC=example"]').trigger('click')
+    const form = wrapper.find('form.scope-form')
+    expect(form.find('input[name="distinguishedName"]').element.value).toBe('OU=Svc,DC=corp,DC=example')
+    expect(form.find('select[name="ldapConfigKey"]').element.disabled).toBe(true)
+
+    await choose(form, 'isExclude', 'Exclude')
+    expect(form.find('input[name="baseRiskScore"]').exists()).toBe(false)
+    await form.trigger('submit')
+    await flushPromises()
+
+    const put = globalThis.fetch.mock.calls.find(([, o]) => o?.method === 'PUT')
+    expect(JSON.parse(put[1].body)).toMatchObject({ isExclude: true, baseRiskScore: 0, assignClass: null })
+  })
 })

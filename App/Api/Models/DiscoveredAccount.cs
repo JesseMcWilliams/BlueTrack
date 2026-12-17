@@ -66,7 +66,20 @@ public sealed class DiscoveredAccount
 
     public string? UserPrincipalName { get; init; }
     public string? EmployeeId { get; init; }
+
+    /// <summary>D-385: Group | OU | Both -- how the latest run that saw it found it.</summary>
+    public string FoundBy { get; init; } = "Group";
+
+    /// <summary>D-385: the discovery scope that found it (OU or Both), and that scope's OU.</summary>
+    public int? ScopeKey { get; init; }
+    public string? ScopeDistinguishedName { get; init; }
+
+    /// <summary>D-385: when the AD account was created (whenCreated), once a run has read it.</summary>
+    public DateTime? WhenCreated { get; init; }
 }
+
+/// <summary>D-385: the Discovered Accounts filters added for discovery by OU; null or false means no filter.</summary>
+public sealed record DiscoveredAccountFilter(string? FoundBy = null, int? NewWithinDays = null, bool NotSeenInLastRun = false);
 
 /// <summary>
 /// What AdAccountDiscoveryService has resolved for one AD account before it's
@@ -92,4 +105,13 @@ public sealed class DiscoveredAccountCandidate
     public string? DirectoryAttributes { get; init; }
     public required IReadOnlyList<int> MatchedAccessGroupKeys { get; init; }
     public long? PossibleExistingAccountKey { get; init; }
+
+    /// <summary>D-385: Group | OU | Both.</summary>
+    public string FoundBy { get; init; } = "Group";
+
+    /// <summary>D-385: the scope that found it (OU or Both); null when found by group only.</summary>
+    public int? ScopeKey { get; init; }
+
+    /// <summary>D-385: the AD account's whenCreated, when this run read it; null keeps the stored value.</summary>
+    public DateTime? WhenCreated { get; init; }
 }
