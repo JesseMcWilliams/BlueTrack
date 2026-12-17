@@ -318,6 +318,16 @@ The installer builds BlueTrack on the server, and the CyberArk CP backend is bui
 
 Later upgrades on that server build CP in by themselves, since the SDK is then present.
 
+## Database Usage
+
+**Admin > Database Usage** (permission `ViewDeploymentInfo`) shows where the database's space goes, read from SQL Server as the page opens:
+
+- **Files**: the total size; the data file's size and how much of it is used; the log file's size and how much of it is used; the **recovery model**; what the log is **waiting for** before SQL Server can reuse it; and the last full, differential and log backups, from SQL Server's backup history (if the BlueTrack account can read it).
+- **By part of BlueTrack**: the data file's space by what it holds: account history, the audit log, nightly import staging, run and import logs, discovery (AD, DNA, pending accounts), targets, risk, accounts and Safes, and settings.
+- **Tables, largest first**, with rows, data, indexes and unused space; **Export CSV** and **Export Excel** give every table, sizes in bytes.
+
+**A log that keeps growing.** Under the FULL (or BULK_LOGGED) recovery model SQL Server keeps every change in the log until a **log backup** runs; full backups, including BlueTrack's own scheduled backups and **Backup App**, don't free it. The page says so when the log is waiting for a log backup. BlueTrack creates its database with the server's default recovery model, which is FULL on most SQL Server editions. If the database is only ever restored from full backups, the SIMPLE recovery model lets SQL Server reuse the log by itself; otherwise schedule log backups. That is your database administrator's decision. Once the log can be reused, shrinking the log file gives the space back.
+
 ## Reporting in Power BI
 
 **Admin > Power BI** (permission `ViewDeploymentInfo`) has what a Power BI author needs: the SQL Server and database to connect to, the views and tables to import (`vw_powerbi_accounts`, `vw_powerbi_entitlements`, `fact_account_progress_history` and the dimension tables), each with its columns, the relationships to set between them, and when the data changes. Read access: the installer's `Db.PowerBiAccess` step (`Install-BlueTrack.ps1 -Step Db.PowerBiAccess -PowerBiReaderAccount DOMAIN\Name`) creates the database role `BlueTrack_PowerBI_Reader`, which may read exactly those objects and nothing else, and adds that account or group to it (creating its SQL Server login if needed; the installing user needs `securityadmin`). Run it again to add another. The page says whether the role is set up, and writes the matching script for the account or group you type (adding it to the role, or, without the role, granting the objects to it) for a database administrator who'd rather run it by hand. Schedule Power BI's refresh after the nightly Import and Load.

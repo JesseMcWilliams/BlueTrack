@@ -45,7 +45,8 @@ const sections = [
   { name: 'admin-power-bi', labelKey: 'admin.adminHub.powerBi', permission: 'ViewDeploymentInfo', group: 'integrations' },   // D-314
   { name: 'admin-configuration', labelKey: 'admin.adminHub.configuration', permission: 'ManageApplicationConfiguration', group: 'system' },
   { name: 'admin-audit-log', labelKey: 'admin.adminHub.auditLog', permission: 'ViewAuditLog', group: 'system' },
-  { name: 'admin-deployment', labelKey: 'admin.adminHub.deployment', permission: 'ViewDeploymentInfo', group: 'system' }
+  { name: 'admin-deployment', labelKey: 'admin.adminHub.deployment', permission: 'ViewDeploymentInfo', group: 'system' },
+  { name: 'admin-database-usage', labelKey: 'admin.adminHub.databaseUsage', permission: 'ViewDeploymentInfo', group: 'system' }   // D-392
 ]
 
 const visibleSections = computed(() => sections.filter(s => rights.hasPermission(s.permission)))
