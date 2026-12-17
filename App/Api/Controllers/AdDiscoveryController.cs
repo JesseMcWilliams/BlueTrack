@@ -89,7 +89,9 @@ public sealed class AdDiscoveryController(
             IncludeSubtree = request.IncludeSubtree,
             IsEnabled = request.IsEnabled,
             BaseRiskScore = request.BaseRiskScore,
-            AssignClass = request.AssignClass
+            AssignClass = request.AssignClass,
+            FindUsers = request.FindUsers,
+            FindComputers = request.FindComputers
         });
         if (error is not null) return Invalid(error);
         if (await scopeRepository.ExistsAsync(old.LdapConfigKey, scope!.DistinguishedName, scopeKey)) return Invalid("This domain already has a scope for that OU.");

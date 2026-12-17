@@ -34,6 +34,16 @@ public sealed record DirectoryUser(string SamAccountName, string? DistinguishedN
 }
 
 /// <summary>
+/// D-386: an AD computer found under a discovery scope. <see cref="ObjectGuid"/> is the GUID in its "D" form, lowercase;
+/// <see cref="SamAccountName"/> keeps its trailing '$' (<see cref="Hostname"/> drops it).
+/// </summary>
+public sealed record DirectoryComputer(string SamAccountName, string? DistinguishedName, string? ObjectGuid, string? ObjectSid,
+    string? DnsHostName, string? OperatingSystem, bool IsEnabled)
+{
+    public string Hostname => SamAccountName.TrimEnd('$');
+}
+
+/// <summary>
 /// D-214: the directory AdAccountDiscoveryService reads, one domain at a
 /// time -- behind an interface so its multi-domain handling can be tested
 /// with a fake (only one real domain exists to test against).
@@ -71,6 +81,9 @@ public interface IAdDirectorySession : IDisposable
     /// large OU is never held whole. Each user has the same attributes FindUsers fills, plus WhenCreated.
     /// </summary>
     IAsyncEnumerable<IReadOnlyList<DirectoryUser>> FindUsersUnderAsync(string distinguishedName, bool includeSubtree, CancellationToken cancellationToken = default);
+
+    /// <summary>D-386: the computers under <paramref name="distinguishedName"/>, read and handed back like FindUsersUnderAsync.</summary>
+    IAsyncEnumerable<IReadOnlyList<DirectoryComputer>> FindComputersUnderAsync(string distinguishedName, bool includeSubtree, CancellationToken cancellationToken = default);
 }
 
 /// <summary>The real directory: System.DirectoryServices.AccountManagement through LdapContextFactory.</summary>
@@ -83,6 +96,11 @@ public sealed class LdapAdDirectory(LdapContextFactory contextFactory) : IAdDire
     public const int PageSize = 500;
 
     private const string UserFilter = "(&(objectCategory=person)(objectClass=user))";
+
+    /// <summary>D-386.</summary>
+    private const string ComputerFilter = "(objectCategory=computer)";
+    private static readonly string[] ComputerProperties =
+        ["sAMAccountName", "distinguishedName", "objectGUID", "objectSid", "dNSHostName", "operatingSystem", "userAccountControl"];
 
     public async Task<IAdDirectorySession?> OpenAsync(LdapConfig config)
     {
@@ -222,12 +240,22 @@ public sealed class LdapAdDirectory(LdapContextFactory contextFactory) : IAdDire
             return results;
         }
 
-        public async IAsyncEnumerable<IReadOnlyList<DirectoryUser>> FindUsersUnderAsync(string distinguishedName, bool includeSubtree,
-            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        public IAsyncEnumerable<IReadOnlyList<DirectoryUser>> FindUsersUnderAsync(string distinguishedName, bool includeSubtree,
+            CancellationToken cancellationToken = default) =>
+            SearchUnderAsync(distinguishedName, includeSubtree, UserFilter, AccountClassificationAttributes.PropertiesToLoad, ToDirectoryUser, cancellationToken);
+
+        public IAsyncEnumerable<IReadOnlyList<DirectoryComputer>> FindComputersUnderAsync(string distinguishedName, bool includeSubtree,
+            CancellationToken cancellationToken = default) =>
+            SearchUnderAsync(distinguishedName, includeSubtree, ComputerFilter, ComputerProperties, ToDirectoryComputer, cancellationToken);
+
+        /// <summary>D-385/D-386: one paged search under an OU, handed back a page at a time.</summary>
+        private async IAsyncEnumerable<IReadOnlyList<T>> SearchUnderAsync<T>(string distinguishedName, bool includeSubtree, string filter,
+            IEnumerable<string> properties, Func<SearchResult, T?> convert, [EnumeratorCancellation] CancellationToken cancellationToken) where T : class
         {
             // A second context rooted at the OU, bound the same way as the session's (server, credentials, SSL).
             using var scoped = await contextFactory.TryCreateContextAsync(config, distinguishedName)
                 ?? throw new InvalidOperationException($"The domain {config.DomainName} can't be read.");
+            // The principal type only sets up the underlying searcher; its filter is replaced below.
             using var queryFilter = new UserPrincipal(scoped);
             using var principalSearcher = new PrincipalSearcher(queryFilter);
             if (principalSearcher.GetUnderlyingSearcher() is not DirectorySearcher searcher)
@@ -236,27 +264,49 @@ public sealed class LdapAdDirectory(LdapContextFactory contextFactory) : IAdDire
             }
 
             searcher.PropertiesToLoad.Clear();
-            foreach (var property in AccountClassificationAttributes.PropertiesToLoad) searcher.PropertiesToLoad.Add(property);
+            foreach (var property in properties) searcher.PropertiesToLoad.Add(property);
             searcher.PageSize = PageSize;
             searcher.SizeLimit = 0;
             searcher.SearchScope = includeSubtree ? SearchScope.Subtree : SearchScope.OneLevel;
-            searcher.Filter = UserFilter;
+            searcher.Filter = filter;
 
             // FindAll with a PageSize fetches one page from the server at a time as it is enumerated.
             using var found = searcher.FindAll();
-            var page = new List<DirectoryUser>(PageSize);
+            var page = new List<T>(PageSize);
             foreach (SearchResult result in found)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var user = ToDirectoryUser(result);
-                if (user is not null) page.Add(user);
+                var item = convert(result);
+                if (item is not null) page.Add(item);
                 if (page.Count == PageSize)
                 {
                     yield return page;
-                    page = new List<DirectoryUser>(PageSize);
+                    page = new List<T>(PageSize);
                 }
             }
             if (page.Count > 0) yield return page;
+        }
+
+        private static DirectoryComputer? ToDirectoryComputer(SearchResult result)
+        {
+            string? First(string name) =>
+                result.Properties.Contains(name) && result.Properties[name].Count > 0 ? Convert.ToString(result.Properties[name][0]) : null;
+
+            var sam = First("sAMAccountName");
+            if (string.IsNullOrWhiteSpace(sam)) return null;
+
+            string? sid = null;
+            if (result.Properties.Contains("objectSid") && result.Properties["objectSid"][0] is byte[] sidBytes)
+            {
+                sid = new SecurityIdentifier(sidBytes, 0).Value;
+            }
+            string? guid = null;
+            if (result.Properties.Contains("objectGUID") && result.Properties["objectGUID"][0] is byte[] guidBytes && guidBytes.Length == 16)
+            {
+                guid = new Guid(guidBytes).ToString("D");
+            }
+            var enabled = !int.TryParse(First("userAccountControl"), out var uac) || (uac & 0x2) == 0;
+            return new DirectoryComputer(sam, First("distinguishedName"), guid, sid, First("dNSHostName"), First("operatingSystem"), enabled);
         }
 
         private static DirectoryUser? ToDirectoryUser(SearchResult result)

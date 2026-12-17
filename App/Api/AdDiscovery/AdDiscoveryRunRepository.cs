@@ -32,9 +32,9 @@ public sealed class AdDiscoveryRunRepository(IDbConnectionFactory connectionFact
         await connection.ExecuteAsync("""
             UPDATE web.ad_discovery_run
             SET FinishedAt = SYSUTCDATETIME(), Status = @status, DomainCount = @DomainCount, DomainsRead = @DomainsRead,
-                AccountsFound = @AccountsFound, Message = LEFT(@message, 2000)
+                AccountsFound = @AccountsFound, TargetsFound = @TargetsFound, TargetsCreated = @TargetsCreated, Message = LEFT(@message, 2000)
             WHERE AdDiscoveryRunKey = @runKey
-            """, new { runKey, status, summary?.DomainCount, summary?.DomainsRead, summary?.AccountsFound, message });
+            """, new { runKey, status, summary?.DomainCount, summary?.DomainsRead, summary?.AccountsFound, summary?.TargetsFound, summary?.TargetsCreated, message });
     }
 
     /// <summary>A run still marked Running when the app starts was cut off by a restart; it says so.</summary>
@@ -51,7 +51,8 @@ public sealed class AdDiscoveryRunRepository(IDbConnectionFactory connectionFact
     {
         using var connection = connectionFactory.Create();
         return (await connection.QueryAsync<AdDiscoveryRun>("""
-            SELECT TOP (@count) AdDiscoveryRunKey, TriggeredBy, StartedAt, FinishedAt, Status, DomainCount, DomainsRead, AccountsFound, Message
+            SELECT TOP (@count) AdDiscoveryRunKey, TriggeredBy, StartedAt, FinishedAt, Status, DomainCount, DomainsRead, AccountsFound,
+                   TargetsFound, TargetsCreated, Message
             FROM web.ad_discovery_run ORDER BY AdDiscoveryRunKey DESC
             """, new { count })).AsList();
     }
@@ -94,5 +95,8 @@ public sealed class AdDiscoveryRun
     public int? DomainCount { get; init; }
     public int? DomainsRead { get; init; }
     public int? AccountsFound { get; init; }
+    /// <summary>D-386.</summary>
+    public int? TargetsFound { get; init; }
+    public int? TargetsCreated { get; init; }
     public string? Message { get; init; }
 }

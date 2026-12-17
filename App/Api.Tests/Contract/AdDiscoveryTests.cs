@@ -122,15 +122,19 @@ public class AdDiscoveryTests(BlueTrackWebApplicationFactory factory) : IClassFi
             var listed = Assert.Single(scopes, s => s!["adDiscoveryScopeKey"]!.GetValue<int>() == scopeKey)!;
             Assert.Equal((ou, domain, 600, "Service", true), (listed["distinguishedName"]!.GetValue<string>(), listed["domainName"]!.GetValue<string>(),
                 listed["baseRiskScore"]!.GetValue<int>(), listed["assignClass"]!.GetValue<string>(), listed["includeSubtree"]!.GetValue<bool>()));
+            // D-386: users by default, not computers.
+            Assert.Equal((true, false), (listed["findUsers"]!.GetValue<bool>(), listed["findComputers"]!.GetValue<bool>()));
 
             // Turning it off doesn't need the directory; moving it to a missing OU is refused.
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/admin/ad-discovery/scopes/{scopeKey}",
+                new { distinguishedName = ou, findUsers = false, findComputers = false })).StatusCode);
             Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/admin/ad-discovery/scopes/{scopeKey}",
-                new { distinguishedName = ou, isEnabled = false, includeSubtree = false, baseRiskScore = 700 })).StatusCode);
+                new { distinguishedName = ou, isEnabled = false, includeSubtree = false, baseRiskScore = 700, findUsers = false, findComputers = true })).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/admin/ad-discovery/scopes/{scopeKey}",
                 new { distinguishedName = "OU=Missing,DC=ct,DC=local", isEnabled = true })).StatusCode);
-            var saved = await connection.QuerySingleAsync<(bool IsEnabled, bool IncludeSubtree, int BaseRiskScore, string? AssignClass)>(
-                "SELECT IsEnabled, IncludeSubtree, BaseRiskScore, AssignClass FROM web.ad_discovery_scope WHERE AdDiscoveryScopeKey = @scopeKey", new { scopeKey });
-            Assert.Equal((false, false, 700, (string?)null), saved);
+            var saved = await connection.QuerySingleAsync<(bool IsEnabled, bool IncludeSubtree, int BaseRiskScore, string? AssignClass, bool FindUsers, bool FindComputers)>(
+                "SELECT IsEnabled, IncludeSubtree, BaseRiskScore, AssignClass, FindUsers, FindComputers FROM web.ad_discovery_scope WHERE AdDiscoveryScopeKey = @scopeKey", new { scopeKey });
+            Assert.Equal((false, false, 700, (string?)null, false, true), saved);
 
             Assert.True(await connection.QuerySingleAsync<int>("""
                 SELECT COUNT(*) FROM web.audit_event e JOIN web.dim_audit_event_type t ON t.AuditEventTypeKey = e.AuditEventTypeKey

@@ -55,8 +55,8 @@ public sealed class AdDiscoveryRunner(IServiceScopeFactory scopeFactory, IHostAp
             var summary = await scope.ServiceProvider.GetRequiredService<AdAccountDiscoveryService>().RunAsync(ct);
             var message = summary.SkippedReason ?? (summary.Problems.Count == 0 ? null : string.Join(" ", summary.Problems));
             await runs.FinishAsync(runKey.Value, summary.Status, summary, message);
-            logger.LogInformation("AD Account Discovery ({TriggeredBy}): {Status}, {Accounts} accounts from {Read} of {Domains} domains.",
-                triggeredBy, summary.Status, summary.AccountsFound, summary.DomainsRead, summary.DomainCount);
+            logger.LogInformation("AD Account Discovery ({TriggeredBy}): {Status}, {Accounts} accounts and {Computers} computers ({Created} new targets) from {Read} of {Domains} domains.",
+                triggeredBy, summary.Status, summary.AccountsFound, summary.TargetsFound, summary.TargetsCreated, summary.DomainsRead, summary.DomainCount);
         }
         catch (Exception ex)
         {

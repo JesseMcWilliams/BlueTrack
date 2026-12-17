@@ -10,7 +10,8 @@ namespace BlueTrack.Api.Tests.Integration;
 /// users only an OU search finds). FindUsers searches every user of the domain, like an LDAP search would, and records
 /// each call. D-385: FindUsersUnderAsync finds the domain's users by their DistinguishedName, in pages of
 /// <see cref="PageSize"/>, and records each OU it was asked for; a container exists when a user is in or under it, or
-/// it is named in <paramref name="otherContainers"/>.
+/// it is named in <paramref name="otherContainers"/>. D-386: FindComputersUnderAsync finds <see cref="ComputersByDomain"/>
+/// the same way, and records each OU in <see cref="ComputerOuSearches"/>.
 /// </summary>
 public sealed class FakeAdDirectory(
     Dictionary<string, Dictionary<string, DirectoryUser[]>> groupsByDomain,
@@ -21,6 +22,8 @@ public sealed class FakeAdDirectory(
     public List<(string Domain, string Attribute, int ValueCount)> FindCalls { get; } = [];
     public List<(string Domain, string DistinguishedName, bool IncludeSubtree)> OuSearches { get; } = [];
     public int PageSize { get; init; } = 2;
+    public Dictionary<string, DirectoryComputer[]> ComputersByDomain { get; init; } = [];
+    public List<(string Domain, string DistinguishedName, bool IncludeSubtree)> ComputerOuSearches { get; } = [];
 
     public Task<IAdDirectorySession?> OpenAsync(LdapConfig config)
     {
@@ -34,7 +37,8 @@ public sealed class FakeAdDirectory(
     {
         if (!groupsByDomain.TryGetValue(config.DomainName, out var groups)) return Task.FromResult<string?>("The domain can't be read.");
         var exists = (otherContainers ?? []).Any(c => string.Equals(DistinguishedNames.Normalize(c), DistinguishedNames.Normalize(distinguishedName), StringComparison.OrdinalIgnoreCase))
-            || AllUsers(groups, otherUsersByDomain?.GetValueOrDefault(config.DomainName) ?? []).Any(u => DistinguishedNames.IsUnder(u.DistinguishedName, distinguishedName));
+            || AllUsers(groups, otherUsersByDomain?.GetValueOrDefault(config.DomainName) ?? []).Any(u => DistinguishedNames.IsUnder(u.DistinguishedName, distinguishedName))
+            || ComputersByDomain.GetValueOrDefault(config.DomainName, []).Any(c => DistinguishedNames.IsUnder(c.DistinguishedName, distinguishedName));
         return Task.FromResult(exists ? null : "There is no such object on the server.");
     }
 
@@ -68,17 +72,30 @@ public sealed class FakeAdDirectory(
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             owner.OuSearches.Add((domain, distinguishedName, includeSubtree));
-            var found = AllUsers(groups, others)
-                .Where(u => u.DistinguishedName is not null && (includeSubtree
-                    ? DistinguishedNames.IsUnder(u.DistinguishedName, distinguishedName) && !DistinguishedNames.Normalize(u.DistinguishedName).Equals(DistinguishedNames.Normalize(distinguishedName), StringComparison.OrdinalIgnoreCase)
-                    : string.Equals(Parent(u.DistinguishedName), DistinguishedNames.Normalize(distinguishedName), StringComparison.OrdinalIgnoreCase)))
-                .ToList();
+            var found = AllUsers(groups, others).Where(u => IsFound(u.DistinguishedName, distinguishedName, includeSubtree)).ToList();
             foreach (var page in found.Chunk(owner.PageSize))
             {
                 await Task.Yield();
                 yield return page;
             }
         }
+
+        public async IAsyncEnumerable<IReadOnlyList<DirectoryComputer>> FindComputersUnderAsync(string distinguishedName, bool includeSubtree,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            owner.ComputerOuSearches.Add((domain, distinguishedName, includeSubtree));
+            var found = owner.ComputersByDomain.GetValueOrDefault(domain, []).Where(c => IsFound(c.DistinguishedName, distinguishedName, includeSubtree)).ToList();
+            foreach (var page in found.Chunk(owner.PageSize))
+            {
+                await Task.Yield();
+                yield return page;
+            }
+        }
+
+        private static bool IsFound(string? dn, string container, bool includeSubtree) =>
+            dn is not null && (includeSubtree
+                ? DistinguishedNames.IsUnder(dn, container) && !DistinguishedNames.Normalize(dn).Equals(DistinguishedNames.Normalize(container), StringComparison.OrdinalIgnoreCase)
+                : string.Equals(Parent(dn), DistinguishedNames.Normalize(container), StringComparison.OrdinalIgnoreCase));
 
         private static string Parent(string dn)
         {

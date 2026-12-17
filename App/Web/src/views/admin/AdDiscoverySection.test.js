@@ -99,16 +99,18 @@ describe('AdDiscoverySection.vue', () => {
 
   // D-385: the OUs discovery searches, with their base risk score and class.
   const choose = (form, name, text) => form.findAll(`select[name="${name}"] option`).find(o => o.text() === text).setSelected()
-  const SCOPE = { adDiscoveryScopeKey: 7, ldapConfigKey: 1, domainName: 'corp.example', distinguishedName: 'OU=Svc,DC=corp,DC=example', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 600, assignClass: 'Service' }
-  const EXCLUDE = { adDiscoveryScopeKey: 8, ldapConfigKey: 1, domainName: 'corp.example', distinguishedName: 'OU=Old,OU=Svc,DC=corp,DC=example', isExclude: true, includeSubtree: true, isEnabled: false, baseRiskScore: 0, assignClass: null }
+  const SCOPE = { adDiscoveryScopeKey: 7, ldapConfigKey: 1, domainName: 'corp.example', distinguishedName: 'OU=Svc,DC=corp,DC=example', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 600, assignClass: 'Service', findUsers: true, findComputers: false }
+  const EXCLUDE = { adDiscoveryScopeKey: 8, ldapConfigKey: 1, domainName: 'corp.example', distinguishedName: 'OU=Old,OU=Svc,DC=corp,DC=example', isExclude: true, includeSubtree: true, isEnabled: false, baseRiskScore: 0, assignClass: null, findUsers: true, findComputers: true }
+  // D-386: an OU searched for computers only.
+  const COMPUTERS = { adDiscoveryScopeKey: 9, ldapConfigKey: 1, domainName: 'corp.example', distinguishedName: 'OU=PCs,DC=corp,DC=example', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 300, assignClass: null, findUsers: false, findComputers: true }
 
   it('lists the OUs searched and left out', async () => {
     routeFetch({ 'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [SCOPE, EXCLUDE] }) })
     const wrapper = await mountSection()
 
     const rows = wrapper.findAll('table.scopes tbody tr').map(r => r.findAll('td').map(td => td.text()))
-    expect(rows[0].slice(0, 7)).toEqual(['corp.example', 'OU=Svc,DC=corp,DC=example', 'Include', 'This OU and the OUs under it', '600', 'Service', 'Yes'])
-    expect(rows[1].slice(2, 7)).toEqual(['Exclude', 'This OU and the OUs under it', '—', '—', 'No'])
+    expect(rows[0].slice(0, 8)).toEqual(['corp.example', 'OU=Svc,DC=corp,DC=example', 'Include', 'Users', 'This OU and the OUs under it', '600', 'Service', 'Yes'])
+    expect(rows[1].slice(2, 8)).toEqual(['Exclude', '—', 'This OU and the OUs under it', '—', '—', 'No'])
   })
 
   it('says when no OU is set', async () => {
@@ -139,7 +141,7 @@ describe('AdDiscoverySection.vue', () => {
     await form.trigger('submit')
     await flushPromises()
     const posts = globalThis.fetch.mock.calls.filter(([url, o]) => url === '/api/admin/ad-discovery/scopes' && o?.method === 'POST')
-    expect(JSON.parse(posts[1][1].body)).toEqual({ ldapConfigKey: 1, distinguishedName: 'OU=Svc,DC=corp,DC=example', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 600, assignClass: 'Service' })
+    expect(JSON.parse(posts[1][1].body)).toEqual({ ldapConfigKey: 1, distinguishedName: 'OU=Svc,DC=corp,DC=example', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 600, assignClass: 'Service', findUsers: true, findComputers: false })
     expect(wrapper.text()).toContain('Saved. The next run uses it.')
   })
 
@@ -178,5 +180,41 @@ describe('AdDiscoverySection.vue', () => {
 
     const put = globalThis.fetch.mock.calls.find(([, o]) => o?.method === 'PUT')
     expect(JSON.parse(put[1].body)).toMatchObject({ isExclude: true, baseRiskScore: 0, assignClass: null })
+  })
+
+  // D-386: computers.
+  it('lists an OU searched for computers, with no class', async () => {
+    routeFetch({ 'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [COMPUTERS] }) })
+    const wrapper = await mountSection()
+    const row = wrapper.find('table.scopes tbody tr').findAll('td').map(td => td.text())
+    expect(row.slice(2, 8)).toEqual(['Include', 'Computers', 'This OU and the OUs under it', '300', '—', 'Yes'])
+  })
+
+  it('adds an OU for computers only: no class is asked for or sent', async () => {
+    routeFetch({
+      'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [] }),
+      'POST /api/admin/ad-discovery/scopes': jsonResponse({ adDiscoveryScopeKey: 9 }, true, 201)
+    })
+    const wrapper = await mountSection()
+    const form = wrapper.find('form.scope-form')
+    await choose(form, 'ldapConfigKey', 'corp.example')
+    await form.find('input[name="distinguishedName"]').setValue('OU=PCs,DC=corp,DC=example')
+    await choose(form, 'assignClass', 'Service')
+    await form.find('input[name="findComputers"]').setValue(true)
+    await form.find('input[name="findUsers"]').setValue(false)
+    expect(form.find('select[name="assignClass"]').exists()).toBe(false)
+    await form.find('input[name="baseRiskScore"]').setValue(300)
+    await form.trigger('submit')
+    await flushPromises()
+
+    const post = globalThis.fetch.mock.calls.find(([url, o]) => url === '/api/admin/ad-discovery/scopes' && o?.method === 'POST')
+    expect(JSON.parse(post[1].body)).toMatchObject({ baseRiskScore: 300, assignClass: null, findUsers: false, findComputers: true })
+  })
+
+  it('shows the computers a run found', async () => {
+    const run = { ...STATUS.recentRuns[0], status: 'Succeeded', domainsRead: 2, message: null, targetsFound: 1200, targetsCreated: 35 }
+    routeFetch({ 'GET /api/admin/ad-discovery': jsonResponse({ ...STATUS, scopes: [], recentRuns: [run] }) })
+    const wrapper = await mountSection()
+    expect(wrapper.text()).toContain('40 accounts from 2 of 2 domains; 1,200 computers (35 new targets)')
   })
 })

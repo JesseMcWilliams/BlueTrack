@@ -1,6 +1,6 @@
 # Planning: AD discovery by OU, and a Service account class
 
-> **Stage: Planning.** Proposed 2026-12-16 from a customer's requests (`Planning_Backlog.md`, "A customer's requests"). **Approved by the user, 2026-12-16** (decisions at the end). **Step 1 built as D-385** (2026-12-16; see the decision register for what was built). Steps 2 and 3 are not built. The customer's answers (which OUs, which object types, how many objects) set the scopes on the Data Sources page; they don't change the build.
+> **Stage: Planning.** Proposed 2026-12-16 from a customer's requests (`Planning_Backlog.md`, "A customer's requests"). **Approved by the user, 2026-12-16** (decisions at the end). **Step 1 built as D-385** (2026-12-16) and **step 2 as D-386** (2026-12-17); see the decision register for what was built. Step 3 is not built. The customer's answers (which OUs, which object types, how many objects) set the scopes on the Data Sources page; they don't change the build.
 
 ## The problem
 
@@ -37,6 +37,8 @@ Some are created without telling the identity team, and the tool that tells them
 ### Step 2: computers by OU become targets
 
 A scope can also read **computer** objects (`(objectCategory=computer)`). Each computer becomes or updates a Target: identifiers ADGuid, ADSid, Hostname (sAMAccountName without `$`) and FQDN (`dNSHostName`); type Server or Workstation from `operatingSystem` (contains "Server" or not); discovery source "AD discovery". Existing targets are matched by the same identifier rules as the target import (strong identifiers merge; a weak match goes to Target Match Review). This is what gives the 2,000 workstations their targets, and lets the address-derived links (D-193) find them. A computer no longer found is left as it is (targets are inventory; an analyst deletes them).
+
+**Built as (D-386):** a scope has **Find users** and **Find computers**. Disabled computers are skipped. Workstations get the type Desktop (the type list has no Workstation). A match never overwrites the Target's name, score or description (discovery runs nightly; an import row still does, D-316/D-322); it adds missing identifiers and retypes an `Other` Target. A Target with a different ADGuid or ADSid isn't matched by hostname. No weak identifier is read, so nothing reaches Target Match Review.
 
 ### Step 3: groups by OU become Access Groups
 
