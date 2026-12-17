@@ -67,6 +67,7 @@
     "kpiSummary": "KPI Summary",
     "trends": "Trends",
     "cpmHealth": "CPM Health",
+    "accountUse": "Logon and Reconcile Accounts",
     "safeAccess": "Safe Access",
     "safeAdministrators": "Safe Administrators",
     "groups": {
@@ -496,5 +497,24 @@
     "colManaged": "Managed by the CPM",
     "colOwner": "Owner",
     "action": "{action} ({result})"
+  },
+  "accountUse": {
+    "title": "Logon and Reconcile Accounts",
+    "hint": "Accounts that other accounts use as their logon or reconcile account, from PVWA's account details (Self-Hosted). If one of these fails or is deleted, the CPM can't log on to or reconcile the accounts that depend on it, so failing and deleted ones are listed first, then the most used. An account BlueTrack doesn't track is named as PVWA gives it (Safe\\Name).",
+    "loadFailed": "Couldn't load the logon and reconcile accounts: {error}",
+    "empty": "No account is used as another account's logon or reconcile account.",
+    "colAccount": "Account",
+    "colAddress": "Address",
+    "colSafe": "Safe",
+    "colLogonFor": "Logon account for",
+    "colReconcileFor": "Reconcile account for",
+    "colUsedInSafes": "Used in Safes",
+    "colCpmStatus": "CPM status",
+    "colLastVerified": "Last verified",
+    "colLastReconciled": "Last reconciled",
+    "colLastChanged": "Last changed",
+    "notTracked": "(not in BlueTrack)",
+    "deleted": "(deleted)",
+    "failingSince": "since {date}"
   }
 }

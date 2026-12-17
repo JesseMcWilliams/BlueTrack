@@ -29,6 +29,7 @@ public static class ReportExports
     public static readonly ReportExportInfo Trends = new("trends", "Trends", "Trends");
     public static readonly ReportExportInfo AuditLog = new("audit-log", "AuditLog", "Audit Log");
     public static readonly ReportExportInfo CpmHealth = new("cpm-health", "CpmHealth", "CPM Health");   // D-288
+    public static readonly ReportExportInfo AccountUse = new("account-use", "LogonAndReconcileAccounts", "Logon and Reconcile Accounts");   // D-390
     public static readonly ReportExportInfo Accounts = new("accounts", "Accounts", "Accounts");   // D-318
     public static readonly ReportExportInfo SafeAdministrators = new("safe-administrators", "SafeAdministrators", "Safe Administrators");   // D-335
     public static readonly ReportExportInfo SafeAdministratorsByPerson = new("safe-administrators-by-person", "SafeAdministratorsByPerson", "Safe Administrators by person");   // D-335
@@ -37,6 +38,15 @@ public static class ReportExports
     // The pages show every date as yyyy-MM-dd (formatDate), so the exports do too.
     private static DateOnly? Day(DateTime? value) => value is { } v ? DateOnly.FromDateTime(v) : null;
     private static string YesNo(bool value) => value ? "Yes" : "No";
+
+    /// <summary>D-390: "Logon (2); Reconcile (5)", as the Accounts list's Used as column; null when neither.</summary>
+    public static string? UsedAs(int logon, int reconcile)
+    {
+        var parts = new List<string>();
+        if (logon > 0) parts.Add($"Logon ({logon})");
+        if (reconcile > 0) parts.Add($"Reconcile ({reconcile})");
+        return parts.Count == 0 ? null : string.Join("; ", parts);
+    }
 
     public static readonly IReadOnlyList<ExportColumn<AccountProgressSummary>> OverdueAtRiskColumns =
     [
@@ -130,6 +140,7 @@ public static class ReportExports
         // D-382: read only, like the identity columns; the import ignores them.
         new("CPM Status", r => r.CPMStatus),
         new("Managed by the CPM", r => r.AutoManaged is { } managed ? YesNo(managed) : null),
+        new("Used As", r => UsedAs(r.UsedAsLogonCount, r.UsedAsReconcileCount)),   // D-390, read only
         new("Stage", r => r.StageName),
         new("Status", r => r.StatusName),
         new("Risk Level", r => r.RiskLevelName),
@@ -275,6 +286,25 @@ public static class ReportExports
         new("Manage Safe Members", r => r.ManageSafeMembersSafes),
         new("Full rights", r => r.FullRightsSafes),
         new("Built-in", r => YesNo(r.IsBuiltIn))
+    ];
+
+    /// <summary>D-390: as AccountUseReport.vue's grid.</summary>
+    public static readonly IReadOnlyList<ExportColumn<AccountUseReportRow>> AccountUseColumns =
+    [
+        new("Account", r => r.CyberArkName),
+        new("Username", r => r.UserName),
+        new("Address", r => r.Address),
+        new("Safe", r => r.SafeName),
+        new("Source", r => r.SourceSystemName),
+        new("In BlueTrack", r => r.AccountKey is null ? "No" : r.IsDeleted ? "Deleted" : "Yes"),
+        new("Logon account for", r => r.LogonUses),
+        new("Reconcile account for", r => r.ReconcileUses),
+        new("Used in Safes", r => r.UsingSafes),
+        new("CPM Status", r => r.CPMStatus),
+        new("Failing since", r => Day(r.CpmFailureSince)),
+        new("Last verified", r => Day(r.LastVerifiedDate)),
+        new("Last reconciled", r => Day(r.LastReconciledDate)),
+        new("Last changed", r => Day(r.LastCPMModifiedDate))
     ];
 
     /// <summary>D-288: as CpmHealth.vue's grid.</summary>

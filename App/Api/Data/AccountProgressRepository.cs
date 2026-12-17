@@ -29,7 +29,8 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         ["riskScoreBandName"] = "band.RiskOrder",
         ["safeName"] = "sf.SafeName",   // D-308
         ["cpmStatus"] = "fa.CPMStatus",   // D-358
-        ["autoManaged"] = "fa.AutoManaged"
+        ["autoManaged"] = "fa.AutoManaged",
+        ["usedAs"] = "used.UseCount"   // D-390
     };
 
     // D-124 Phase 3: shared between GetSummaryListAsync and
@@ -51,6 +52,9 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         LEFT JOIN dbo.fact_account lfa          ON lfa.AccountKey = lnk.LinkedAccountKey
         -- D-308: the account's Safe, shown, sortable and a filter (from the Safe's page).
         LEFT JOIN dbo.dim_safe sf               ON sf.SafeKey = fa.SafeKey
+        -- D-390: how many current accounts use this one as their logon or reconcile account.
+        OUTER APPLY (SELECT COUNT(*) AS UseCount, ISNULL(SUM(CASE WHEN au.UseType = N'Logon' THEN 1 ELSE 0 END), 0) AS LogonUses
+                     FROM dbo.vw_account_use au WHERE au.UsedAccountKey = fa.AccountKey) used
         -- D-185: deleted accounts are hidden unless asked for ("Show" or "Only").
         WHERE (CASE @DeletedFilter WHEN 'Show' THEN 1 WHEN 'Only' THEN fa.IsDeleted ELSE 1 - fa.IsDeleted END) = 1
           -- D-212: a feed account linked to a CyberArk account is hidden (the CyberArk one shows) unless asked for.
@@ -60,6 +64,9 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
           AND (@RiskLevelName IS NULL OR rl.RiskLevelName = @RiskLevelName)
           AND (@OwnerContains IS NULL OR fap.OwnerName LIKE '%' + @OwnerContains + '%')
           AND (@SafeKey IS NULL OR fa.SafeKey = @SafeKey)
+          -- D-390: used as another account's logon account, reconcile account, or either.
+          AND (@UsedAs IS NULL OR (@UsedAs = 'Any' AND used.UseCount > 0) OR (@UsedAs = 'Logon' AND used.LogonUses > 0)
+               OR (@UsedAs = 'Reconcile' AND used.UseCount > used.LogonUses))
           AND (@SearchPattern IS NULL OR fa.UserName LIKE @SearchPattern OR fa.Address LIKE @SearchPattern OR fa.AccountName LIKE @SearchPattern)
           -- UI review W7-1: the KPI Summary's counts (D-143), so each count can open the accounts behind it.
           AND (@Kpi IS NULL OR @Kpi = 'total'
@@ -99,7 +106,8 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         string? deleted = null,
         string? linked = null,
         string? kpi = null,
-        int? safeKey = null)
+        int? safeKey = null,
+        string? usedAs = null)
     {
         using var connection = connectionFactory.Create();
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
@@ -128,6 +136,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
                     stg.StageName,
                     sts.StatusName,
                     fa.CPMStatus, fa.AutoManaged,
+                    used.LogonUses AS UsedAsLogonCount, used.UseCount - used.LogonUses AS UsedAsReconcileCount,
                     rl.RiskLevelName,
                     fap.OwnerName,
                     fap.TargetRemediationDate,
@@ -161,6 +170,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             LinkedFilter = NormalizeLinked(linked),
             Kpi = NormalizeKpi(kpi),
             SafeKey = safeKey,
+            UsedAs = NormalizeUsedAs(usedAs),
             Offset = PagingParams.Offset(normalizedPage, normalizedPageSize),
             PageSize = normalizedPageSize
         });
@@ -184,7 +194,8 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         string? deleted = null,
         string? linked = null,
         string? kpi = null,
-        int? safeKey = null)
+        int? safeKey = null,
+        string? usedAs = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"SELECT COUNT(*) {FilterFromSql}";
@@ -198,7 +209,8 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             DeletedFilter = NormalizeDeleted(deleted),
             LinkedFilter = NormalizeLinked(linked),
             Kpi = NormalizeKpi(kpi),
-            SafeKey = safeKey
+            SafeKey = safeKey,
+            UsedAs = NormalizeUsedAs(usedAs)
         });
     }
 
@@ -208,7 +220,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
     /// the caller compares against GetFilteredCountAsync to know if there were more.
     /// </summary>
     public async Task<IReadOnlyList<long>> GetFilteredKeysAsync(
-        string? stageName, string? statusName, string? riskLevelName, string? ownerContains, string? search, int limit, string? deleted = null, string? linked = null, string? kpi = null, int? safeKey = null)
+        string? stageName, string? statusName, string? riskLevelName, string? ownerContains, string? search, int limit, string? deleted = null, string? linked = null, string? kpi = null, int? safeKey = null, string? usedAs = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"SELECT TOP (@Limit) fa.AccountKey {FilterFromSql} ORDER BY fa.AccountName, fa.AccountKey";
@@ -223,6 +235,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             LinkedFilter = NormalizeLinked(linked),
             Kpi = NormalizeKpi(kpi),
             SafeKey = safeKey,
+            UsedAs = NormalizeUsedAs(usedAs),
             Limit = limit
         })).AsList();
     }
@@ -233,12 +246,13 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
     /// </summary>
     public async Task<IReadOnlyList<AccountProgressExportRow>> GetExportRowsAsync(
         string? stageName, string? statusName, string? riskLevelName, string? ownerContains,
-        IReadOnlyList<(string Field, bool Descending)>? sortBy, string? search, string? deleted, string? linked, string? kpi, int? safeKey, int limit)
+        IReadOnlyList<(string Field, bool Descending)>? sortBy, string? search, string? deleted, string? linked, string? kpi, int? safeKey, int limit, string? usedAs = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"""
             SELECT TOP (@Limit)
                    fa.AccountKey, fa.UserName, fa.Address, fa.AccountName, sf.SafeName, fa.CPMStatus, fa.AutoManaged,
+                   used.LogonUses AS UsedAsLogonCount, used.UseCount - used.LogonUses AS UsedAsReconcileCount,
                    stg.StageName, sts.StatusName, rl.RiskLevelName,
                    (SELECT t.AccountTypeName FROM dbo.dim_account_type t WHERE t.AccountTypeKey = fap.AccountTypeKey) AS AccountTypeName,
                    (SELECT r.SORName FROM dbo.dim_source_of_record r WHERE r.SORKey = fap.SORKey) AS SORName,
@@ -259,6 +273,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             LinkedFilter = NormalizeLinked(linked),
             Kpi = NormalizeKpi(kpi),
             SafeKey = safeKey,
+            UsedAs = NormalizeUsedAs(usedAs),
             Limit = limit
         })).AsList();
     }
@@ -272,6 +287,15 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         "managed" => "managed",
         "compliant" => "compliant",
         "archived" => "archived",
+        _ => null
+    };
+
+    /// <summary>D-390: "Logon", "Reconcile" or "Any" (either), or null for no filter; an unknown value is ignored.</summary>
+    private static string? NormalizeUsedAs(string? usedAs) => usedAs?.ToLowerInvariant() switch
+    {
+        "logon" => "Logon",
+        "reconcile" => "Reconcile",
+        "any" => "Any",
         _ => null
     };
 
@@ -352,7 +376,21 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             CROSS JOIN web.app_config iac
             WHERE fap.AccountKey = @AccountKey
             """;
-        return await connection.QuerySingleOrDefaultAsync<AccountProgressDetail>(sql, new { AccountKey = accountKey });
+        var detail = await connection.QuerySingleOrDefaultAsync<AccountProgressDetail>(sql, new { AccountKey = accountKey });
+        if (detail is not null)
+        {
+            // D-390: the accounts that use this one as their logon or reconcile account.
+            detail.UsedBy = (await connection.QueryAsync<AccountUse>("""
+                SELECT au.UseType, ua.AccountKey, ua.AccountName, ua.UserName, ua.Address, us.SafeKey, us.SafeName,
+                       CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.fact_account_progress p WHERE p.AccountKey = ua.AccountKey) THEN 1 ELSE 0 END AS BIT) AS HasPage
+                FROM dbo.vw_account_use au
+                JOIN dbo.fact_account ua ON ua.AccountKey = au.AccountKey
+                LEFT JOIN dbo.dim_safe us ON us.SafeKey = ua.SafeKey
+                WHERE au.UsedAccountKey = @AccountKey
+                ORDER BY CASE au.UseType WHEN N'Logon' THEN 0 ELSE 1 END, us.SafeName, ua.UserName, ua.AccountName, ua.AccountKey
+                """, new { AccountKey = accountKey })).AsList();
+        }
+        return detail;
     }
 
     /// <summary>

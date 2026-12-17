@@ -47,6 +47,11 @@ const formKeyByFieldName = {
 const fieldMetadata = ref([])
 const referenceData = ref({})
 const detail = ref(null)
+// D-390: the accounts that use this one as their logon account, then as their reconcile account.
+const usedByGroups = computed(() => [
+  { type: 'Logon', labelKey: 'pages.accountProgressDetail.usedAsLogonBy', accounts: (detail.value?.usedBy ?? []).filter(u => u.useType === 'Logon') },
+  { type: 'Reconcile', labelKey: 'pages.accountProgressDetail.usedAsReconcileBy', accounts: (detail.value?.usedBy ?? []).filter(u => u.useType === 'Reconcile') }
+])
 const form = ref({})
 const reason = ref('')
 
@@ -615,6 +620,20 @@ onUnmounted(releaseLock)
           <span v-if="detail.folder || detail.isSelfHosted" class="account-progress-identity-item account-folder"><strong>{{ t('pages.accountProgressDetail.folder') }}</strong> {{ detail.folder ?? t('pages.accountProgressDetail.folderNotRead') }}</span>
           <span v-if="detail.accountId" class="account-progress-identity-item account-id"><strong>{{ t('pages.accountProgressDetail.accountId') }}</strong> {{ detail.accountId }}</span>
         </p>
+        <!-- D-390: the accounts that use this one as their logon or reconcile account. -->
+        <div v-if="detail.usedBy?.length" class="account-used-by">
+          <template v-for="group in usedByGroups" :key="group.type">
+            <p v-if="group.accounts.length" class="account-progress-identity-secondary"><strong>{{ t(group.labelKey, { count: group.accounts.length }, group.accounts.length) }}</strong></p>
+            <ul v-if="group.accounts.length" :class="'used-by-' + group.type.toLowerCase()">
+              <li v-for="use in group.accounts" :key="use.accountKey">
+                <router-link v-if="use.hasPage" :to="{ name: 'account-progress-detail', params: { accountKey: use.accountKey } }">{{ use.userName || use.accountName }}</router-link>
+                <template v-else>{{ use.userName || use.accountName }}</template>
+                <template v-if="use.address">{{ ' ' + t('pages.accountProgressDetail.usedByOn', { address: use.address }) }}</template>
+                <template v-if="use.safeName">{{ ' ' + t('pages.accountProgressDetail.usedByInSafe', { safe: use.safeName }) }}</template>
+              </li>
+            </ul>
+          </template>
+        </div>
         <!-- D-283: which Progress Rule moved the account to its stage. -->
         <p v-if="detail.lastAdvancedByRuleName" class="account-progress-identity-secondary moved-by-rule">{{ t('pages.accountProgressDetail.movedByRule', { rule: detail.lastAdvancedByRuleName, date: formatUtcDateTime(detail.lastAdvancedAt) }) }}</p>
         <!-- D-298: the archive rule that archived it (cleared when the status changes). -->

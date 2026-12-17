@@ -58,6 +58,7 @@ const OTHER = {
   'risk-exceptions-bulk-import': 'ApproveExceptions',
   'risk-exceptions-approval-worklist': 'ApproveExceptions',
   'reports-cpm-health': 'ViewDashboard',
+  'reports-account-use': 'ViewDashboard',   // D-390
   'reports-cyberark-applications': 'ViewDashboard',
   'reports-decom-accounts': 'ViewDashboard',
   'reports-decom-safes': 'ViewDashboard',
@@ -80,7 +81,7 @@ export const REPORT_PAGES = [
   'reports-overdue-worklist', 'reports-stage-status-summary', 'reports-kpi-summary', 'reports-trends',
   'reports-reconciliation-review', 'reports-possible-matches', 'reports-unresolved-entitlement-members',
   'reports-discovered-accounts', 'reports-dna-accounts', 'reports-dna-hard-coded-credentials', 'reports-risk-score', 'reports-risk-exception-sod',
-  'reports-safe-access', 'reports-safe-administrators', 'reports-cyberark-applications', 'reports-cpm-health', 'reports-decom-safes', 'reports-decom-accounts'
+  'reports-safe-access', 'reports-safe-administrators', 'reports-cyberark-applications', 'reports-cpm-health', 'reports-account-use', 'reports-decom-safes', 'reports-decom-accounts'
 ]
 
 export function canOpen(rights, name) {
