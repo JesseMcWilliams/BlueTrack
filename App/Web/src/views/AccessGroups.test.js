@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import AccessGroups from './AccessGroups.vue'
+import { formatDate } from '../utils/formatDate'
 
 // D-128/D-129: Delete now awaits the shared confirmDelete(...) dialog
 // (mounted separately in App.vue, not present in this isolated mount) --
@@ -116,6 +117,14 @@ describe('AccessGroups.vue', () => {
     expect(wrapper.text()).toContain('Domain') // SOR Type column
     expect(wrapper.text()).toContain('company.com') // SOR Address column
     expect(wrapper.text()).toContain('AD Discovery') // Discovery Source column
+  })
+
+  // D-387: a group its discovery OU no longer finds is marked.
+  it('marks a group AD discovery no longer finds', async () => {
+    mockInitialLoad({ groups: [{ ...sampleGroup, discoverySource: 'AD discovery', adMissingSince: '2026-12-17T09:00:00Z' }] })
+    const wrapper = mount(AccessGroups, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+    expect(wrapper.find('.ad-missing').text()).toBe(`(not found in AD since ${formatDate('2026-12-17T09:00:00Z')})`)
   })
 
   it('shows the "Showing N of M matching (of total)" count summary once both headers are known', async () => {

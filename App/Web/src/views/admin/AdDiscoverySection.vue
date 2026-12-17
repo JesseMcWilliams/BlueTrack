@@ -5,6 +5,7 @@
 // D-385: the OUs it searches for users (Include) or leaves out of those searches (Exclude), per domain, each with a
 // base risk score and an optional class; the OU is checked against the directory on save, or with Check.
 // D-386: an Include OU finds users, computers (each becomes a Target) or both; the runs show the computers found.
+// D-387: or groups (each security group becomes an Access Group); the runs show the groups found and those missing.
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatRunTime } from './dataFeedFormat'
@@ -102,13 +103,16 @@ const checkResult = ref(null)
 const scopeBusy = ref(false)
 
 function emptyScope() {
-  return { ldapConfigKey: '', distinguishedName: '', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 0, assignClass: '', findUsers: true, findComputers: false }
+  return { ldapConfigKey: '', distinguishedName: '', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 0, assignClass: '', findUsers: true, findComputers: false, findGroups: false }
 }
 
 function findsLabel(scope) {
   if (scope.isExclude) return '—'
-  if (scope.findUsers && scope.findComputers) return t('admin.adDiscovery.findsBoth')
-  return scope.findComputers ? t('admin.adDiscovery.findsComputers') : t('admin.adDiscovery.findsUsers')
+  return [
+    scope.findUsers && t('admin.adDiscovery.findsUsers'),
+    scope.findComputers && t('admin.adDiscovery.findsComputers'),
+    scope.findGroups && t('admin.adDiscovery.findsGroups')
+  ].filter(Boolean).join(', ')
 }
 
 function classLabel(value) {
@@ -133,7 +137,8 @@ async function editScope(scope) {
     baseRiskScore: scope.baseRiskScore,
     assignClass: scope.assignClass ?? '',
     findUsers: scope.findUsers,
-    findComputers: scope.findComputers
+    findComputers: scope.findComputers,
+    findGroups: scope.findGroups
   }
   scopeError.value = null
   scopeNotice.value = null
@@ -153,7 +158,8 @@ function scopeBody() {
     // The class applies to users only.
     assignClass: scopeForm.value.isExclude || !scopeForm.value.findUsers ? null : (scopeForm.value.assignClass || null),
     findUsers: scopeForm.value.findUsers,
-    findComputers: scopeForm.value.findComputers
+    findComputers: scopeForm.value.findComputers,
+    findGroups: scopeForm.value.findGroups
   }
 }
 
@@ -290,6 +296,7 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
             <legend>{{ t('admin.adDiscovery.scopeFinds') }}</legend>
             <label><input v-model="scopeForm.findUsers" name="findUsers" type="checkbox" /> {{ t('admin.adDiscovery.findUsers') }}</label>
             <label><input v-model="scopeForm.findComputers" name="findComputers" type="checkbox" /> {{ t('admin.adDiscovery.findComputers') }}</label>
+            <label><input v-model="scopeForm.findGroups" name="findGroups" type="checkbox" /> {{ t('admin.adDiscovery.findGroups') }}</label>
           </fieldset>
           <label class="field-label"><span class="field-label-text">{{ t('admin.adDiscovery.scopeBaseRisk') }}</span>
             <input v-model.number="scopeForm.baseRiskScore" name="baseRiskScore" type="number" min="0" max="1000" required /></label>
@@ -322,7 +329,7 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
             <td>{{ formatRunTime(run.startedAt) }}</td>
             <td>{{ run.triggeredBy }}</td>
             <td><strong :class="`outcome-${run.status}`">{{ run.status }}</strong></td>
-            <td><template v-if="run.domainCount">{{ t('admin.adDiscovery.foundValue', { accounts: formatCount(run.accountsFound), read: formatCount(run.domainsRead), domains: formatCount(run.domainCount) }) }}<template v-if="run.targetsFound">{{ t('admin.adDiscovery.foundTargetsValue', { computers: formatCount(run.targetsFound), created: formatCount(run.targetsCreated ?? 0) }) }}</template></template></td>
+            <td><template v-if="run.domainCount">{{ t('admin.adDiscovery.foundValue', { accounts: formatCount(run.accountsFound), read: formatCount(run.domainsRead), domains: formatCount(run.domainCount) }) }}<template v-if="run.targetsFound">{{ t('admin.adDiscovery.foundTargetsValue', { computers: formatCount(run.targetsFound), created: formatCount(run.targetsCreated ?? 0) }) }}</template><template v-if="run.groupsFound || run.groupsMissing">{{ t('admin.adDiscovery.foundGroupsValue', { groups: formatCount(run.groupsFound ?? 0), created: formatCount(run.groupsCreated ?? 0), missing: formatCount(run.groupsMissing ?? 0) }) }}</template></template></td>
             <td>{{ run.message }}</td>
           </tr>
         </tbody>

@@ -18,6 +18,7 @@ import { useListStateStore } from '../stores/listState'
 import { flash, savedMessage } from '../composables/useFlash'
 import Combobox from '../components/Combobox.vue'
 import { useI18n } from 'vue-i18n'
+import { formatDate } from '../utils/formatDate'
 
 const { t } = useI18n()
 
@@ -125,7 +126,12 @@ function cancel() {
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="loadError" role="alert">{{ loadError }}</p>
 
-    <form v-else @submit.prevent="save">
+    <template v-else>
+      <!-- D-387: found by AD discovery, and whether its OU still finds it. -->
+      <p v-if="editing.adMissingSince" class="ad-missing" role="note">{{ t('pages.accessGroupEdit.adMissing', { date: formatDate(editing.adMissingSince), ou: editing.adScopeDistinguishedName ?? '—' }) }}</p>
+      <p v-else-if="editing.adScopeDistinguishedName" class="hint">{{ t('pages.accessGroupEdit.adFound', { ou: editing.adScopeDistinguishedName }) }}</p>
+    </template>
+    <form v-if="!loading && !loadError" @submit.prevent="save">
       <p><label class="field-label"><span class="field-label-text">{{ t('pages.accessGroupEdit.name') }}</span> <input v-model="editing.groupName" required /></label></p>
       <p><label class="field-label"><span class="field-label-text">{{ t('pages.accessGroupEdit.identifier') }}</span> <input v-model="editing.groupIdentifier" required /></label></p>
       <p>

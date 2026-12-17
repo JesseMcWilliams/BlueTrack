@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
+import { formatDate } from '../utils/formatDate'
 import AccessGroupEdit from './AccessGroupEdit.vue'
 import { useFlashState } from '../composables/useFlash'
 
@@ -80,6 +81,26 @@ describe('AccessGroupEdit.vue', () => {
     expect(wrapper.text()).toContain('Edit Access Group')
     const sorAddressInput = wrapper.findAll('input').find(i => i.element.value === 'company.com')
     expect(sorAddressInput).toBeTruthy()
+  })
+
+  // D-387.
+  it('says which discovery OU found the group, and since when it no longer does', async () => {
+    mockReferenceData()
+    sampleGroup.adScopeDistinguishedName = 'OU=Admin Groups,DC=company,DC=com'
+    try {
+      let wrapper = mount(AccessGroupEdit, { props: { accessGroupKey: 3 }, global: { plugins: [makeRouter()] } })
+      await flushPromises()
+      expect(wrapper.text()).toContain('Found by AD discovery under OU=Admin Groups,DC=company,DC=com.')
+      expect(wrapper.find('form').exists()).toBe(true)
+
+      sampleGroup.adMissingSince = '2026-12-17T09:00:00Z'
+      wrapper = mount(AccessGroupEdit, { props: { accessGroupKey: 3 }, global: { plugins: [makeRouter()] } })
+      await flushPromises()
+      expect(wrapper.find('.ad-missing').text()).toContain(`Not found in AD since ${formatDate('2026-12-17T09:00:00Z')}: the discovery OU OU=Admin Groups,DC=company,DC=com no longer finds this group.`)
+    } finally {
+      delete sampleGroup.adScopeDistinguishedName
+      delete sampleGroup.adMissingSince
+    }
   })
 
   it('create mode: POSTs the form and navigates back to the access-groups list on success', async () => {

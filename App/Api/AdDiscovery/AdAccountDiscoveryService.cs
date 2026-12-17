@@ -43,6 +43,11 @@ namespace BlueTrack.Api.AdDiscovery;
 /// D-386: an Include scope that finds computers is then searched for them the same way (enabled computers only, deepest
 /// OU first, Exclude scopes applied); each becomes or updates a Target (TargetMatchingService.MatchOrCreateFromDirectoryAsync).
 /// A computer no longer found leaves its Target as it is.
+///
+/// D-387: before a domain's group members are read, its Include scopes that find groups are searched for security
+/// groups (Exclude scopes applied), each becoming or updating an Access Group (AccessGroupRepository
+/// .MatchOrCreateFromDirectoryAsync), so a new group's members are found in the same run. A group a scope found before
+/// and no longer finds is flagged (AdMissingSince), never deleted.
 /// </summary>
 public sealed class AdAccountDiscoveryService(
     LdapConfigRepository ldapConfigRepository,
@@ -91,6 +96,9 @@ public sealed class AdAccountDiscoveryService(
         var accountsFound = 0;
         var targetsFound = 0;
         var targetsCreated = 0;
+        var groupsFound = 0;
+        var groupsCreated = 0;
+        var groupsMissing = 0;
         var problems = new List<string>();
         foreach (var config in configs)
         {
@@ -107,6 +115,9 @@ public sealed class AdAccountDiscoveryService(
                 accountsFound += found.Accounts;
                 targetsFound += found.Computers;
                 targetsCreated += found.TargetsCreated;
+                groupsFound += found.Groups;
+                groupsCreated += found.GroupsCreated;
+                groupsMissing += found.GroupsMissing;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -128,12 +139,15 @@ public sealed class AdAccountDiscoveryService(
         return new AdDiscoveryRunSummary(configs.Count, domainsRead, accountsFound, problems, null)
         {
             TargetsFound = targetsFound,
-            TargetsCreated = targetsCreated
+            TargetsCreated = targetsCreated,
+            GroupsFound = groupsFound,
+            GroupsCreated = groupsCreated,
+            GroupsMissing = groupsMissing
         };
     }
 
     /// <summary>D-317: what was found in one domain: accounts (by group, D-385: or by OU), and D-386: computers and the new Targets among them.</summary>
-    private sealed record DomainResult(int Accounts, int Computers, int TargetsCreated);
+    private sealed record DomainResult(int Accounts, int Computers, int TargetsCreated, int Groups, int GroupsCreated, int GroupsMissing);
 
     /// <returns>What was found in the domain, or null when it couldn't be opened.</returns>
     private async Task<DomainResult?> ProcessDomainAsync(
@@ -148,6 +162,18 @@ public sealed class AdAccountDiscoveryService(
         if (session is null)
         {
             return null;
+        }
+
+        var scopes = await scopeRepository.GetEnabledForDomainAsync(config.LdapConfigKey);
+        var excludes = scopes.Where(s => s.IsExclude).ToList();
+        // Deepest OU first, so what nested scopes find takes the most specific one's score and class.
+        var includes = scopes.Where(s => !s.IsExclude).OrderByDescending(s => DistinguishedNames.Normalize(s.DistinguishedName).Count(c => c == ',')).ToList();
+
+        // D-387: groups first, so the members of a group found now are read below.
+        var (groupsFound, groupsCreated, groupsMissing) = await FindGroupsAsync(session, config.DomainName, includes.Where(s => s.FindGroups).ToList(), excludes, cancellationToken);
+        if (groupsCreated > 0)
+        {
+            accessGroups = await accessGroupRepository.GetAllIdentifiersAsync();
         }
 
         // Aggregate across every matched Access Group before scoring -- one
@@ -178,10 +204,6 @@ public sealed class AdAccountDiscoveryService(
         var owners = new OwnerLookupInputs(settings, ownerNameRules);
         var alsoFoundByOu = new Dictionary<string, (DirectoryUser User, AdDiscoveryScope Scope)>(StringComparer.OrdinalIgnoreCase);
         var foundOnlyByOu = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var scopes = await scopeRepository.GetEnabledForDomainAsync(config.LdapConfigKey);
-        var excludes = scopes.Where(s => s.IsExclude).ToList();
-        // Deepest OU first, so an account under nested scopes takes the most specific one's score and class.
-        var includes = scopes.Where(s => !s.IsExclude).OrderByDescending(s => DistinguishedNames.Normalize(s.DistinguishedName).Count(c => c == ',')).ToList();
         foreach (var scope in includes.Where(s => s.FindUsers))
         {
             await foreach (var page in session.FindUsersUnderAsync(scope.DistinguishedName, scope.IncludeSubtree, cancellationToken))
@@ -251,7 +273,37 @@ public sealed class AdAccountDiscoveryService(
         }
 
         var (computers, created) = await FindComputersAsync(session, includes.Where(s => s.FindComputers).ToList(), excludes, targetTypes, cancellationToken);
-        return new DomainResult(found, computers, created);
+        return new DomainResult(found, computers, created, groupsFound, groupsCreated, groupsMissing);
+    }
+
+    /// <summary>
+    /// D-387: the security groups under the domain's Include scopes that find groups (deepest first), less those under an
+    /// Exclude scope; each becomes or updates an Access Group. Then the groups those scopes found before and not now are
+    /// flagged. Returns how many groups were found, how many of them made a new Access Group, and how many are missing.
+    /// </summary>
+    private async Task<(int Found, int Created, int Missing)> FindGroupsAsync(IAdDirectorySession session, string domainName,
+        IReadOnlyList<AdDiscoveryScope> scopes, IReadOnlyList<AdDiscoveryScope> excludes, CancellationToken cancellationToken)
+    {
+        if (scopes.Count == 0) return (0, 0, 0);
+        var startedAt = DateTime.UtcNow;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var created = 0;
+        foreach (var scope in scopes)
+        {
+            await foreach (var page in session.FindGroupsUnderAsync(scope.DistinguishedName, scope.IncludeSubtree, cancellationToken))
+            {
+                foreach (var group in page)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!group.IsSecurityGroup) continue;
+                    if (excludes.Any(e => DistinguishedNames.IsUnder(group.DistinguishedName, e.DistinguishedName))) continue;
+                    if (!seen.Add(group.SamAccountName)) continue;
+                    if (await accessGroupRepository.MatchOrCreateFromDirectoryAsync(group, domainName, scope, DateTime.UtcNow)) created++;
+                }
+            }
+        }
+        var missing = await accessGroupRepository.FlagMissingFromDirectoryAsync(scopes.Select(s => s.AdDiscoveryScopeKey).ToList(), startedAt);
+        return (seen.Count, created, missing);
     }
 
     /// <summary>
@@ -416,6 +468,11 @@ public sealed record AdDiscoveryRunSummary(int DomainCount, int DomainsRead, int
     /// <summary>D-386: computers found under scopes, over all domains read, and the new Targets among them.</summary>
     public int TargetsFound { get; init; }
     public int TargetsCreated { get; init; }
+
+    /// <summary>D-387: security groups found under scopes, the new Access Groups among them, and the groups a scope no longer finds.</summary>
+    public int GroupsFound { get; init; }
+    public int GroupsCreated { get; init; }
+    public int GroupsMissing { get; init; }
 
     public static AdDiscoveryRunSummary Skip(string reason) => new(0, 0, 0, [], reason);
 

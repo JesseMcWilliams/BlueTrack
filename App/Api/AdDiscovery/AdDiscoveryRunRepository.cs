@@ -32,9 +32,11 @@ public sealed class AdDiscoveryRunRepository(IDbConnectionFactory connectionFact
         await connection.ExecuteAsync("""
             UPDATE web.ad_discovery_run
             SET FinishedAt = SYSUTCDATETIME(), Status = @status, DomainCount = @DomainCount, DomainsRead = @DomainsRead,
-                AccountsFound = @AccountsFound, TargetsFound = @TargetsFound, TargetsCreated = @TargetsCreated, Message = LEFT(@message, 2000)
+                AccountsFound = @AccountsFound, TargetsFound = @TargetsFound, TargetsCreated = @TargetsCreated,
+                GroupsFound = @GroupsFound, GroupsCreated = @GroupsCreated, GroupsMissing = @GroupsMissing, Message = LEFT(@message, 2000)
             WHERE AdDiscoveryRunKey = @runKey
-            """, new { runKey, status, summary?.DomainCount, summary?.DomainsRead, summary?.AccountsFound, summary?.TargetsFound, summary?.TargetsCreated, message });
+            """, new { runKey, status, summary?.DomainCount, summary?.DomainsRead, summary?.AccountsFound, summary?.TargetsFound, summary?.TargetsCreated,
+                   summary?.GroupsFound, summary?.GroupsCreated, summary?.GroupsMissing, message });
     }
 
     /// <summary>A run still marked Running when the app starts was cut off by a restart; it says so.</summary>
@@ -52,7 +54,7 @@ public sealed class AdDiscoveryRunRepository(IDbConnectionFactory connectionFact
         using var connection = connectionFactory.Create();
         return (await connection.QueryAsync<AdDiscoveryRun>("""
             SELECT TOP (@count) AdDiscoveryRunKey, TriggeredBy, StartedAt, FinishedAt, Status, DomainCount, DomainsRead, AccountsFound,
-                   TargetsFound, TargetsCreated, Message
+                   TargetsFound, TargetsCreated, GroupsFound, GroupsCreated, GroupsMissing, Message
             FROM web.ad_discovery_run ORDER BY AdDiscoveryRunKey DESC
             """, new { count })).AsList();
     }
@@ -98,5 +100,9 @@ public sealed class AdDiscoveryRun
     /// <summary>D-386.</summary>
     public int? TargetsFound { get; init; }
     public int? TargetsCreated { get; init; }
+    /// <summary>D-387.</summary>
+    public int? GroupsFound { get; init; }
+    public int? GroupsCreated { get; init; }
+    public int? GroupsMissing { get; init; }
     public string? Message { get; init; }
 }
