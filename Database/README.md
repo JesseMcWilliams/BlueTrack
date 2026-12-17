@@ -98,6 +98,7 @@ instead.
 | 80 | `80_BlueTrack_ObjectPropertiesIndex.sql` | D-369: index on `dbo.stg_sh_objectproperties (CAOPSafeId, CAOPFileId)` including name and value, for `usp_Load_FactAccount`'s Self-Hosted pivot. |
 | 81 | `81_BlueTrack_RiskFindingsPrivilegedLookup.sql` | D-370: `web.usp_DeriveRiskFindings` as in 72, with the privileged-DNA lookup worked out once into an indexed temporary table. |
 | 82 | `82_BlueTrack_DataProtectionKeys.sql` | D-381: `web.data_protection_key`, the API's Data Protection key ring (the keys behind the sign-in cookie), each key encrypted with DPAPI for the server, so a restart no longer signs users out. |
+| 83 | `83_BlueTrack_AdDiscoveryScopes.sql` | D-385: `web.ad_discovery_scope` (OUs AD Account Discovery searches or leaves out, per domain, with a base risk score and a class); `FoundBy`, `ScopeKey` and `WhenCreated` on `web.discovered_account`; the Service class in both class check constraints; an optional `@ExtraRiskValue` on `usp_CalculateRiskScoreForAccessGroupSet` and its two algorithms; notification type `AdDiscoveryNewOuAccount` (off) and audit event type `AdDiscoveryScopeChanged`. |
 
 ## The baseline (D-195)
 
@@ -122,7 +123,7 @@ scripts but not up to `51` is refused; upgrade it first from the
 
 ## Adding a script
 
-1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`82` is next).
+1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`84` is next).
 2. Start with a header comment: the file name, `RUN THIS AFTER 01-NN.`, what
    it changes and why (with the `D-n` decision), and whether it's safe to
    re-run.

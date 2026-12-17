@@ -20,6 +20,10 @@
 // Classification's rules, a Class filter (sent to the export too), and a
 // per-row Classify form (ManageDiscoveredAccounts) that sets or clears a
 // manual class/owner override, kept across discovery runs.
+//
+// D-385: accounts found under an OU set on Data Sources as well as by group: Found by and Created in AD columns,
+// and Found by, New in AD (in the last N days, by whenCreated) and Not seen in the last run filters; the Service
+// class; and "Discovery OU" in Matched by when the OU's class set the account's.
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useAddressState } from '../../composables/useAddressState'
 import { readOneOf, readText, readPage, parseSort, compactQuery } from '../../utils/listQuery'
@@ -74,6 +78,8 @@ const columns = [
   { field: 'ownerSamAccountName', labelKey: 'reports.discoveredAccounts.colOwner' },
   { field: 'computedRiskScore', labelKey: 'reports.discoveredAccounts.colRiskScore' },
   { field: 'riskScoreBandName', labelKey: 'reports.discoveredAccounts.colRiskBand' },
+  { field: 'foundBy', labelKey: 'reports.discoveredAccounts.colFoundBy' },
+  { field: 'whenCreated', labelKey: 'reports.discoveredAccounts.colWhenCreated' },
   { field: 'discoveredDate', labelKey: 'reports.discoveredAccounts.colFirstDiscovered' },
   { field: 'lastSeenDate', labelKey: 'reports.discoveredAccounts.colLastSeen' }
 ]
@@ -125,9 +131,38 @@ const CLASS_KEYS = {
   Primary: 'reports.discoveredAccounts.classPrimary',
   Secondary: 'reports.discoveredAccounts.classSecondary',
   Admin: 'reports.discoveredAccounts.classAdmin',
+  Service: 'reports.discoveredAccounts.classService',
   Unknown: 'reports.discoveredAccounts.classUnknown'
 }
-const CLASSES = ['Primary', 'Secondary', 'Admin', 'Unknown']
+const CLASSES = ['Primary', 'Secondary', 'Admin', 'Service', 'Unknown']
+
+// D-385
+const FOUND_BY_KEYS = {
+  Group: 'reports.discoveredAccounts.foundByGroup',
+  OU: 'reports.discoveredAccounts.foundByOu',
+  Both: 'reports.discoveredAccounts.foundByBoth'
+}
+const FOUND_BY = ['Group', 'OU', 'Both']
+const DEFAULT_NEW_DAYS = 30
+const foundByFilter = ref('')
+const newOnly = ref(false)
+const newDays = ref(DEFAULT_NEW_DAYS)
+const notSeenOnly = ref(false)
+
+function onFilterChange() {
+  page.value = 1
+  load()
+}
+
+function filterParams() {
+  const days = Math.min(3650, Math.max(1, Math.trunc(Number(newDays.value)) || DEFAULT_NEW_DAYS))
+  return {
+    accountClass: classFilter.value || null,
+    foundBy: foundByFilter.value || null,
+    newWithinDays: newOnly.value ? String(days) : null,
+    notSeenInLastRun: notSeenOnly.value ? 'true' : null
+  }
+}
 
 const OPERATOR_KEYS = {
   Equals: 'reports.discoveredAccounts.opEquals',
@@ -151,6 +186,11 @@ function classLabel(value) {
 
 function matchedBy(row) {
   if (row.classSource === 'Manual') return t('reports.discoveredAccounts.matchedManual', { by: row.overrideByName ?? '' })
+  if (row.classSource === 'Scope') {
+    return row.scopeDistinguishedName
+      ? t('reports.discoveredAccounts.matchedScope', { ou: row.scopeDistinguishedName })
+      : t('reports.discoveredAccounts.matchedScopeRemoved')
+  }
   if (row.classSource === 'Default') return t('reports.discoveredAccounts.matchedDefault')
   if (row.classSource === 'Rule' && row.classRuleType) {
     const subject = row.classRuleType === 'OU' ? t('reports.discoveredAccounts.distinguishedName') : row.classRuleAttributeName
@@ -230,7 +270,9 @@ async function load() {
   try {
     const params = new URLSearchParams()
     if (sortQueryParam.value) params.set('sort', sortQueryParam.value)
-    if (classFilter.value) params.set('accountClass', classFilter.value)
+    for (const [key, value] of Object.entries(filterParams())) {
+      if (value) params.set(key, value)
+    }
     if (showDismissed.value) params.set('dismissed', 'true')
     params.set('page', page.value)
     params.set('pageSize', pageSizeStore.current)
@@ -311,13 +353,25 @@ async function toggleDrilldown(discoveredAccountKey) {
 
 // UI review W7-2: the class filter, sort and page are in the page address, so a view can be shared and reloaded.
 useAddressState({
-  sources: () => [classFilter.value, sortQueryParam.value, page.value],
+  sources: () => [classFilter.value, foundByFilter.value, newOnly.value, newDays.value, notSeenOnly.value, sortQueryParam.value, page.value],
   apply(query) {
     classFilter.value = readOneOf(query, 'class', CLASSES, '')
+    foundByFilter.value = readOneOf(query, 'foundBy', FOUND_BY, '')
+    const days = Number(readText(query, 'newDays'))
+    newOnly.value = Number.isInteger(days) && days > 0
+    newDays.value = newOnly.value ? days : DEFAULT_NEW_DAYS
+    notSeenOnly.value = readText(query, 'notSeen') === 'true'
     sortColumns.value = parseSort(readText(query, 'sort'), columns.map(c => c.field))
     page.value = readPage(query)
   },
-  current: () => compactQuery({ class: classFilter.value, sort: sortQueryParam.value, page: page.value }, { page: 1 }),
+  current: () => compactQuery({
+    class: classFilter.value,
+    foundBy: foundByFilter.value,
+    newDays: newOnly.value ? String(newDays.value) : '',
+    notSeen: notSeenOnly.value ? 'true' : '',
+    sort: sortQueryParam.value,
+    page: page.value
+  }, { page: 1 }),
   onApplied: load
 })
 
@@ -335,9 +389,21 @@ onMounted(load)
           <option v-for="c in CLASSES" :key="c" :value="c">{{ t(CLASS_KEYS[c]) }}</option>
         </select>
       </label>
+      <label>{{ t('reports.discoveredAccounts.foundByFilter') }}
+        <select v-model="foundByFilter" name="foundBy" @change="onFilterChange">
+          <option value="">{{ t('reports.discoveredAccounts.foundByAll') }}</option>
+          <option v-for="f in FOUND_BY" :key="f" :value="f">{{ t(FOUND_BY_KEYS[f]) }}</option>
+        </select>
+      </label>
       <label><input v-model="showDismissed" type="checkbox" @change="onShowDismissedChange" /> {{ t('reports.discoveredAccounts.showDismissed') }}</label>
     </p>
-    <ReportExportButtons v-if="!showDismissed" path="/api/reports/discovered-accounts/export" :params="{ sort: sortQueryParam, accountClass: classFilter || null }" />
+    <p>
+      <label><input v-model="newOnly" name="newOnly" type="checkbox" @change="onFilterChange" /> {{ t('reports.discoveredAccounts.newFilter') }}</label>
+      <label v-if="newOnly">{{ t('reports.discoveredAccounts.newDays') }}
+        <input v-model.number="newDays" name="newDays" type="number" min="1" max="3650" size="5" @change="onFilterChange" /></label>
+      <label><input v-model="notSeenOnly" name="notSeen" type="checkbox" @change="onFilterChange" /> {{ t('reports.discoveredAccounts.notSeenFilter') }}</label>
+    </p>
+    <ReportExportButtons v-if="!showDismissed" path="/api/reports/discovered-accounts/export" :params="{ sort: sortQueryParam, ...filterParams() }" />
     <FilterCountSummary :shown="rows.length" :filtered-count="filteredCount" :total="totalCount" :page="page" :page-size="pageSizeStore.current" />
     <Pager :page="page" :page-count="pageCount" @update:page="onPageChange" @page-size-change="onPageSizeChange" />
     <p v-if="actionError" role="alert">{{ actionError }}</p>
@@ -378,6 +444,11 @@ onMounted(load)
             </td>
             <td>{{ formatCount(row.computedRiskScore) || '—' }}</td>
             <td>{{ row.riskScoreBandName ?? '—' }}</td>
+            <td>
+              {{ t(FOUND_BY_KEYS[row.foundBy] ?? FOUND_BY_KEYS.Group) }}
+              <span v-if="row.scopeDistinguishedName" class="owner-source">{{ t('reports.discoveredAccounts.foundInOu', { ou: row.scopeDistinguishedName }) }}</span>
+            </td>
+            <td>{{ row.whenCreated ? formatDate(row.whenCreated) : '—' }}</td>
             <td>{{ formatDate(row.discoveredDate) }}</td>
             <td>{{ formatDate(row.lastSeenDate) }}</td>
             <td>

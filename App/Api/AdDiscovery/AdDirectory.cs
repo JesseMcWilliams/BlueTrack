@@ -1,5 +1,7 @@
 using System.DirectoryServices;
 using System.DirectoryServices.AccountManagement;
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Security.Principal;
 using System.Text;
 using BlueTrack.Api.Ldap;
@@ -17,6 +19,9 @@ public sealed record DirectoryUser(string SamAccountName, string? DistinguishedN
     public string? UserPrincipalName { get; init; }
     public string? EmployeeId { get; init; }
     public string? EmployeeNumber { get; init; }
+
+    /// <summary>D-385: when the AD account was created (whenCreated, UTC); filled where the attributes are read.</summary>
+    public DateTime? WhenCreated { get; init; }
 
     /// <summary>The allow-listed attributes (AccountClassificationAttributes.Allowed) that have a value, keyed by their LDAP name.</summary>
     public IReadOnlyDictionary<string, string>? Attributes { get; init; }
@@ -37,6 +42,12 @@ public interface IAdDirectory
 {
     /// <summary>A session against one configured domain; null when the config isn't usable (disabled, or no way to bind).</summary>
     Task<IAdDirectorySession?> OpenAsync(LdapConfig config);
+
+    /// <summary>
+    /// D-385: whether <paramref name="distinguishedName"/> exists in the domain and can be read with its bind: null when it
+    /// can, otherwise the reason (the directory's own message where there is one). Never throws for a directory error.
+    /// </summary>
+    Task<string?> CheckContainerAsync(LdapConfig config, string distinguishedName);
 }
 
 public interface IAdDirectorySession : IDisposable
@@ -53,6 +64,13 @@ public interface IAdDirectorySession : IDisposable
     /// allow-listed attributes filled. Batched by the implementation; the caller caps how many values it asks for.
     /// </summary>
     IReadOnlyList<DirectoryUser> FindUsers(string attributeName, IReadOnlyCollection<string> values);
+
+    /// <summary>
+    /// D-385: the users under <paramref name="distinguishedName"/> (its whole subtree, or only its direct children), read
+    /// with a paged search and handed back a page at a time (at most <see cref="LdapAdDirectory.PageSize"/> each), so a
+    /// large OU is never held whole. Each user has the same attributes FindUsers fills, plus WhenCreated.
+    /// </summary>
+    IAsyncEnumerable<IReadOnlyList<DirectoryUser>> FindUsersUnderAsync(string distinguishedName, bool includeSubtree, CancellationToken cancellationToken = default);
 }
 
 /// <summary>The real directory: System.DirectoryServices.AccountManagement through LdapContextFactory.</summary>
@@ -61,13 +79,39 @@ public sealed class LdapAdDirectory(LdapContextFactory contextFactory) : IAdDire
     /// <summary>Values per LDAP query in FindUsers: one (|(attr=v1)(attr=v2)...) filter each.</summary>
     public const int FindBatchSize = 50;
 
+    /// <summary>D-385: the LDAP page size of the searches, and the most users FindUsersUnderAsync hands back at once.</summary>
+    public const int PageSize = 500;
+
+    private const string UserFilter = "(&(objectCategory=person)(objectClass=user))";
+
     public async Task<IAdDirectorySession?> OpenAsync(LdapConfig config)
     {
         var context = await contextFactory.TryCreateContextAsync(config);
-        return context is null ? null : new Session(context);
+        return context is null ? null : new Session(contextFactory, config, context);
     }
 
-    private sealed class Session(PrincipalContext context) : IAdDirectorySession
+    public async Task<string?> CheckContainerAsync(LdapConfig config, string distinguishedName)
+    {
+        try
+        {
+            using var context = await contextFactory.TryCreateContextAsync(config, distinguishedName);
+            if (context is null) return "The domain is disabled on Credentials & LDAP, or has no bind account, so it can't be read.";
+            using var queryFilter = new UserPrincipal(context);
+            using var principalSearcher = new PrincipalSearcher(queryFilter);
+            if (principalSearcher.GetUnderlyingSearcher() is not DirectorySearcher searcher) return "The directory search couldn't be set up.";
+            searcher.SearchScope = SearchScope.Base;
+            searcher.Filter = "(objectClass=*)";
+            searcher.PropertiesToLoad.Clear();
+            searcher.PropertiesToLoad.Add("distinguishedName");
+            return searcher.FindOne() is null ? "No such OU was found." : null;
+        }
+        catch (Exception ex) when (ex is PrincipalException or DirectoryServicesCOMException or System.Runtime.InteropServices.COMException or InvalidOperationException or ArgumentException)
+        {
+            return ex.Message;
+        }
+    }
+
+    private sealed class Session(LdapContextFactory contextFactory, LdapConfig config, PrincipalContext context) : IAdDirectorySession
     {
         public IReadOnlyList<DirectoryUser>? GetUserMembers(string groupIdentifier, bool withNestedPath = false)
         {
@@ -158,7 +202,7 @@ public sealed class LdapAdDirectory(LdapContextFactory contextFactory) : IAdDire
 
             searcher.PropertiesToLoad.Clear();
             foreach (var property in AccountClassificationAttributes.PropertiesToLoad) searcher.PropertiesToLoad.Add(property);
-            searcher.PageSize = 500;
+            searcher.PageSize = PageSize;
             searcher.SizeLimit = 0;
 
             foreach (var batch in distinct.Chunk(FindBatchSize))
@@ -176,6 +220,43 @@ public sealed class LdapAdDirectory(LdapContextFactory contextFactory) : IAdDire
                 }
             }
             return results;
+        }
+
+        public async IAsyncEnumerable<IReadOnlyList<DirectoryUser>> FindUsersUnderAsync(string distinguishedName, bool includeSubtree,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            // A second context rooted at the OU, bound the same way as the session's (server, credentials, SSL).
+            using var scoped = await contextFactory.TryCreateContextAsync(config, distinguishedName)
+                ?? throw new InvalidOperationException($"The domain {config.DomainName} can't be read.");
+            using var queryFilter = new UserPrincipal(scoped);
+            using var principalSearcher = new PrincipalSearcher(queryFilter);
+            if (principalSearcher.GetUnderlyingSearcher() is not DirectorySearcher searcher)
+            {
+                throw new InvalidOperationException("The directory search couldn't be set up.");
+            }
+
+            searcher.PropertiesToLoad.Clear();
+            foreach (var property in AccountClassificationAttributes.PropertiesToLoad) searcher.PropertiesToLoad.Add(property);
+            searcher.PageSize = PageSize;
+            searcher.SizeLimit = 0;
+            searcher.SearchScope = includeSubtree ? SearchScope.Subtree : SearchScope.OneLevel;
+            searcher.Filter = UserFilter;
+
+            // FindAll with a PageSize fetches one page from the server at a time as it is enumerated.
+            using var found = searcher.FindAll();
+            var page = new List<DirectoryUser>(PageSize);
+            foreach (SearchResult result in found)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var user = ToDirectoryUser(result);
+                if (user is not null) page.Add(user);
+                if (page.Count == PageSize)
+                {
+                    yield return page;
+                    page = new List<DirectoryUser>(PageSize);
+                }
+            }
+            if (page.Count > 0) yield return page;
         }
 
         private static DirectoryUser? ToDirectoryUser(SearchResult result)
@@ -202,11 +283,22 @@ public sealed class LdapAdDirectory(LdapContextFactory contextFactory) : IAdDire
                 if (!string.IsNullOrEmpty(value)) attributes[name] = value;
             }
 
+            // whenCreated comes back as a DateTime (generalized time, UTC).
+            DateTime? whenCreated = result.Properties.Contains("whenCreated") && result.Properties["whenCreated"].Count > 0
+                ? result.Properties["whenCreated"][0] switch
+                {
+                    DateTime d => DateTime.SpecifyKind(d, DateTimeKind.Utc),
+                    string text when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var parsed) => parsed,
+                    _ => null
+                }
+                : null;
+
             return new DirectoryUser(sam, First("distinguishedName"), sid, First("displayName"), enabled)
             {
                 UserPrincipalName = First("userPrincipalName"),
                 EmployeeId = First("employeeID"),
                 EmployeeNumber = First("employeeNumber"),
+                WhenCreated = whenCreated,
                 Attributes = attributes
             };
         }

@@ -42,8 +42,11 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
         return await connection.QuerySingleOrDefaultAsync<long?>(sql, new { DomainName = domainName, SamAccountName = samAccountName });
     }
 
-    /// <summary>Database/32's usp_CalculateRiskScoreForAccessGroupSet, the AccessGroupSet variant of the existing engine (Database/23) that never needs an AccountKey/fact_account row.</summary>
-    public async Task<int> CalculateRiskScoreAsync(IReadOnlyList<int> accessGroupKeys)
+    /// <summary>
+    /// Database/32's usp_CalculateRiskScoreForAccessGroupSet, the AccessGroupSet variant of the existing engine (Database/23) that never needs an AccountKey/fact_account row.
+    /// D-385: <paramref name="extraRiskValue"/>, the base score of the discovery scope that found the account, is scored as one more value in the set (script 83).
+    /// </summary>
+    public async Task<int> CalculateRiskScoreAsync(IReadOnlyList<int> accessGroupKeys, int? extraRiskValue = null)
     {
         using var connection = connectionFactory.Create();
         var table = new DataTable();
@@ -56,6 +59,7 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
         var parameters = new DynamicParameters();
         parameters.Add("AccessGroupKeys", table.AsTableValuedParameter("web.AccessGroupKeyList"));
         parameters.Add("Score", dbType: DbType.Int32, direction: ParameterDirection.Output);
+        parameters.Add("ExtraRiskValue", extraRiskValue, DbType.Int32);
         await connection.ExecuteAsync("usp_CalculateRiskScoreForAccessGroupSet", parameters, commandType: CommandType.StoredProcedure);
         return parameters.Get<int>("Score");
     }
@@ -72,6 +76,8 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
                 UPDATE SET DistinguishedName = @DistinguishedName, ObjectSid = @ObjectSid, DisplayName = @DisplayName,
                     IsEnabled = @IsEnabled, ComputedRiskScore = @ComputedRiskScore, RiskScoreCalculatedDate = SYSUTCDATETIME(),
                     LastSeenDate = SYSUTCDATETIME(), PossibleExistingAccountKey = @PossibleExistingAccountKey,
+                    -- D-385: how this run found it; WhenCreated only when this run read it.
+                    FoundBy = @FoundBy, ScopeKey = @ScopeKey, WhenCreated = COALESCE(@WhenCreated, tgt.WhenCreated),
                     -- D-233: the classification attributes only when this run read them; the override columns never.
                     UserPrincipalName = CASE WHEN @AttributesRead = 1 THEN @UserPrincipalName ELSE tgt.UserPrincipalName END,
                     EmployeeId = CASE WHEN @AttributesRead = 1 THEN @EmployeeId ELSE tgt.EmployeeId END,
@@ -81,11 +87,11 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
             WHEN NOT MATCHED THEN
                 INSERT (DomainName, SamAccountName, DistinguishedName, ObjectSid, DisplayName, IsEnabled,
                         ComputedRiskScore, RiskScoreCalculatedDate, DiscoveredDate, LastSeenDate, PossibleExistingAccountKey,
-                        UserPrincipalName, EmployeeId, EmployeeNumber, DirectoryAttributes, AttributesReadDate)
+                        UserPrincipalName, EmployeeId, EmployeeNumber, DirectoryAttributes, AttributesReadDate, FoundBy, ScopeKey, WhenCreated)
                 VALUES (@DomainName, @SamAccountName, @DistinguishedName, @ObjectSid, @DisplayName, @IsEnabled,
                         @ComputedRiskScore, SYSUTCDATETIME(), SYSUTCDATETIME(), SYSUTCDATETIME(), @PossibleExistingAccountKey,
                         @UserPrincipalName, @EmployeeId, @EmployeeNumber, @DirectoryAttributes,
-                        CASE WHEN @AttributesRead = 1 THEN SYSUTCDATETIME() END)
+                        CASE WHEN @AttributesRead = 1 THEN SYSUTCDATETIME() END, @FoundBy, @ScopeKey, @WhenCreated)
             OUTPUT INSERTED.DiscoveredAccountKey;
             """;
         return await connection.QuerySingleAsync<int>(sql, new
@@ -102,7 +108,10 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
             candidate.UserPrincipalName,
             candidate.EmployeeId,
             candidate.EmployeeNumber,
-            candidate.DirectoryAttributes
+            candidate.DirectoryAttributes,
+            candidate.FoundBy,
+            candidate.ScopeKey,
+            candidate.WhenCreated
         });
     }
 
@@ -263,7 +272,9 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
         ["discoveredDate"] = "da.DiscoveredDate",
         ["lastSeenDate"] = "da.LastSeenDate",
         ["accountClass"] = "da.AccountClass",
-        ["ownerSamAccountName"] = "da.OwnerSamAccountName"
+        ["ownerSamAccountName"] = "da.OwnerSamAccountName",
+        ["foundBy"] = "da.FoundBy",           // D-385
+        ["whenCreated"] = "da.WhenCreated"    // D-385
     };
 
     private const string SelectSql = """
@@ -278,8 +289,10 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
             cr.RuleType AS ClassRuleType, cr.AttributeName AS ClassRuleAttributeName, cr.Operator AS ClassRuleOperator, cr.Value AS ClassRuleValue,
             da.OwnerSamAccountName, da.OwnerDisplayName, da.OwnerSource,
             da.ClassOverride, da.OwnerOverrideSamAccountName, overrideBy.DisplayName AS OverrideByName, da.OverrideDate,
-            da.UserPrincipalName, da.EmployeeId
+            da.UserPrincipalName, da.EmployeeId,
+            da.FoundBy, da.ScopeKey, scope.DistinguishedName AS ScopeDistinguishedName, da.WhenCreated
         FROM web.discovered_account da
+        LEFT JOIN web.ad_discovery_scope scope ON scope.AdDiscoveryScopeKey = da.ScopeKey
         LEFT JOIN dbo.fact_account fa ON fa.AccountKey = da.PossibleExistingAccountKey
         LEFT JOIN web.account_classification_rule cr ON cr.AccountClassificationRuleKey = da.ClassRuleKey
         LEFT JOIN web.app_user overrideBy ON overrideBy.UserKey = da.OverrideBy
@@ -292,35 +305,55 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
         int? page = null,
         int? pageSize = null,
         string? status = "New",
-        string? accountClass = null)
+        string? accountClass = null,
+        DiscoveredAccountFilter? filter = null)
     {
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
-        return await QueryListAsync(sortBy, status, accountClass, PagingParams.Offset(normalizedPage, normalizedPageSize), normalizedPageSize);
+        return await QueryListAsync(sortBy, status, accountClass, filter, PagingParams.Offset(normalizedPage, normalizedPageSize), normalizedPageSize);
     }
 
     /// <summary>D-220: every row of the report (all pages, same order and Status filter), up to maxRows -- for the export.</summary>
-    public Task<IReadOnlyList<DiscoveredAccount>> GetExportRowsAsync(IReadOnlyList<(string Field, bool Descending)>? sortBy, int maxRows, string? status = "New", string? accountClass = null) =>
-        QueryListAsync(sortBy, status, accountClass, 0, maxRows);
+    public Task<IReadOnlyList<DiscoveredAccount>> GetExportRowsAsync(IReadOnlyList<(string Field, bool Descending)>? sortBy, int maxRows, string? status = "New", string? accountClass = null,
+        DiscoveredAccountFilter? filter = null) =>
+        QueryListAsync(sortBy, status, accountClass, filter, 0, maxRows);
 
-    /// <summary>D-233: the report's Class filter (Primary/Secondary/Admin/Unknown; null: every row).</summary>
-    private const string ClassFilterSql = "(@AccountClass IS NULL OR da.AccountClass = @AccountClass)";
+    /// <summary>
+    /// D-233: the report's Class filter (Primary/Secondary/Admin/Service/Unknown; null: every row). D-385: Found by
+    /// (Group/OU/Both), New in the last N days (by the AD account's WhenCreated), and Not seen in the last run (Last
+    /// seen before the start of the latest discovery run that read at least one domain).
+    /// </summary>
+    private const string FilterSql = """
+        (@Status IS NULL OR da.Status = @Status)
+        AND (@AccountClass IS NULL OR da.AccountClass = @AccountClass)
+        AND (@FoundBy IS NULL OR da.FoundBy = @FoundBy)
+        AND (@NewWithinDays IS NULL OR da.WhenCreated >= DATEADD(DAY, -@NewWithinDays, SYSUTCDATETIME()))
+        AND (@NotSeenInLastRun = 0 OR da.LastSeenDate < (
+            SELECT MAX(r.StartedAt) FROM web.ad_discovery_run r WHERE r.Status IN ('Succeeded', 'Partial')))
+        """;
 
-    private async Task<IReadOnlyList<DiscoveredAccount>> QueryListAsync(IReadOnlyList<(string Field, bool Descending)>? sortBy, string? status, string? accountClass, int offset, int fetch)
+    private static object FilterParameters(string? status, string? accountClass, DiscoveredAccountFilter? filter) => new
+    {
+        Status = status,
+        AccountClass = accountClass,
+        filter?.FoundBy,
+        filter?.NewWithinDays,
+        NotSeenInLastRun = filter?.NotSeenInLastRun ?? false
+    };
+
+    private async Task<IReadOnlyList<DiscoveredAccount>> QueryListAsync(IReadOnlyList<(string Field, bool Descending)>? sortBy, string? status, string? accountClass,
+        DiscoveredAccountFilter? filter, int offset, int fetch)
     {
         using var connection = connectionFactory.Create();
         var sql = $"""
             {SelectSql}
-            WHERE (@Status IS NULL OR da.Status = @Status) AND {ClassFilterSql}
+            WHERE {FilterSql}
             ORDER BY {BuildOrderByClause(sortBy)}
             OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY
             """;
-        var rows = await connection.QueryAsync<DiscoveredAccount>(sql, new
-        {
-            Status = status,
-            AccountClass = accountClass,
-            Offset = offset,
-            PageSize = fetch
-        });
+        var parameters = new DynamicParameters(FilterParameters(status, accountClass, filter));
+        parameters.Add("Offset", offset);
+        parameters.Add("PageSize", fetch);
+        var rows = await connection.QueryAsync<DiscoveredAccount>(sql, parameters);
         return rows.AsList();
     }
 
@@ -331,12 +364,35 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
         return await connection.QuerySingleAsync<int>("SELECT COUNT(*) FROM web.discovered_account");
     }
 
-    public async Task<int> GetFilteredCountAsync(string? status = "New", string? accountClass = null)
+    public async Task<int> GetFilteredCountAsync(string? status = "New", string? accountClass = null, DiscoveredAccountFilter? filter = null)
     {
         using var connection = connectionFactory.Create();
         return await connection.QuerySingleAsync<int>(
-            $"SELECT COUNT(*) FROM web.discovered_account da WHERE (@Status IS NULL OR da.Status = @Status) AND {ClassFilterSql}",
-            new { Status = status, AccountClass = accountClass });
+            $"SELECT COUNT(*) FROM web.discovered_account da WHERE {FilterSql}",
+            FilterParameters(status, accountClass, filter));
+    }
+
+    /// <summary>
+    /// D-385: the accounts found by OU (alone or with a group) that were first seen during the given discovery run,
+    /// newest first, at most <paramref name="max"/>, and how many there are in all. Backs the New account found in a
+    /// discovery OU notification.
+    /// </summary>
+    public async Task<(IReadOnlyList<DiscoveredAccount> Accounts, int Total)> GetFirstSeenByOuAsync(DateTime runStartedAt, DateTime runFinishedAt, int max)
+    {
+        using var connection = connectionFactory.Create();
+        const string where = """
+            da.FoundBy IN ('OU', 'Both') AND da.DiscoveredDate >= @runStartedAt AND da.DiscoveredDate <= @runFinishedAt
+            """;
+        using var grid = await connection.QueryMultipleAsync($"""
+            {SelectSql}
+            WHERE {where}
+            ORDER BY da.ComputedRiskScore DESC, da.DomainName, da.SamAccountName
+            OFFSET 0 ROWS FETCH NEXT @max ROWS ONLY;
+            SELECT COUNT(*) FROM web.discovered_account da WHERE {where};
+            """, new { runStartedAt, runFinishedAt, max });
+        var accounts = (await grid.ReadAsync<DiscoveredAccount>()).AsList();
+        var total = await grid.ReadSingleAsync<int>();
+        return (accounts, total);
     }
 
     private static string BuildOrderByClause(IReadOnlyList<(string Field, bool Descending)>? sortBy)

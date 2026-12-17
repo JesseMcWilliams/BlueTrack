@@ -2,11 +2,14 @@
 // D-317: AD Account Discovery as a data source on Admin > Data Sources: which LDAP domains it reads (set on
 // Credentials & LDAP), when it runs, Run now, and its recent runs. While a run is going, it checks back every few
 // seconds.
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+// D-385: the OUs it searches for users (Include) or leaves out of those searches (Exclude), per domain, each with a
+// base risk score and an optional class; the OU is checked against the directory on save, or with Check.
+import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatRunTime } from './dataFeedFormat'
 import { formatCount } from '../../utils/formatCount'
 import { problemMessage } from '../../utils/problemText'
+import { confirmDelete } from '../../composables/useConfirmDialog'
 
 const { t } = useI18n()
 
@@ -81,7 +84,122 @@ async function runNow() {
   await load()
 }
 
-onMounted(load)
+// D-385: discovery scopes.
+const CLASSES = ['Primary', 'Secondary', 'Admin', 'Service']
+const CLASS_KEYS = {
+  Primary: 'admin.adDiscovery.classPrimary',
+  Secondary: 'admin.adDiscovery.classSecondary',
+  Admin: 'admin.adDiscovery.classAdmin',
+  Service: 'admin.adDiscovery.classService'
+}
+const scopes = computed(() => status.value?.scopes ?? [])
+const editingScopeKey = ref(null)
+const scopeForm = ref(emptyScope())
+const scopeError = ref(null)
+const scopeNotice = ref(null)
+const checkResult = ref(null)
+const scopeBusy = ref(false)
+
+function emptyScope() {
+  return { ldapConfigKey: '', distinguishedName: '', isExclude: false, includeSubtree: true, isEnabled: true, baseRiskScore: 0, assignClass: '' }
+}
+
+function classLabel(value) {
+  return value ? t(CLASS_KEYS[value]) : t('common.none')
+}
+
+function resetScopeForm() {
+  editingScopeKey.value = null
+  scopeForm.value = emptyScope()
+  if (status.value?.domains.length === 1) scopeForm.value.ldapConfigKey = status.value.domains[0].ldapConfigKey
+  checkResult.value = null
+}
+
+async function editScope(scope) {
+  editingScopeKey.value = scope.adDiscoveryScopeKey
+  scopeForm.value = {
+    ldapConfigKey: scope.ldapConfigKey,
+    distinguishedName: scope.distinguishedName,
+    isExclude: scope.isExclude,
+    includeSubtree: scope.includeSubtree,
+    isEnabled: scope.isEnabled,
+    baseRiskScore: scope.baseRiskScore,
+    assignClass: scope.assignClass ?? ''
+  }
+  scopeError.value = null
+  scopeNotice.value = null
+  checkResult.value = null
+  await nextTick()
+  document.querySelector('.scope-form input[name="distinguishedName"]')?.focus()
+}
+
+function scopeBody() {
+  return {
+    ldapConfigKey: Number(scopeForm.value.ldapConfigKey),
+    distinguishedName: scopeForm.value.distinguishedName,
+    isExclude: scopeForm.value.isExclude,
+    includeSubtree: scopeForm.value.includeSubtree,
+    isEnabled: scopeForm.value.isEnabled,
+    baseRiskScore: scopeForm.value.isExclude ? 0 : Number(scopeForm.value.baseRiskScore) || 0,
+    assignClass: scopeForm.value.isExclude ? null : (scopeForm.value.assignClass || null)
+  }
+}
+
+async function checkScope() {
+  scopeError.value = null
+  checkResult.value = null
+  const response = await fetch('/api/admin/ad-discovery/scopes/check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ldapConfigKey: Number(scopeForm.value.ldapConfigKey), distinguishedName: scopeForm.value.distinguishedName })
+  })
+  if (!response.ok) {
+    scopeError.value = await problemMessage(response, t('common.requestFailed', { status: response.status }))
+    return
+  }
+  const body = await response.json()
+  checkResult.value = body.ok ? t('admin.adDiscovery.checkOk') : t('admin.adDiscovery.checkFailed', { error: body.error })
+}
+
+async function saveScope() {
+  scopeBusy.value = true
+  scopeError.value = null
+  scopeNotice.value = null
+  try {
+    const editing = editingScopeKey.value
+    const response = await fetch(editing ? `/api/admin/ad-discovery/scopes/${editing}` : '/api/admin/ad-discovery/scopes', {
+      method: editing ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(scopeBody())
+    })
+    if (!response.ok) throw new Error(await problemMessage(response, t('common.requestFailed', { status: response.status })))
+    resetScopeForm()
+    scopeNotice.value = t('admin.adDiscovery.scopeSaved')
+    await load()
+  } catch (err) {
+    scopeError.value = err.message
+  } finally {
+    scopeBusy.value = false
+  }
+}
+
+async function deleteScope(scope) {
+  if (!(await confirmDelete(t('admin.adDiscovery.deleteConfirm', { ou: scope.distinguishedName, domain: scope.domainName })))) return
+  scopeError.value = null
+  scopeNotice.value = null
+  const response = await fetch(`/api/admin/ad-discovery/scopes/${scope.adDiscoveryScopeKey}`, { method: 'DELETE' })
+  if (!response.ok) {
+    scopeError.value = await problemMessage(response, t('common.requestFailed', { status: response.status }))
+    return
+  }
+  if (editingScopeKey.value === scope.adDiscoveryScopeKey) resetScopeForm()
+  await load()
+}
+
+onMounted(async () => {
+  await load()
+  resetScopeForm()
+})
 onBeforeUnmount(() => clearTimeout(pollTimer))
 </script>
 
@@ -111,6 +229,67 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
         <button type="button" :disabled="status.isRunning" @click="runNow">{{ t('admin.adDiscovery.runNow') }}</button>
       </form>
       <p v-if="status.isRunning" role="status">{{ t('admin.adDiscovery.running') }}</p>
+
+      <h4>{{ t('admin.adDiscovery.scopesHeading') }}</h4>
+      <p>{{ t('admin.adDiscovery.scopesIntro') }}</p>
+      <p v-if="scopes.length === 0">{{ t('admin.adDiscovery.noScopes') }}</p>
+      <table v-else class="scopes">
+        <thead>
+          <tr>
+            <th>{{ t('admin.adDiscovery.colDomain') }}</th><th>{{ t('admin.adDiscovery.colOu') }}</th><th>{{ t('admin.adDiscovery.colKind') }}</th>
+            <th>{{ t('admin.adDiscovery.colDepth') }}</th><th>{{ t('admin.adDiscovery.colBaseRisk') }}</th><th>{{ t('admin.adDiscovery.colClass') }}</th>
+            <th>{{ t('admin.adDiscovery.colEnabled') }}</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="scope in scopes" :key="scope.adDiscoveryScopeKey">
+            <td>{{ scope.domainName }}</td>
+            <td>{{ scope.distinguishedName }}</td>
+            <td>{{ scope.isExclude ? t('admin.adDiscovery.kindExclude') : t('admin.adDiscovery.kindInclude') }}</td>
+            <td>{{ scope.includeSubtree ? t('admin.adDiscovery.depthSubtree') : t('admin.adDiscovery.depthOneLevel') }}</td>
+            <td>{{ scope.isExclude ? '—' : formatCount(scope.baseRiskScore) }}</td>
+            <td>{{ scope.isExclude ? '—' : classLabel(scope.assignClass) }}</td>
+            <td>{{ scope.isEnabled ? t('common.yes') : t('common.no') }}</td>
+            <td>
+              <button type="button" :aria-label="t('admin.adDiscovery.editLabel', { ou: scope.distinguishedName })" @click="editScope(scope)">{{ t('common.edit') }}</button>
+              <button type="button" :aria-label="t('admin.adDiscovery.deleteLabel', { ou: scope.distinguishedName })" @click="deleteScope(scope)">{{ t('common.delete') }}</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <form v-if="status.domains.length" class="scope-form" @submit.prevent="saveScope">
+        <h5>{{ editingScopeKey ? t('admin.adDiscovery.editScope', { ou: scopes.find(s => s.adDiscoveryScopeKey === editingScopeKey)?.distinguishedName ?? '' }) : t('admin.adDiscovery.addScope') }}</h5>
+        <label class="field-label"><span class="field-label-text">{{ t('admin.adDiscovery.scopeDomain') }}</span>
+          <select v-model="scopeForm.ldapConfigKey" name="ldapConfigKey" required :disabled="editingScopeKey !== null">
+            <option v-for="domain in status.domains" :key="domain.ldapConfigKey" :value="domain.ldapConfigKey">{{ domain.domainName }}</option>
+          </select></label>
+        <label class="field-label"><span class="field-label-text">{{ t('admin.adDiscovery.scopeDn') }}</span>
+          <input v-model="scopeForm.distinguishedName" name="distinguishedName" required maxlength="1000" size="50" :placeholder="t('admin.adDiscovery.scopeDnPlaceholder')" /></label>
+        <label class="field-label"><span class="field-label-text">{{ t('admin.adDiscovery.scopeKind') }}</span>
+          <select v-model="scopeForm.isExclude" name="isExclude">
+            <option :value="false">{{ t('admin.adDiscovery.kindInclude') }}</option>
+            <option :value="true">{{ t('admin.adDiscovery.kindExclude') }}</option>
+          </select></label>
+        <label><input v-model="scopeForm.includeSubtree" name="includeSubtree" type="checkbox" /> {{ t('admin.adDiscovery.includeSubtree') }}</label>
+        <template v-if="!scopeForm.isExclude">
+          <label class="field-label"><span class="field-label-text">{{ t('admin.adDiscovery.scopeBaseRisk') }}</span>
+            <input v-model.number="scopeForm.baseRiskScore" name="baseRiskScore" type="number" min="0" max="1000" required /></label>
+          <label class="field-label"><span class="field-label-text">{{ t('admin.adDiscovery.scopeClass') }}</span>
+            <select v-model="scopeForm.assignClass" name="assignClass">
+              <option value="">{{ t('admin.adDiscovery.classNone') }}</option>
+              <option v-for="c in CLASSES" :key="c" :value="c">{{ t(CLASS_KEYS[c]) }}</option>
+            </select></label>
+        </template>
+        <label><input v-model="scopeForm.isEnabled" name="isEnabled" type="checkbox" /> {{ t('admin.adDiscovery.scopeEnabled') }}</label>
+        <p class="hint">{{ t('admin.adDiscovery.scopeHint') }}</p>
+        <button type="submit" class="btn-primary" :disabled="scopeBusy">{{ t('common.save') }}</button>
+        <button type="button" :disabled="!scopeForm.ldapConfigKey || !scopeForm.distinguishedName" @click="checkScope">{{ t('admin.adDiscovery.check') }}</button>
+        <button v-if="editingScopeKey" type="button" @click="resetScopeForm">{{ t('common.cancel') }}</button>
+        <p v-if="checkResult" role="status" class="check-result">{{ checkResult }}</p>
+      </form>
+      <p v-if="scopeNotice" role="status">{{ scopeNotice }}</p>
+      <p v-if="scopeError" role="alert">{{ scopeError }}</p>
     </template>
     <p v-if="notice" role="status">{{ notice }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
@@ -137,4 +316,6 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
 <style scoped>
 .outcome-Failed { color: var(--color-error-text); }
 .ad-domains { list-style: none; padding-left: 0; }
+.scope-form label { margin-right: 0.5rem; }
+.scope-form h5 { margin-bottom: 0.25rem; }
 </style>

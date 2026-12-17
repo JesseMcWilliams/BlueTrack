@@ -176,6 +176,9 @@ public static class ReportExports
         new("Matched By", r => DiscoveredAccountMatchedBy(r)),
         new("Risk Score", r => r.ComputedRiskScore),
         new("Risk Band", r => r.RiskScoreBandName),
+        new("Found By", r => r.FoundBy),                          // D-385
+        new("Discovery OU", r => r.ScopeDistinguishedName),       // D-385
+        new("Created in AD", r => Day(r.WhenCreated)),            // D-385
         new("First Discovered", r => Day(r.DiscoveredDate)),
         new("Last Seen", r => Day(r.LastSeenDate))
     ];
@@ -186,6 +189,7 @@ public static class ReportExports
         var classPart = r.ClassSource switch
         {
             "Manual" => "Manual",
+            "Scope" => r.ScopeDistinguishedName is null ? "Discovery OU" : $"Discovery OU: {r.ScopeDistinguishedName}",   // D-385
             "Default" => "No rule matched (default)",
             "Rule" when r.ClassRuleType is not null => r.ClassRuleType switch
             {
