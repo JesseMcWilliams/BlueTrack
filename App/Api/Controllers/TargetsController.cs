@@ -24,24 +24,26 @@ public sealed class TargetsController(
         [FromQuery] string? sort = null,
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
-        [FromQuery] string? linked = null)
+        [FromQuery] string? linked = null,
+        [FromQuery] string? search = null)
     {
         // D-229: linked = Hide (default) / Show, as Account Progress's linked feed accounts (D-212).
         var sortBy = SortParser.Parse(sort);
-        var results = await repository.GetAllAsync(targetTypeKey, applicationKey, sortBy, page, pageSize, linked);
+        var results = await repository.GetAllAsync(targetTypeKey, applicationKey, sortBy, page, pageSize, linked, search);
         Response.Headers["X-Total-Count"] = (await repository.GetTotalCountAsync()).ToString();
-        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(targetTypeKey, applicationKey, linked)).ToString();
+        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(targetTypeKey, applicationKey, linked, search)).ToString();
         return Ok(results);
     }
 
     /// <summary>D-190: "Select all matching" for the list's bulk actions -- no keys if more match than the bulk limit.</summary>
     [HttpGet("keys")]
     public async Task<IActionResult> GetMatchingKeys([FromQuery] int? targetTypeKey, [FromQuery] int? applicationKey,
-        [FromServices] BulkActions.BulkActionRunner runner, [FromQuery] string? linked = null)
+        [FromServices] BulkActions.BulkActionRunner runner, [FromQuery] string? linked = null, [FromQuery] string? search = null)
     {
+        // D-383: the list's text filter too, so "select all matching" selects what the list shows.
         var max = await runner.GetMaxItemsAsync();
-        var matching = await repository.GetFilteredCountAsync(targetTypeKey, applicationKey, linked);
-        var keys = matching > max ? [] : await repository.GetFilteredKeysAsync(targetTypeKey, applicationKey, max, linked);
+        var matching = await repository.GetFilteredCountAsync(targetTypeKey, applicationKey, linked, search);
+        var keys = matching > max ? [] : await repository.GetFilteredKeysAsync(targetTypeKey, applicationKey, max, linked, search);
         return Ok(new BulkKeysResult { MatchingCount = matching, MaxItems = max, Keys = keys });
     }
 

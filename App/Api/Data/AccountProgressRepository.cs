@@ -112,6 +112,11 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             SELECT page.*,
                    dca.InFlaggedSafe AS DecomInFlaggedSafe, dca.NameFlagged AS DecomNameFlagged,
                    dca.SafeName AS DecomSafeName, dca.OtherSafes AS DecomOtherSafes,
+                   -- D-383: the target the nightly Load linked from the account's address (D-193), or the target it is linked to (D-229).
+                   (SELECT TOP (1) COALESCE(alt.PrimaryTargetKey, atm.TargetKey)
+                    FROM web.account_target_map atm LEFT JOIN web.vw_linked_target alt ON alt.TargetKey = atm.TargetKey
+                    WHERE atm.AccountKey = page.AccountKey AND atm.SourceMethod = 'AddressDerived'
+                    ORDER BY atm.TargetKey) AS AddressTargetKey,
                    CAST(dbo.fn_MatchesNamePattern(isf.SafeName, iac.SafeIgnoreMode, iac.SafeIgnoreValue) AS BIT) AS IsInIgnoredSafe,
                    CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.vw_selfhosted_internal_safe iis WHERE iis.SafeKey = isf.SafeKey) THEN 1 ELSE 0 END AS BIT) AS IsInInternalSafe
             FROM (

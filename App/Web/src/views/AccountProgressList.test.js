@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import AccountProgressList from './AccountProgressList.vue'
 import { useListStateStore } from '../stores/listState'
+import { useRightsStore } from '../stores/rights'
 
 // D-306: the Search and Owner boxes search 400 ms after typing stops.
 const typingPause = async () => {
@@ -65,7 +66,8 @@ function makeRouter() {
       { path: '/', name: 'home', component: { template: '<div />' } },
       { path: '/accounts', name: 'account-progress-list', component: { template: '<div />' } },
       { path: '/account-progress/:accountKey', name: 'account-progress-detail', component: { template: '<div />' } },
-      { path: '/safes/:safeKey', name: 'safe-detail', component: { template: '<div />' } }
+      { path: '/safes/:safeKey', name: 'safe-detail', component: { template: '<div />' } },
+      { path: '/targets/:targetKey', name: 'target-edit', component: { template: '<div />' } }
     ]
   })
 }
@@ -610,5 +612,25 @@ describe('AccountProgressList.vue', () => {
 
       expect(listCalls().length).toBe(calls)
     })
+  })
+
+  // D-383: the address links to the target it names, for those who can open Targets.
+  it('links the address to its target only with ManageTargets and a target', async () => {
+    const accounts = [{ ...sampleAccount, addressTargetKey: 42 }, { ...sampleAccount, accountKey: 2, address: 'no-target.example.com', addressTargetKey: null }]
+    mockInitialLoad({ accounts })
+    let wrapper = mount(AccountProgressList, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+    expect(wrapper.find('a[href="/targets/42"]').exists()).toBe(false)   // no ManageTargets
+    expect(wrapper.text()).toContain('web01.example.com')
+    wrapper.unmount()
+
+    useRightsStore().permissionNames = ['ManageTargets']
+    mockInitialLoad({ accounts })
+    wrapper = mount(AccountProgressList, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+    const link = wrapper.get('a[href="/targets/42"]')
+    expect(link.text()).toBe('web01.example.com')
+    expect(wrapper.findAll('a').some(a => a.text() === 'no-target.example.com')).toBe(false)
+    expect(wrapper.text()).toContain('no-target.example.com')
   })
 })

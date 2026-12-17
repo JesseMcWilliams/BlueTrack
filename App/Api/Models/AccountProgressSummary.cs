@@ -26,6 +26,8 @@ public sealed class AccountProgressSummary
     // display column.
     public string? UserName { get; init; }
     public string? Address { get; init; }
+    /// <summary>D-383: the target the account's address names (its address-derived link), for the list's link; null when none.</summary>
+    public int? AddressTargetKey { get; init; }
 
     public required string StageName { get; init; }
     public required string StatusName { get; init; }
