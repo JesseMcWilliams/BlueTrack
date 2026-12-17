@@ -13,6 +13,9 @@ using Xunit;
 namespace BlueTrack.Api.Tests.Contract;
 
 /// <summary>D-317: AD Account Discovery on Data Sources: its run time, Run now, and the run log.</summary>
+// One at a time with the other "AdDiscoveryRuns" tests: a discovery run reads every LDAP domain in the database, so
+// Run now would read the domains these tests add, and the new-account email reads the latest run, whichever test made it.
+[Collection("AdDiscoveryRuns")]
 public class AdDiscoveryTests(BlueTrackWebApplicationFactory factory) : IClassFixture<BlueTrackWebApplicationFactory>
 {
     private HttpClient Client(string user)

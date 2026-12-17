@@ -16,6 +16,9 @@ namespace BlueTrack.Api.Tests.Integration;
 /// groups of one domain is one account with both groups, and a domain that
 /// fails doesn't stop the other. Everything the test adds is removed.
 /// </summary>
+// One at a time with the other "AdDiscoveryRuns" tests: a discovery run reads every LDAP domain in the database, so
+// Run now would read the domains these tests add, and the new-account email reads the latest run, whichever test made it.
+[Collection("AdDiscoveryRuns")]
 public class AdAccountDiscoveryMultiDomainTests
 {
     private sealed record Found(string DomainName, string SamAccountName, string? DisplayName, int GroupCount);

@@ -542,7 +542,9 @@ public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFact
             """, new { userKey });
         try
         {
-            await _factory.Services.GetRequiredService<BlueTrack.Api.Audit.AuditChainService>().SealAllAsync();
+            var chain = _factory.Services.GetRequiredService<BlueTrack.Api.Audit.AuditChainService>();
+            await chain.SealAllAsync();
+            var seq = await connection.QuerySingleAsync<long>("SELECT ChainSeq FROM web.audit_chain WHERE AuditEventKey = @eventKey", new { eventKey });
             await connection.ExecuteAsync("UPDATE web.audit_event SET Detail = 'after' WHERE AuditEventKey = @eventKey", new { eventKey });
 
             _clock.Set(new DateTimeOffset(2001, 1, 4, 7, 0, 0, TimeSpan.Zero));
@@ -551,7 +553,14 @@ public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFact
 
             var sent = Assert.Single(_sender.Messages, m => m.Subject == "BlueTrack: The audit log was changed outside BlueTrack");
             Assert.Contains(_recipient, sent.To);
-            Assert.Contains("The event or its seal was changed", sent.Body);
+            // The change is found. Checked from this event's seal: the shared test database also holds the seals of events
+            // other tests deleted, which the whole-chain check lists first (at most MaxProblemsListed of them).
+            Assert.Contains((await chain.VerifyAsync(fromChainSeq: seq)).Problems, p => p.AuditEventKey == eventKey && p.Kind == "Edited");
+            // The email lists what the whole-chain check finds, ours among them unless the list is cut short.
+            var all = await chain.VerifyAsync();
+            Assert.True(all.Problems.Any(p => p.AuditEventKey == eventKey) || all.MoreProblems);
+            foreach (var problem in all.Problems) Assert.Contains(AuditChainBrokenCheck.Describe(problem.Kind), sent.Body);
+            if (all.MoreProblems) Assert.Contains($"only the first {BlueTrack.Api.Audit.AuditChainService.MaxProblemsListed} are listed", sent.Body);
         }
         finally
         {

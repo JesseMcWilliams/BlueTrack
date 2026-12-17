@@ -32,9 +32,9 @@ public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplication
 
     /// <summary>
     /// D-121: X-Total-Count carries the unfiltered grand total; the JSON
-    /// body shape (a bare array) is unchanged. D-124 Phase 3: pageSize=500
-    /// is passed so the body still reflects the full set (now capped per
-    /// page by default), and X-Filtered-Count is asserted equal to
+    /// body shape (a bare array) is unchanged. D-124 Phase 3: the body is
+    /// one page (pageSize=500, the largest allowed), so it holds every
+    /// exception or a full page of them, and X-Filtered-Count is asserted equal to
     /// X-Total-Count too, since no filter is applied here.
     /// </summary>
     [Fact]
@@ -47,7 +47,8 @@ public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplication
         Assert.True(response.Headers.TryGetValues("X-Total-Count", out var values));
         var exceptions = await response.Content.ReadFromJsonAsync<List<object>>();
         var total = int.Parse(values!.Single());
-        Assert.Equal(exceptions!.Count, total);
+        // One page: all of them, or a full page when earlier runs left more than a page in the test database.
+        Assert.Equal(Math.Min(total, PagingParams.MaxPageSize), exceptions!.Count);
 
         Assert.True(response.Headers.TryGetValues("X-Filtered-Count", out var filteredValues));
         Assert.Equal(total, int.Parse(filteredValues!.Single()));
@@ -271,8 +272,8 @@ public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplication
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/risk-exceptions/{revokedPastReview}/revoke", new { reason = "D-384 test" })).StatusCode);
         try
         {
-            var response = await client.GetAsync("/api/risk-exceptions?status=Expired&pageSize=500");
-            var keys = (await response.Content.ReadFromJsonAsync<JsonArray>())!.Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
+            var response = await client.GetAsync("/api/risk-exceptions?status=Expired&pageSize=1");
+            var keys = (await ListPages.GetAllAsync(client, "/api/risk-exceptions?status=Expired")).Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
             Assert.Contains(pastReview, keys);
             Assert.DoesNotContain(current, keys);
             Assert.DoesNotContain(revokedPastReview, keys);
@@ -283,7 +284,7 @@ public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplication
             Assert.Contains(pastReview, selected);
             Assert.DoesNotContain(current, selected);
 
-            var active = (await client.GetFromJsonAsync<JsonArray>("/api/risk-exceptions?status=Active&pageSize=500"))!.Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
+            var active = (await ListPages.GetAllAsync(client, "/api/risk-exceptions?status=Active")).Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
             Assert.Contains(pastReview, active);   // still Active: what it covers is unchanged
         }
         finally
