@@ -1,6 +1,6 @@
 # Planning: AD discovery by OU, and a Service account class
 
-> **Stage: Planning.** Proposed 2026-12-16 from a customer's requests (`Planning_Backlog.md`, "A customer's requests"). Not built. Needs the user's approval of the decisions at the end; the customer's answers (which OUs, which object types, how many objects) refine the defaults.
+> **Stage: Planning.** Proposed 2026-12-16 from a customer's requests (`Planning_Backlog.md`, "A customer's requests"). **Approved by the user, 2026-12-16** (decisions at the end). Not built: step 1 is next, as D-385. The customer's answers (which OUs, which object types, how many objects) set the scopes on the Data Sources page; they don't change the build.
 
 ## The problem
 
@@ -29,7 +29,7 @@ Some are created without telling the identity team, and the tool that tells them
    - optionally a **class to assign** (e.g. Service), applied before the classification rules, so "everything in this OU is a service account" needs no separate rule.
    - The OU is checked when saved (it must exist and be readable with the domain's credential).
 2. **The run.** For each enabled domain, after the group members as today, one paged LDAP search per Include scope: `(&(objectCategory=person)(objectClass=user))`, page size 500, reading only the attributes already read (sAMAccountName, DN, SID, displayName, userAccountControl, UPN, employee ID or number, the allow-listed classification attributes) plus `whenCreated`. Accounts under an Exclude scope are dropped. The results are streamed to the database in batches, not held whole, because the customer's server is short of memory.
-3. **One row per account.** An account found by OU and by group is one `web.discovered_account` row. New columns: `FoundBy` (Group, OU or Both), `ScopeKey` (the scope that found it), and `WhenCreated`. Its risk score is the higher of the group score and the scope's base score.
+3. **One row per account.** An account found by OU and by group is one `web.discovered_account` row. New columns: `FoundBy` (Group, OU or Both), `ScopeKey` (the scope that found it), and `WhenCreated`. Its risk score combines the scope's base score with the group score (decision 3, below).
 4. **Service class.** `Service` joins Primary, Secondary and Admin as a class a rule (or a scope) can assign (`AccountClasses.RuleClasses` and `CK_account_classification_rule_AccountClass`). A service account gets no owner from a name rule (its name isn't a person's); an owner can still come from the employee ID rule or be set by hand.
 5. **Seeing what's new.** Discovered Accounts gets a **Found by** filter, a **Class** filter including Service, and a **New in the last N days** filter (by `WhenCreated`, default 30). An optional notification, **New account found in a discovery OU**, lists the accounts first seen in the last run, to its recipients, so the identity team hears about accounts created without telling them.
 6. **Gone accounts.** An account no longer found keeps its row; its Last seen date stops moving. The list's existing Last seen column shows it; a **Not seen in the last run** filter makes it easy to find.
@@ -49,13 +49,13 @@ A scope can also read **group** objects. Each group becomes or updates an Access
 - Permissions: reading users, computers and groups needs only what the domain's credential has today (by default any authenticated domain user can read them).
 - Memory: results streamed in batches of 500.
 
-## Decisions for the user
+## Decisions (the user, 2026-12-16)
 
-1. **Scope shape:** Include and Exclude OUs per domain, each with a base risk score and an optional class (as above), or only Include OUs?
-2. **Service class:** add it as a fourth class, assignable by rules and by scopes?
-3. **Risk score for OU-only accounts:** the scope's base score (and the higher of that and the group score when both apply)?
-4. **New-account notification:** build it in step 1, off until recipients are set?
-5. **Order:** step 1 (users and the Service class) first, then step 2 (computers to targets), then step 3 (groups to Access Groups)?
+1. **Scope shape:** Include and Exclude OUs per domain, each with a base risk score and an optional class. As proposed.
+2. **Service class:** yes, a fourth class, assignable by rules and by scopes.
+3. **Risk score:** "A combination of" the scope's base score and the group score. **Built as:** the scope's base score is one more risk value in the account's set, scored by the configured algorithm (`usp_CalculateRiskScoreForAccessGroupSet`; with Dominant plus tail, the highest value counts in full and each next one at 0.4 times the one before), so an account in a scope and in admin groups scores higher than either alone, capped at 1000. An account found only by OU scores its scope's base score. Confirm this reading with the user when step 1 is shown.
+4. **New-account notification:** yes, in step 1, off until recipients are set.
+5. **Order:** step 1, then step 2, then step 3.
 
 ## Questions for the customer (already drafted)
 
