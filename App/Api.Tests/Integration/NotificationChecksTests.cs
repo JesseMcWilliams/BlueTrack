@@ -24,6 +24,7 @@ namespace BlueTrack.Api.Tests.Integration;
 /// </summary>
 public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFactory>, IAsyncLifetime
 {
+    private readonly CreatedRiskExceptions _created = new();
     private readonly WebApplicationFactory<Program> _factory;
     private readonly FakeSender _sender = new();
     private readonly ManualClock _clock = new(new DateTimeOffset(2001, 1, 1, 6, 0, 0, TimeSpan.Zero));
@@ -246,12 +247,12 @@ public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFact
     {
         await SetEnabledAsync(true, OverdueRiskExceptionsCheck.TypeName);
         var riskExceptions = new RiskExceptionRepository(new TestDbConnectionFactory());
-        var exceptionKey = await riskExceptions.CreateAsync(new CreateRiskExceptionRequest
+        var exceptionKey = _created.Add(await riskExceptions.CreateAsync(new CreateRiskExceptionRequest
         {
             AccountKey = await TestAccounts.GetAccountKeyAsync("TestAccount03"),
             Justification = "D-222 overdue digest <test> & co",
             ReviewDate = DateTime.UtcNow.Date.AddDays(-3)
-        }, await TestUsers.GetUserKeyAsync("IntegrationTestUser1"));
+        }, await TestUsers.GetUserKeyAsync("IntegrationTestUser1")));
         var exceptionId = (await riskExceptions.GetByKeyAsync(exceptionKey))!.ExceptionID + " | ";
 
         try
@@ -276,7 +277,7 @@ public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFact
         }
         finally
         {
-            await riskExceptions.RevokeAsync(exceptionKey);
+            await _created.DeleteAsync();
         }
     }
 
@@ -295,6 +296,7 @@ public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFact
             INSERT INTO web.dim_application (ApplicationCode, ApplicationName, OwnerName, OwnerEmail)
             OUTPUT inserted.ApplicationKey VALUES (@token, @token + ' App', 'Olive Owner', ' ' + @owner + ' ');
             """, new { token, owner });
+        _created.AddApplication(applicationKey);
         var accountKey = await TestAccounts.GetAccountKeyAsync("TestAccount04");
         var originalApplication = await connection.QuerySingleOrDefaultAsync<int?>("SELECT ApplicationKey FROM dbo.fact_account_progress WHERE AccountKey = @accountKey", new { accountKey });
         await connection.ExecuteAsync("UPDATE dbo.fact_account_progress SET ApplicationKey = @applicationKey WHERE AccountKey = @accountKey", new { applicationKey, accountKey });
@@ -304,7 +306,7 @@ public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFact
         var today = DateTime.UtcNow.Date;
         var appOverdue = await riskExceptions.CreateAsync(new CreateRiskExceptionRequest { ApplicationKey = applicationKey, Justification = "D-334 app overdue", ReviewDate = today.AddDays(-2) }, approver);
         var appDueSoon = await riskExceptions.CreateAsync(new CreateRiskExceptionRequest { ApplicationKey = applicationKey, Justification = "D-334 app due soon", ReviewDate = today.AddDays(5) }, approver);
-        var accountOverdue = await riskExceptions.CreateAsync(new CreateRiskExceptionRequest { AccountKey = accountKey, Justification = "D-334 account overdue", ReviewDate = today.AddDays(-1) }, approver);
+        var accountOverdue = _created.Add(await riskExceptions.CreateAsync(new CreateRiskExceptionRequest { AccountKey = accountKey, Justification = "D-334 account overdue", ReviewDate = today.AddDays(-1) }, approver));
         async Task<string> IdOf(int key) => (await riskExceptions.GetByKeyAsync(key))!.ExceptionID + " | ";
         var (appOverdueId, appDueSoonId, accountOverdueId) = (await IdOf(appOverdue), await IdOf(appDueSoon), await IdOf(accountOverdue));
         var repository = new NotificationRepository(new TestDbConnectionFactory());
@@ -346,12 +348,9 @@ public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFact
         }
         finally
         {
-            foreach (var key in new[] { appOverdue, appDueSoon, accountOverdue }) await riskExceptions.RevokeAsync(key);
-            // The revoked exceptions keep the application (as other tests keep theirs); without an owner email it gets no mail.
-            await connection.ExecuteAsync("""
-                UPDATE dbo.fact_account_progress SET ApplicationKey = @originalApplication WHERE AccountKey = @accountKey;
-                UPDATE web.dim_application SET OwnerEmail = NULL WHERE ApplicationKey = @applicationKey;
-                """, new { originalApplication, accountKey, applicationKey });
+            await connection.ExecuteAsync("UPDATE dbo.fact_account_progress SET ApplicationKey = @originalApplication WHERE AccountKey = @accountKey",
+                new { originalApplication, accountKey });
+            await _created.DeleteAsync();   // the application, with its two exceptions, and the account's exception
         }
     }
 

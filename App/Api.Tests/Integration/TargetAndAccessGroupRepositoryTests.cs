@@ -173,10 +173,7 @@ public class TargetAndAccessGroupRepositoryTests
         var applicationRepository = new ApplicationRepository(new TestDbConnectionFactory());
         var serverTypeKey = await GetTargetTypeKeyAsync(targetRepository, "Server");
         var suffix = Guid.NewGuid().ToString("N")[..8];
-        // The throwaway Application is deliberately not deleted --
-        // ApplicationRepository has no Delete method (no existing
-        // precedent for one anywhere in this app), matching
-        // AccountProgressReadEndpointsTests' own established note on this.
+        // The throwaway Application is deleted after its Targets.
         var applicationKey = await applicationRepository.CreateAsync(new SaveApplicationRequest
         {
             ApplicationCode = $"PGTEST{suffix}",
@@ -215,6 +212,7 @@ public class TargetAndAccessGroupRepositoryTests
             {
                 await targetRepository.DeleteAsync(key);
             }
+            await TestApplications.DeleteAsync(applicationKey);
         }
     }
 

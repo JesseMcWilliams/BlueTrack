@@ -9,8 +9,15 @@ namespace BlueTrack.Api.Tests.Integration;
 /// workflow, against real BlueTrackTest and the synthetic accounts from
 /// Database/Test/02_BlueTrack_Test_SyntheticAccountData.sql.
 /// </summary>
-public class RiskExceptionRepositoryTests
+public class RiskExceptionRepositoryTests : IAsyncLifetime
 {
+    private readonly CreatedRiskExceptions _created = new();
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // Deletes what the test created, pass or fail.
+    public Task DisposeAsync() => _created.DeleteAsync();
+
     private static RiskExceptionRepository CreateRepository() => new(new TestDbConnectionFactory());
 
     [Fact]
@@ -26,7 +33,7 @@ public class RiskExceptionRepositoryTests
             Justification = "Integration test justification",
             ReviewDate = DateTime.UtcNow.Date.AddDays(30)
         };
-        var exceptionKey = await repository.CreateAsync(request, approverKey);
+        var exceptionKey = _created.Add(await repository.CreateAsync(request, approverKey));
 
         var detail = await repository.GetByKeyAsync(exceptionKey);
         Assert.NotNull(detail);
@@ -53,12 +60,12 @@ public class RiskExceptionRepositoryTests
         var accountKey = await TestAccounts.GetAccountKeyAsync("TestAccount03");
         var approverKey = await TestUsers.GetUserKeyAsync("IntegrationTestUser1");
         var repository = CreateRepository();
-        var exceptionKey = await repository.CreateAsync(new CreateRiskExceptionRequest
+        var exceptionKey = _created.Add(await repository.CreateAsync(new CreateRiskExceptionRequest
         {
             AccountKey = accountKey,
             Justification = "For extend-review test",
             ReviewDate = DateTime.UtcNow.Date.AddDays(10)
-        }, approverKey);
+        }, approverKey));
         var newReviewDate = DateTime.UtcNow.Date.AddDays(90);
 
         await repository.ExtendReviewAsync(exceptionKey, newReviewDate);
@@ -74,12 +81,12 @@ public class RiskExceptionRepositoryTests
         var accountKey = await TestAccounts.GetAccountKeyAsync("TestAccount03");
         var approverKey = await TestUsers.GetUserKeyAsync("IntegrationTestUser1");
         var repository = CreateRepository();
-        var exceptionKey = await repository.CreateAsync(new CreateRiskExceptionRequest
+        var exceptionKey = _created.Add(await repository.CreateAsync(new CreateRiskExceptionRequest
         {
             AccountKey = accountKey,
             Justification = "For revoke test",
             ReviewDate = DateTime.UtcNow.Date.AddDays(10)
-        }, approverKey);
+        }, approverKey));
 
         await repository.RevokeAsync(exceptionKey);
 
@@ -93,18 +100,18 @@ public class RiskExceptionRepositoryTests
         var accountKey = await TestAccounts.GetAccountKeyAsync("TestAccount03");
         var approverKey = await TestUsers.GetUserKeyAsync("IntegrationTestUser1");
         var repository = CreateRepository();
-        var activeKey = await repository.CreateAsync(new CreateRiskExceptionRequest
+        var activeKey = _created.Add(await repository.CreateAsync(new CreateRiskExceptionRequest
         {
             AccountKey = accountKey,
             Justification = "Stays active",
             ReviewDate = DateTime.UtcNow.Date.AddDays(10)
-        }, approverKey);
-        var revokedKey = await repository.CreateAsync(new CreateRiskExceptionRequest
+        }, approverKey));
+        var revokedKey = _created.Add(await repository.CreateAsync(new CreateRiskExceptionRequest
         {
             AccountKey = accountKey,
             Justification = "Will be revoked",
             ReviewDate = DateTime.UtcNow.Date.AddDays(10)
-        }, approverKey);
+        }, approverKey));
         await repository.RevokeAsync(revokedKey);
 
         var active = await repository.GetActiveAsync();
@@ -119,18 +126,18 @@ public class RiskExceptionRepositoryTests
         var accountKey = await TestAccounts.GetAccountKeyAsync("TestAccount03");
         var approverKey = await TestUsers.GetUserKeyAsync("IntegrationTestUser1");
         var repository = CreateRepository();
-        var overdueKey = await repository.CreateAsync(new CreateRiskExceptionRequest
+        var overdueKey = _created.Add(await repository.CreateAsync(new CreateRiskExceptionRequest
         {
             AccountKey = accountKey,
             Justification = "Overdue",
             ReviewDate = DateTime.UtcNow.Date.AddDays(-5)
-        }, approverKey);
-        var futureKey = await repository.CreateAsync(new CreateRiskExceptionRequest
+        }, approverKey));
+        var futureKey = _created.Add(await repository.CreateAsync(new CreateRiskExceptionRequest
         {
             AccountKey = accountKey,
             Justification = "Not due yet",
             ReviewDate = DateTime.UtcNow.Date.AddDays(30)
-        }, approverKey);
+        }, approverKey));
 
         var overdue = await repository.GetOverdueReviewAsync();
 
@@ -144,20 +151,15 @@ public class RiskExceptionRepositoryTests
         var accountKey = await TestAccounts.GetAccountKeyAsync("TestAccount03");
         var approverKey = await TestUsers.GetUserKeyAsync("IntegrationTestUser1");
         var repository = CreateRepository();
-        var accountScopedKey = await repository.CreateAsync(new CreateRiskExceptionRequest
+        var accountScopedKey = _created.Add(await repository.CreateAsync(new CreateRiskExceptionRequest
         {
             AccountKey = accountKey,
             Justification = "Account scoped",
             ReviewDate = DateTime.UtcNow.Date.AddDays(10)
-        }, approverKey);
+        }, approverKey));
 
-        // D-124 Phase 3: this test class has no Delete method at all (see the
-        // no-cleanup precedent noted below), so "Account"-scoped exceptions
-        // accumulate across every local run of this suite -- an explicit
-        // large pageSize (matching PagingParams' own cap) keeps this
-        // fixture's own newly-created row within the returned page,
-        // matching the same fix already applied to the equivalent D-121
-        // "stays unfiltered" tests on Targets/AccessGroups.
+        // D-124 Phase 3: an explicit large pageSize (PagingParams' own cap)
+        // keeps this test's own row within the returned page.
         var accountResults = await repository.GetListAsync(scopeType: "Account", pageSize: 500);
         var applicationResults = await repository.GetListAsync(scopeType: "Application", pageSize: 500);
 
@@ -182,11 +184,7 @@ public class RiskExceptionRepositoryTests
     /// existing accountKey filter, since GetListAsync's default sort spans
     /// the whole table) with distinct ReviewDate values (the default sort)
     /// and confirms page 1/page 2 are disjoint, correctly-ordered slices.
-    /// Neither the throwaway account nor the exceptions are cleaned up
-    /// afterward -- RiskExceptionRepository has no Delete method at all
-    /// (matching this test class's own established no-cleanup precedent for
-    /// exception fixtures, e.g. GetListAsync_ScopeTypeFilter... above), and
-    /// an FK'd risk_exception row would block deleting the account anyway.
+    /// The throwaway account and its exceptions are deleted after the test.
     /// </summary>
     [Fact]
     public async Task GetListAsync_PageAndPageSize_ReturnsDisjointCorrectlyOrderedPages()
@@ -197,19 +195,19 @@ public class RiskExceptionRepositoryTests
 
         await using var connection = new Microsoft.Data.SqlClient.SqlConnection(TestDatabase.ConnectionString);
         await connection.OpenAsync();
-        var accountKey = await Dapper.SqlMapper.QuerySingleAsync<long>(connection,
+        var accountKey = _created.AddAccount(await Dapper.SqlMapper.QuerySingleAsync<long>(connection,
             "INSERT INTO fact_account (SourceSystemKey, SourceAccountId, AccountName, IsDeleted) OUTPUT inserted.AccountKey VALUES (1, @SourceAccountId, @AccountName, 0)",
-            new { SourceAccountId = $"IntegrationTest_{Guid.NewGuid():N}", AccountName = $"PageTest RiskException Account {suffix}" });
+            new { SourceAccountId = $"IntegrationTest_{Guid.NewGuid():N}", AccountName = $"PageTest RiskException Account {suffix}" }));
 
         var reviewDates = new[] { DateTime.UtcNow.Date.AddDays(10), DateTime.UtcNow.Date.AddDays(20), DateTime.UtcNow.Date.AddDays(30) };
         foreach (var reviewDate in reviewDates)
         {
-            await repository.CreateAsync(new CreateRiskExceptionRequest
+            _created.Add(await repository.CreateAsync(new CreateRiskExceptionRequest
             {
                 AccountKey = accountKey,
                 Justification = $"Pagination test {suffix}",
                 ReviewDate = reviewDate
-            }, approverKey);
+            }, approverKey));
         }
 
         var page1 = await repository.GetListAsync(accountKey: accountKey, page: 1, pageSize: 2);

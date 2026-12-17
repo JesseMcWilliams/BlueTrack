@@ -14,14 +14,20 @@ namespace BlueTrack.Api.Tests.Contract;
 /// exactly-one-of-AccountKey/ApplicationKey validation rule and
 /// permission enforcement per action.
 /// </summary>
-public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplicationFactory>
+public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplicationFactory>, IAsyncLifetime
 {
     private readonly BlueTrackWebApplicationFactory _factory;
+    private readonly CreatedRiskExceptions _created = new();
 
     public RiskExceptionsWorkflowTests(BlueTrackWebApplicationFactory factory)
     {
         _factory = factory;
     }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // Deletes what the test created, pass or fail.
+    public Task DisposeAsync() => _created.DeleteAsync();
 
     private HttpClient CreateClientAs(string testUsername)
     {
@@ -120,6 +126,7 @@ public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplication
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
         var body = await createResponse.Content.ReadFromJsonAsync<CreatedExceptionResponse>();
         Assert.NotNull(body);
+        _created.Add(body!.ExceptionKey);
 
         var getResponse = await client.GetAsync($"/api/risk-exceptions/{body!.ExceptionKey}");
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
@@ -270,31 +277,23 @@ public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplication
             await connection.ExecuteAsync("UPDATE web.risk_exception SET ReviewDate = DATEADD(DAY, -1, CAST(SYSUTCDATETIME() AS DATE)) WHERE ExceptionKey IN @keys",
                 new { keys = new[] { pastReview, revokedPastReview } });
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/risk-exceptions/{revokedPastReview}/revoke", new { reason = "D-384 test" })).StatusCode);
-        try
-        {
-            var response = await client.GetAsync("/api/risk-exceptions?status=Expired&pageSize=1");
-            var keys = (await ListPages.GetAllAsync(client, "/api/risk-exceptions?status=Expired")).Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
-            Assert.Contains(pastReview, keys);
-            Assert.DoesNotContain(current, keys);
-            Assert.DoesNotContain(revokedPastReview, keys);
-            Assert.Equal(keys.Count.ToString(), response.Headers.GetValues("X-Filtered-Count").Single());
+        var response = await client.GetAsync("/api/risk-exceptions?status=Expired&pageSize=1");
+        var keys = (await ListPages.GetAllAsync(client, "/api/risk-exceptions?status=Expired")).Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
+        Assert.Contains(pastReview, keys);
+        Assert.DoesNotContain(current, keys);
+        Assert.DoesNotContain(revokedPastReview, keys);
+        Assert.Equal(keys.Count.ToString(), response.Headers.GetValues("X-Filtered-Count").Single());
 
-            var selectAll = await client.GetFromJsonAsync<JsonObject>("/api/risk-exceptions/keys?status=Expired");
-            var selected = selectAll!["keys"]!.AsArray().Select(k => k!.GetValue<int>()).ToList();
-            Assert.Contains(pastReview, selected);
-            Assert.DoesNotContain(current, selected);
+        var selectAll = await client.GetFromJsonAsync<JsonObject>("/api/risk-exceptions/keys?status=Expired");
+        var selected = selectAll!["keys"]!.AsArray().Select(k => k!.GetValue<int>()).ToList();
+        Assert.Contains(pastReview, selected);
+        Assert.DoesNotContain(current, selected);
 
-            var active = (await ListPages.GetAllAsync(client, "/api/risk-exceptions?status=Active")).Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
-            Assert.Contains(pastReview, active);   // still Active: what it covers is unchanged
-        }
-        finally
-        {
-            foreach (var key in new[] { current, pastReview })
-                await client.PutAsJsonAsync($"/api/risk-exceptions/{key}/revoke", new { reason = "D-384 test cleanup" });
-        }
+        var active = (await ListPages.GetAllAsync(client, "/api/risk-exceptions?status=Active")).Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
+        Assert.Contains(pastReview, active);   // still Active: what it covers is unchanged
     }
 
-    private static async Task<int> CreateExceptionAsync(HttpClient client, long accountKey)
+    private async Task<int> CreateExceptionAsync(HttpClient client, long accountKey)
     {
         var response = await client.PostAsJsonAsync("/api/risk-exceptions", new
         {
@@ -304,7 +303,7 @@ public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplication
         });
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<CreatedExceptionResponse>();
-        return body!.ExceptionKey;
+        return _created.Add(body!.ExceptionKey);
     }
 
     private sealed class CreatedExceptionResponse

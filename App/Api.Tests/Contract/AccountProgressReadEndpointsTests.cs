@@ -11,14 +11,20 @@ namespace BlueTrack.Api.Tests.Contract;
 /// endpoint and the two form-support lookups any authenticated user can
 /// read, plus the D-81 application-scoped exceptions endpoint.
 /// </summary>
-public class AccountProgressReadEndpointsTests : IClassFixture<BlueTrackWebApplicationFactory>
+public class AccountProgressReadEndpointsTests : IClassFixture<BlueTrackWebApplicationFactory>, IAsyncLifetime
 {
     private readonly BlueTrackWebApplicationFactory _factory;
+    private readonly CreatedRiskExceptions _created = new();
 
     public AccountProgressReadEndpointsTests(BlueTrackWebApplicationFactory factory)
     {
         _factory = factory;
     }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // Deletes what the test created, pass or fail.
+    public Task DisposeAsync() => _created.DeleteAsync();
 
     private HttpClient CreateClientAs(string testUsername)
     {
@@ -152,6 +158,7 @@ public class AccountProgressReadEndpointsTests : IClassFixture<BlueTrackWebAppli
         });
         Assert.Equal(HttpStatusCode.Created, appCreateResponse.StatusCode);
         var application = await appCreateResponse.Content.ReadFromJsonAsync<ApplicationKeyResponse>();
+        _created.AddApplication(application!.ApplicationKey);
 
         try
         {
@@ -175,13 +182,7 @@ public class AccountProgressReadEndpointsTests : IClassFixture<BlueTrackWebAppli
         }
         finally
         {
-            // The application itself is deliberately NOT deleted here:
-            // web.risk_exception.ApplicationKey has a real FK to
-            // web.dim_application, and RiskExceptionsController has no
-            // Delete endpoint (confirmed elsewhere in this project), so the
-            // exception just created would block that delete anyway. Only
-            // the safe assignment is cleared, matching this shared
-            // synthetic fixture's expected resting state.
+            // The application and its exception are deleted after the test.
             await adminClient.PutAsJsonAsync($"/api/safes/{safeKey}/application", (int?)null);
         }
     }
@@ -195,12 +196,12 @@ public class AccountProgressReadEndpointsTests : IClassFixture<BlueTrackWebAppli
             "UPDATE dbo.fact_account_progress SET ApplicationKey = @applicationKey WHERE AccountKey = @accountKey", new { accountKey, applicationKey });
     }
 
-    private static async Task<int> CreateApplicationAsync(HttpClient adminClient, string label)
+    private async Task<int> CreateApplicationAsync(HttpClient adminClient, string label)
     {
         var suffix = Guid.NewGuid().ToString("N")[..12];
         var response = await adminClient.PostAsJsonAsync("/api/applications", new { applicationCode = $"CT{label}{suffix}", applicationName = $"{label} test {suffix}" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<ApplicationKeyResponse>())!.ApplicationKey;
+        return _created.AddApplication((await response.Content.ReadFromJsonAsync<ApplicationKeyResponse>())!.ApplicationKey);
     }
 
     private static async Task ExceptApplicationAsync(HttpClient approverClient, int applicationKey)

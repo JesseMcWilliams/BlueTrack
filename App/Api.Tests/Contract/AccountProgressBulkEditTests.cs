@@ -81,6 +81,7 @@ public class AccountProgressBulkEditTests : IClassFixture<BlueTrackWebApplicatio
         finally
         {
             await RestoreAsync(before);
+            await TestApplications.DeleteAsync(applicationKey);
         }
     }
 
@@ -120,6 +121,7 @@ public class AccountProgressBulkEditTests : IClassFixture<BlueTrackWebApplicatio
         finally
         {
             foreach (var original in before) await RestoreAsync(original);
+            await TestApplications.DeleteAsync(applicationKey);
         }
     }
 

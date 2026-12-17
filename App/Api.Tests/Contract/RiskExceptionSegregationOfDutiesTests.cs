@@ -18,14 +18,20 @@ namespace BlueTrack.Api.Tests.Contract;
 /// toggle, which defaults to off) to leave shared state exactly as this
 /// class found it for whichever test runs next.
 /// </summary>
-public class RiskExceptionSegregationOfDutiesTests : IClassFixture<BlueTrackWebApplicationFactory>
+public class RiskExceptionSegregationOfDutiesTests : IClassFixture<BlueTrackWebApplicationFactory>, IAsyncLifetime
 {
     private readonly BlueTrackWebApplicationFactory _factory;
+    private readonly CreatedRiskExceptions _created = new();
 
     public RiskExceptionSegregationOfDutiesTests(BlueTrackWebApplicationFactory factory)
     {
         _factory = factory;
     }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // Deletes what the test created, pass or fail.
+    public Task DisposeAsync() => _created.DeleteAsync();
 
     private HttpClient CreateClientAs(string testUsername)
     {
@@ -156,7 +162,7 @@ public class RiskExceptionSegregationOfDutiesTests : IClassFixture<BlueTrackWebA
         await ReleaseAnyLockAsync(accountKey);
     }
 
-    private static async Task<int> CreateExceptionAsync(HttpClient client, long accountKey)
+    private async Task<int> CreateExceptionAsync(HttpClient client, long accountKey)
     {
         var response = await client.PostAsJsonAsync("/api/risk-exceptions", new
         {
@@ -166,7 +172,7 @@ public class RiskExceptionSegregationOfDutiesTests : IClassFixture<BlueTrackWebA
         });
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<CreatedExceptionResponse>();
-        return body!.ExceptionKey;
+        return _created.Add(body!.ExceptionKey);
     }
 
     private static async Task SetEnforceSoDAsync(HttpClient adminClient, bool enforce)
