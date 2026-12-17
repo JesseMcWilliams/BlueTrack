@@ -46,6 +46,31 @@ public class SafeDetailsTests(BlueTrackWebApplicationFactory factory) : IClassFi
         Assert.Equal(activeCount, safe["activeAccountCount"]!.GetValue<int>());
     }
 
+    /// <summary>D-388: the Safe page and the account page carry the CyberArk Safe ID and Account ID.</summary>
+    [Fact]
+    public async Task SafeAndAccountDetail_CarryTheCyberArkIds()
+    {
+        var (accountKey, safeKey, _, _) = await AnAccountWithASafeAsync();
+        await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        var (originalNumber, sourceAccountId) = await connection.QuerySingleAsync<(int?, string)>(
+            "SELECT ds.SafeNumber, fa.SourceAccountId FROM dbo.fact_account fa JOIN dbo.dim_safe ds ON ds.SafeKey = fa.SafeKey WHERE fa.AccountKey = @accountKey",
+            new { accountKey });
+        await connection.ExecuteAsync("UPDATE dbo.dim_safe SET SafeNumber = 987654 WHERE SafeKey = @safeKey", new { safeKey });
+        try
+        {
+            var safe = await Viewer().GetFromJsonAsync<JsonObject>($"/api/safes/{safeKey}");
+            Assert.Equal(987654, safe!["safeId"]!.GetValue<int>());
+
+            var detail = await Viewer().GetFromJsonAsync<JsonObject>($"/api/account-progress/{accountKey}");
+            Assert.Equal(987654, detail!["safeId"]!.GetValue<int>());
+            Assert.Equal(sourceAccountId, detail["accountId"]!.GetValue<string>());
+        }
+        finally
+        {
+            await connection.ExecuteAsync("UPDATE dbo.dim_safe SET SafeNumber = @originalNumber WHERE SafeKey = @safeKey", new { originalNumber, safeKey });
+        }
+    }
+
     [Fact]
     public async Task GetSafe_UnknownKey_IsNotFound()
     {

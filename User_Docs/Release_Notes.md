@@ -14,6 +14,7 @@ What changed in each BlueTrack release, newest first, for users and administrato
 - **New notification: AdDiscoveryNewOuAccount.** After a discovery run, one email lists the accounts found under a discovery OU for the first time, so accounts created without telling you are noticed. Off until you turn it on and give it recipients. (Admin > Notifications)
 - **Search on Targets.** Type part of a target's name, hostname, FQDN or IP address to filter the list. (Targets)
 - **An account's address opens its target.** On Account Progress, the address is a link to the target it names, if you can open Targets. (Account Progress)
+- **Safe ID and Account ID.** A Safe's page shows its CyberArk Safe ID. An account's page shows the Safe ID beside its Safe, and the account's CyberArk Account ID beside its folder. (Account Progress; a Safe's page)
 - **The Accounts export now includes CPM Status and Managed by the CPM**, as the Account Progress list shows them. They are only for reading: importing the file back ignores them. (Account Progress > Export CSV or Export Excel)
 
 ### Changed

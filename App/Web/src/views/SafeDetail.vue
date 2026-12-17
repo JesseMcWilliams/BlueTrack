@@ -74,6 +74,8 @@ watch(() => props.safeKey, load, { immediate: true })
         </dd>
         <template v-if="safe.description"><dt>{{ t('pages.safeDetail.description') }}</dt><dd>{{ safe.description }}</dd></template>
         <template v-if="safe.sourceSystemName"><dt>{{ t('pages.safeDetail.source') }}</dt><dd>{{ safe.sourceSystemName }}</dd></template>
+        <!-- D-388: the Safe's ID in CyberArk. -->
+        <template v-if="safe.safeId != null"><dt>{{ t('pages.safeDetail.safeId') }}</dt><dd class="safe-id">{{ safe.safeId }}</dd></template>
         <template v-if="safe.managingCPM"><dt>{{ t('pages.safeDetail.managingCpm') }}</dt><dd>{{ safe.managingCPM }}</dd></template>
         <template v-if="safe.createdDate"><dt>{{ t('pages.safeDetail.created') }}</dt><dd>{{ formatDate(safe.createdDate) }}</dd></template>
       </dl>

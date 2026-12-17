@@ -8,6 +8,9 @@ public sealed class SafeDetail
 {
     public int SafeKey { get; init; }
     public required string SafeName { get; init; }
+
+    /// <summary>D-388: the Safe's ID in CyberArk (dim_safe.SafeNumber, both sources).</summary>
+    public int? SafeId { get; init; }
     public string? Description { get; init; }
     public string? SourceSystemName { get; init; }
     public string? ManagingCPM { get; init; }

@@ -11,7 +11,7 @@ public sealed class SafeDetailRepository(IDbConnectionFactory connectionFactory)
     {
         using var connection = connectionFactory.Create();
         return await connection.QuerySingleOrDefaultAsync<SafeDetail>("""
-            SELECT ds.SafeKey, ds.SafeName, ds.Description, ss.SourceSystemName, ds.ManagingCPM, CAST(ds.CreatedDate AS DATETIME2) AS CreatedDate,
+            SELECT ds.SafeKey, ds.SafeName, ds.SafeNumber AS SafeId, ds.Description, ss.SourceSystemName, ds.ManagingCPM, CAST(ds.CreatedDate AS DATETIME2) AS CreatedDate,
                    ds.ApplicationKey, da.ApplicationCode, da.ApplicationName, da.OwnerName AS ApplicationOwnerName,
                    CAST(CASE WHEN EXISTS (SELECT 1 FROM web.vw_decom_safe v WHERE v.SafeKey = ds.SafeKey) THEN 1 ELSE 0 END AS BIT) AS IsDecomFlagged,
                    CAST(dbo.fn_MatchesNamePattern(ds.SafeName, ac.SafeIgnoreMode, ac.SafeIgnoreValue) AS BIT) AS IsIgnored,
