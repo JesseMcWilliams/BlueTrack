@@ -108,7 +108,7 @@ public class RiskExceptionImportTests : IClassFixture<BlueTrackWebApplicationFac
             var first = result.Created.Single(c => c.SourceExceptionId == "A-1");
             Assert.NotEqual("A-1", first.ExceptionId);
 
-            var list = await client.GetFromJsonAsync<JsonArray>("/api/risk-exceptions?pageSize=500");
+            var list = await ListPages.GetAllAsync(client, "/api/risk-exceptions");
             var row = list!.Single(e => e!["exceptionID"]!.GetValue<string>() == first.ExceptionId)!;
             Assert.Equal("Pat Approver", row["approvedByName"]!.GetValue<string>());
             Assert.Equal(tool, row["sourceTool"]!.GetValue<string>());

@@ -11,6 +11,10 @@ namespace BlueTrack.Api.Tests.Integration;
 /// dbo.usp_Get_EtlSessionActivity says what a run's session is waiting on, signed so a login without VIEW SERVER STATE
 /// can see it (Database/Manual/10). These need a sysadmin connection (the test database's, as on CI).
 /// </summary>
+// One at a time with the other "FullLoad" tests: a full load deletes and reloads every Safe entitlement and runs the
+// Safe access check inside one transaction (rolled back by the test), so a Safe access check running beside it can be
+// blocked or chosen as a deadlock victim.
+[Collection("FullLoad")]
 public class EtlRunProgressTests
 {
     private static SqlConnection Open() => new(TestDatabase.ConnectionString);

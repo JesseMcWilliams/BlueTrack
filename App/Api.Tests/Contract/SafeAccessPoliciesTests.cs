@@ -12,6 +12,10 @@ namespace BlueTrack.Api.Tests.Contract;
 /// D-300/D-301: Admin > Safe Access Policies, the check, Reports > Safe Access and the per-account compliance review.
 /// Each test builds its own Safes, groups and memberships, and removes them (and its roles and policies) again.
 /// </summary>
+// One at a time with the other "FullLoad" tests: a full load deletes and reloads every Safe entitlement and runs the
+// Safe access check inside one transaction (rolled back by the test), so a Safe access check running beside it can be
+// blocked or chosen as a deadlock victim.
+[Collection("FullLoad")]
 public class SafeAccessPoliciesTests : IClassFixture<BlueTrackWebApplicationFactory>, IAsyncLifetime
 {
     private readonly BlueTrackWebApplicationFactory _factory;
