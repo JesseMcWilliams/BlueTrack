@@ -211,11 +211,18 @@ public sealed class TargetMatchingService(IDbConnectionFactory connectionFactory
     private static readonly string[] DirectoryObjectIdentifierTypes = ["ADGuid", "ADSid"];
 
     /// <summary>
+    /// D-386: the identifier types that hold a computer's name. A Target derived from a CyberArk address (D-123) holds a
+    /// full DNS name as a Hostname, so a name is matched, and counted as held, under either type.
+    /// </summary>
+    private static readonly string[] NameIdentifierTypes = ["FQDN", "Hostname"];
+
+    /// <summary>
     /// D-386: a computer AD discovery found under a scope. Unlike an import row, it is read again every night, so a match
     /// never overwrites what an analyst or an import set: it only adds the identifiers no Target carries yet, and makes an
     /// 'Other' Target (e.g. one derived from a CyberArk address, D-123) the type AD says it is. A Target whose ADGuid or
     /// ADSid differs from the computer's is a different computer (the same short hostname in two domains), so it isn't
-    /// matched. Every identifier supplied is strong (no IP address), so nothing goes to Target Match Review.
+    /// matched. Every identifier supplied is strong (no IP address), so nothing goes to Target Match Review. An FQDN or
+    /// Hostname value matches a Target holding it as either type (NameIdentifierTypes).
     /// </summary>
     public async Task<TargetMatchResult> MatchOrCreateFromDirectoryAsync(
         int targetTypeKey,
@@ -238,7 +245,9 @@ public sealed class TargetMatchingService(IDbConnectionFactory connectionFactory
             parameters.Add($"T{n}", identifiers[n].IdentifierType);
             parameters.Add($"V{n}", identifiers[n].IdentifierValue);
         }
-        var where = string.Join(" OR ", identifiers.Select((_, n) => $"(ti.IdentifierType = @T{n} AND ti.IdentifierValue = @V{n})"));
+        var where = string.Join(" OR ", identifiers.Select((identifier, n) => NameIdentifierTypes.Contains(identifier.IdentifierType)
+            ? $"(ti.IdentifierType IN ('FQDN', 'Hostname') AND ti.IdentifierValue = @V{n})"
+            : $"(ti.IdentifierType = @T{n} AND ti.IdentifierValue = @V{n})"));
         var candidates = (await connection.QueryAsync<CandidateMatch>($"""
             SELECT ti.TargetKey, ti.IdentifierType, ti.IdentifierValue, dt.MatchPriority, dt.RequiresReview
             FROM web.target_identifier ti
@@ -265,7 +274,7 @@ public sealed class TargetMatchingService(IDbConnectionFactory connectionFactory
             .OrderBy(c => c.MatchPriority).ThenBy(c => c.TargetKey).FirstOrDefault();
         if (best is not null)
         {
-            await AddMissingIdentifiersAsync(connection, transaction, best.TargetKey, identifiers);
+            await AddMissingDirectoryIdentifiersAsync(connection, transaction, best.TargetKey, identifiers);
             await connection.ExecuteAsync("""
                 UPDATE web.dim_target SET TargetTypeKey = @TargetTypeKey, ModifiedDate = SYSUTCDATETIME()
                 WHERE TargetKey = @TargetKey AND TargetTypeKey = @OtherTargetTypeKey AND @TargetTypeKey <> @OtherTargetTypeKey
@@ -280,9 +289,27 @@ public sealed class TargetMatchingService(IDbConnectionFactory connectionFactory
             OUTPUT inserted.TargetKey
             VALUES (@TargetTypeKey, @TargetName, @RiskScore, @Description, @DiscoverySource, SYSUTCDATETIME())
             """, new { TargetTypeKey = targetTypeKey, TargetName = targetName, RiskScore = riskScore, Description = description, DiscoverySource = discoverySource }, transaction);
-        await AddMissingIdentifiersAsync(connection, transaction, targetKey, identifiers);
+        await AddMissingDirectoryIdentifiersAsync(connection, transaction, targetKey, identifiers);
         transaction.Commit();
         return new TargetMatchResult(TargetMatchOutcome.Created, targetKey);
+    }
+
+    /// <summary>D-386: as AddMissingIdentifiersAsync, except that a name no Target holds as an FQDN or a Hostname is the only kind added.</summary>
+    private static async Task AddMissingDirectoryIdentifiersAsync(System.Data.IDbConnection connection, System.Data.IDbTransaction transaction,
+        int targetKey, IEnumerable<TargetMatchIdentifier> identifiers)
+    {
+        foreach (var identifier in identifiers)
+        {
+            if (!NameIdentifierTypes.Contains(identifier.IdentifierType))
+            {
+                await AddMissingIdentifiersAsync(connection, transaction, targetKey, [identifier]);
+                continue;
+            }
+            await connection.ExecuteAsync("""
+                IF NOT EXISTS (SELECT 1 FROM web.target_identifier WHERE IdentifierType IN ('FQDN', 'Hostname') AND IdentifierValue = @IdentifierValue)
+                    INSERT INTO web.target_identifier (TargetKey, IdentifierType, IdentifierValue) VALUES (@TargetKey, @IdentifierType, @IdentifierValue)
+                """, new { TargetKey = targetKey, identifier.IdentifierType, identifier.IdentifierValue }, transaction);
+        }
     }
 
     /// <summary>Gives <paramref name="targetKey"/> every identifier in <paramref name="identifiers"/> that no Target carries yet.</summary>
