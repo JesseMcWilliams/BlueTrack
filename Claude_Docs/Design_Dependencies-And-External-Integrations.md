@@ -93,24 +93,25 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 
 | Package | Version | Purpose |
 |---|---|---|
-| AWSSDK.SecretsManager | 4.0.100.11 | AWS Secrets Manager backend (2.3) |
+| AWSSDK.SecretsManager | 4.1.100 | AWS Secrets Manager backend (2.3) |
 | Azure.Identity | 1.21.0 | Azure AD credential flow for Key Vault access |
-| Azure.Security.KeyVault.Secrets | 4.11.1 | Azure Key Vault backend (2.3) |
+| Azure.Security.KeyVault.Secrets | 4.12.0 | Azure Key Vault backend (2.3) |
 | ClosedXML | 0.105.1 | Report export as Excel `.xlsx` (D-220, `App/Api/Reports/XlsxReportWriter.cs`). MIT licence. CSV export is written by hand (`CsvReportWriter`), not CsvHelper |
-| CsvHelper | 33.1.0 | Risk Scoring bulk CSV import/parsing (Targets, Access Groups, mapping tables) |
-| DocumentFormat.OpenXml | 3.1.1 | Reading DNA workbooks a row at a time (D-353, `App/Api/Dna/DnaReportReader.cs`); the version ClosedXML resolves, referenced directly since the reader uses it itself. MIT licence |
-| Dapper | 2.1.79 | All SQL data access — no ORM beyond this |
-| ITfoxtec.Identity.Saml2.MvcCore | 4.20.1 | SAML2 authentication (2.4) |
-| MailKit | 4.17.0 | SMTP notification sending (2.6) |
-| Microsoft.AspNetCore.Authentication.Negotiate | 10.0.13 | Windows Integrated authentication (2.4) |
-| Microsoft.AspNetCore.Authentication.OpenIdConnect | 10.0.13 | OIDC authentication (2.4) |
-| Microsoft.AspNetCore.OpenApi | 10.0.13 | OpenAPI/Swagger document generation |
-| Microsoft.Data.SqlClient | 7.0.2 | SQL Server connectivity |
-| Microsoft.Extensions.Caching.SqlServer | 10.0.13 | SQL-Server-backed distributed cache (2.7) |
-| System.DirectoryServices.AccountManagement | 10.0.13 | LDAP/AD group-membership resolution (2.5) |
-| System.Security.Cryptography.ProtectedData | 10.0.13 | Windows DPAPI secrets backend (2.3) |
-| System.Security.Cryptography.Xml | 10.0.13 | Not called directly -- pins a transitive dependency of `ITfoxtec.Identity.Saml2` past a vulnerable floor (see notes below; on .NET 10 the runtime's own copy is what runs) |
-| System.Security.Cryptography.Pkcs | 10.0.13 | Not called directly -- pins a transitive dependency (MailKit/MimeKit, Microsoft.Data.SqlClient, Caching.SqlServer) past GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7; also pinned in `App/Migrator` (via SqlClient) |
+| CsvHelper | 34.1.0 | Risk Scoring bulk CSV import/parsing (Targets, Access Groups, mapping tables) |
+| DocumentFormat.OpenXml | 3.5.1 | Reading DNA workbooks a row at a time (D-353, `App/Api/Dna/DnaReportReader.cs`); the version ClosedXML resolves, referenced directly since the reader uses it itself. MIT licence |
+| Dapper | 2.1.100 | All SQL data access — no ORM beyond this |
+| ITfoxtec.Identity.Saml2.MvcCore | 4.23.1 | SAML2 authentication (2.4) |
+| MailKit | 5.1.1 | SMTP notification sending (2.6) |
+| Microsoft.AspNetCore.Authentication.Negotiate | 10.0.16 | Windows Integrated authentication (2.4) |
+| Microsoft.AspNetCore.Authentication.OpenIdConnect | 10.0.16 | OIDC authentication (2.4) |
+| Microsoft.AspNetCore.OpenApi | 10.0.16 | OpenAPI/Swagger document generation |
+| Microsoft.Bcl.Cryptography | 10.0.16 | Not called directly -- pins a transitive dependency to a patched version (GHSA-jhxf-6qff-p2jg, D-394) |
+| Microsoft.Data.SqlClient | 8.0.0 | SQL Server connectivity |
+| Microsoft.Extensions.Caching.SqlServer | 10.0.16 | SQL-Server-backed distributed cache (2.7) |
+| System.DirectoryServices.AccountManagement | 10.0.16 | LDAP/AD group-membership resolution (2.5) |
+| System.Security.Cryptography.ProtectedData | 10.0.16 | Windows DPAPI secrets backend (2.3) |
+| System.Security.Cryptography.Xml | 10.0.16 | Not called directly -- pins a transitive dependency of `ITfoxtec.Identity.Saml2` past a vulnerable floor (see notes below; on .NET 10 the runtime's own copy is what runs) |
+| System.Security.Cryptography.Pkcs | 10.0.16 | Not called directly -- pins a transitive dependency (MailKit/MimeKit, Microsoft.Data.SqlClient, Caching.SqlServer) past GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7; also pinned in `App/Migrator` (via SqlClient) |
 | *NetStandardPasswordSDK* (local reference, not NuGet) | n/a | CyberArk Credential Provider (2.2) |
 
 **Security note (2026-09-23, D-153):** `ITfoxtec.Identity.Saml2` (the SAML2 library, 2.4) transitively pulls `System.Security.Cryptography.Xml` at a 10.0.7 floor, which carries 5 high-severity advisories (GHSA-23rf-6693-g89p, GHSA-8q5v-6pqq-x66h, GHSA-cvvh-rhrc-wg4q, GHSA-g8r8-53c2-pm3f, GHSA-mmjf-rqrv-855v) -- all the same class of .NET 10 XML-encryption denial-of-service issue, CVSS 7.5, network-exploitable with no user interaction. Relevant here specifically because SAML processes externally-supplied XML (assertions/responses) over the network whenever that provider is enabled -- not just a theoretical transitive warning. Fixed by adding the explicit `System.Security.Cryptography.Xml` 10.0.10 reference in the table above, overriding the vulnerable floor. **`dotnet build` will show a `NU1510` warning suggesting this reference be removed as "automatically available and not needed"** -- do not remove it: the "automatically available" version is exactly the vulnerable 10.0.7 this override exists to replace. Re-check `dotnet list package --vulnerable --include-transitive` after any future `ITfoxtec.Identity.Saml2` upgrade to see whether its own floor has finally moved past 10.0.10, at which point this explicit override (and this note) can be removed.
@@ -124,27 +125,30 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 | Project | Package | Version | Purpose |
 |---|---|---|---|
 | Migrator | dbup-sqlserver | 7.2.0 | Applies `Database/*.sql` in order, tracks what's already run |
-| Migrator | Microsoft.Data.SqlClient | 7.0.2 | SQL Server connectivity |
+| Migrator | Microsoft.Data.SqlClient | 8.0.0 | SQL Server connectivity |
+| Migrator | Microsoft.Bcl.Cryptography | 10.0.16 | Not called directly -- pins the version SqlClient 8 brings to a patched one (D-395) |
+| Migrator | System.Security.Cryptography.Pkcs | 10.0.16 | Not called directly -- pins a transitive dependency to a patched version |
 | Api.Tests | Microsoft.NET.Test.Sdk | 17.12.0 | Test host |
-| Api.Tests | xunit | 2.9.2 | Test framework |
+| Api.Tests | xunit | 2.9.3 | Test framework |
 | Api.Tests | xunit.runner.visualstudio | 2.8.2 | Test discovery/runner |
-| Api.Tests | Microsoft.AspNetCore.Mvc.Testing | 10.0.0 | In-memory `WebApplicationFactory` for contract tests |
+| Api.Tests | Microsoft.AspNetCore.Mvc.Testing | 10.0.16 | In-memory `WebApplicationFactory` for contract tests |
 
 ## 5. npm packages — `App/Web` and `App/E2E`
 
 | Project | Package | Version | Purpose |
 |---|---|---|---|
 | Web | vue | ^3.5.0 | UI framework (Composition API) |
-| Web | vue-router | ^4.4.0 | Client-side routing |
-| Web | pinia | ^2.2.0 | State stores (rights, theme, page size) |
+| Web | vue-router | ^5.7.5 | Client-side routing |
+| Web | pinia | ^4.1.1 | State stores (rights, theme, page size) |
+| Web | @vue/devtools-api | ^8.2.1 | Required peer of Pinia 4 (D-396) |
 | Web | chart.js | ^4.5.1 | Canvas charts on Reports > Trends (D-221). MIT. Brings `@kurkle/color` (MIT) |
 | Web | vue-chartjs | ^5.3.4 | Vue components for Chart.js (D-221). MIT. Peer: chart.js ^4.1.1, vue ^3 |
-| Web | vue-i18n | ^11.4.14 | UI text localization (D-227, `Design_Localization.md`). MIT. Brings `@intlify/core-base`, `@intlify/message-compiler`, `@intlify/shared`, `@intlify/devtools-types` (11.4.14, MIT) and `@vue/devtools-api` 6.6.4 (MIT) |
-| Web (dev) | vite | ^5.4.0 | Dev server / build |
-| Web (dev) | @vitejs/plugin-vue | ^5.1.0 | Vue SFC compilation under Vite |
-| Web (dev) | vitest | ^3.2.7 | Unit/component test runner |
+| Web | vue-i18n | ^11.5.2 | UI text localization (D-227, `Design_Localization.md`). MIT. Brings `@intlify/core-base`, `@intlify/message-compiler`, `@intlify/shared`, `@intlify/devtools-types` (11.4.14, MIT) and `@vue/devtools-api` 6.6.4 (MIT) |
+| Web (dev) | vite | ^8.4.4 | Dev server / build |
+| Web (dev) | @vitejs/plugin-vue | ^6.1.1 | Vue SFC compilation under Vite |
+| Web (dev) | vitest | ^5.1.2 | Unit/component test runner |
 | Web (dev) | @vue/test-utils | ^2.5.0 | Component mounting for Vitest |
-| Web (dev) | happy-dom | ^20.14.0 | DOM environment for Vitest |
+| Web (dev) | happy-dom | ^21.0.4 | DOM environment for Vitest |
 | E2E (dev) | @playwright/test | ^1.48.0 | Browser-driven end-to-end tests |
 
 **chart.js and vue-chartjs (D-221, 2026-10-13):** versions and licences confirmed from the npm registry (`npm view chart.js version license`: 4.5.1, MIT, published 2025-10-13; `npm view vue-chartjs version license peerDependencies`: 5.3.4, MIT, published 2026-07-07). Both load only in the Trends page's own chunk (route-level `import()`), not on other pages. The Dashboard's pies stay hand-rolled SVG (D-143). Vitest stubs `vue-chartjs` (the test DOM has no canvas).

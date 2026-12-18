@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-18 | CsvHelper 34; an empty CSV file is refused with "The file is empty" (D-397) | Release notes: done |
 | 2026-12-17 | Pinia 4 and Vue Router 5; live checks run in Edge on Windows (D-396) | Release notes: done; Design_Testing-Strategy.md: done |
 | 2026-12-17 | MailKit 5.1 and Microsoft.Data.SqlClient 8 (D-395) | Release notes: done |
 | 2026-12-17 | Security updates: .NET 10.0.16 packages and minimum Hosting Bundle 10.0.16 (CVE-2026-128145), Node.js 22.12+, vue-i18n, Vite 8, Vitest 5; every release runs Tools/Test-BlueTrackDependencies.ps1 (D-394) | Admin_Installation.md, Admin_DeploymentRunbook.md, Deploy/README.md, Tools/README.md: done; release notes: done |

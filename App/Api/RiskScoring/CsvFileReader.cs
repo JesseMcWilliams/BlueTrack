@@ -1,6 +1,4 @@
-using System.Globalization;
 using CsvHelper;
-using CsvHelper.Configuration;
 
 namespace BlueTrack.Api.RiskScoring;
 
@@ -20,28 +18,32 @@ public static class CsvFileReader
     /// </summary>
     public const int MaxRows = 250_000;
 
+    /// <summary>
+    /// D-397: CsvHelper 34 detects the separator, recovers from bad quoting
+    /// and reads an Excel "sep=" line by default. Pin the CsvHelper 33
+    /// behaviour these files were written for: comma-separated, and a
+    /// malformed file is an error rather than a guess. Encoding is the
+    /// default, as before: a byte order mark is honoured, otherwise UTF-8.
+    /// A field missing from a short row reads as "" (the default).
+    /// </summary>
+    internal static readonly CsvReaderOptions Options = new()
+    {
+        Separator = ',',
+        DetectSeparatorHint = false,
+        MalformedData = CsvMalformedDataHandling.Throw
+    };
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, string>>> ReadRowsAsync(Stream fileStream)
     {
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
-        {
-            HeaderValidated = null,
-            MissingFieldFound = null
-        };
-
-        using var reader = new StreamReader(fileStream);
-        using var csv = new CsvReader(reader, config);
-
-        await csv.ReadAsync();
-        csv.ReadHeader();
-        var headers = csv.HeaderRecord ?? [];
+        await using var csv = CsvReader.Create(fileStream, Options, leaveOpen: true);
 
         var rows = new List<IReadOnlyDictionary<string, string>>();
         while (await csv.ReadAsync())
         {
             var row = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var header in headers)
+            foreach (var header in csv.Headers)
             {
-                row[header] = csv.GetField(header) ?? "";
+                row[header] = csv.GetString(header);
             }
             rows.Add(row);
             if (rows.Count > MaxRows)
@@ -51,16 +53,18 @@ public static class CsvFileReader
             }
         }
 
+        // CsvHelper 33 threw on a file with no header row; 34 reads it as no rows. Keep it an error.
+        if (csv.Headers.Count == 0)
+            throw Errors.ApiProblemException.BadRequest("The file is empty: it has no header row.");
+
         return rows;
     }
 
     /// <summary>D-181: just the header row, for the Data Sources Test button (doesn't read the rest of the file).</summary>
     public static async Task<IReadOnlyList<string>> ReadHeaderAsync(Stream fileStream)
     {
-        using var reader = new StreamReader(fileStream);
-        using var csv = new CsvReader(reader, new CsvConfiguration(CultureInfo.InvariantCulture));
-        if (!await csv.ReadAsync()) return [];
-        csv.ReadHeader();
-        return csv.HeaderRecord ?? [];
+        await using var csv = CsvReader.Create(fileStream, Options, leaveOpen: true);
+        await csv.ReadAsync();
+        return [.. csv.Headers];
     }
 }
