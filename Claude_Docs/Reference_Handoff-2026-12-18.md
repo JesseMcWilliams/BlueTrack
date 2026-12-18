@@ -1,0 +1,88 @@
+# BlueTrack: Handoff, 2026-12-18
+
+> **Stage: Reference (point-in-time snapshot).** Written on 2026-12-18 for whoever picks the project up next (a person or another Claude session). Supersedes `Archive_Reference_Handoff-2026-12-17.md`, which, with the earlier `Archive_Reference_Handoff-*.md` files, stays the record of what came before.
+
+## 1. Where things stand
+
+- **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-400.
+- **`main`** is at `c337951` (PR #348) plus this handoff's PR. CI green.
+- **Dev site** runs `1.5.5-dev.69+6418e8f` (PR #347; #348 changed only a test). All health checks Healthy; the six live checks pass. Notifications SMTP is not configured there.
+- **Decision register:** last **D-400**; next **D-401**. **Database scripts:** last `88`; next `89`. Manual scripts: last `10`.
+- **No open PRs or unmerged branches** other than this handoff's. The worktree `C:\Code\BlueTrack-wt` is on the merged branch `2026-12-18-audit-chain-collection`; reuse it (`git checkout -B <new-branch> origin/main`) or remove it.
+- **The dependency-upgrade loop is finished** (the user, 2026-12-17: upgrade each newer major the check lists, test, move on). Left: the .NET 11 packages, **for later** by the user's choice.
+
+## 2. What the 2026-12-18 session delivered
+
+| PR | Piece | Decisions |
+|---|---|---|
+| #344 | The 2026-12-17 handoff. | |
+| #345 | **CsvHelper 33 to 34.** `CsvFileReader` ported, with options pinning 33's behaviour (comma separator, no `sep=` hint, malformed quoting throws `CsvFormatException`); a 0-byte file is now a 400 "The file is empty". **Backup tests** write to a folder they own and delete it (`TestBackupFolder`); they had left about 19 GB of `.bak` files in SQL Server's default backup folder. The dependency tables in `Design_Dependencies-And-External-Integrations.md` brought up to the project files. | D-397 |
+| #346 | **Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2** (still xunit 2.9.3, which the runner supports); @playwright/test 1.66.1, @vitejs/plugin-vue 6.1.2. Same 1,660 tests found; a failing test still fails `dotnet test`. | D-398 |
+| #347 | **Installer:** no false "keep-alive task's first request didn't work (Last Run Result 0)" warning. Re-registering the task can start a run in the same second; the check now notes the time before registering. | D-399 |
+| #348 | The audit-chain email test, which failed once in CI, now explains a failure (cause not found; section 4). | D-400 |
+
+**On the build server (not in the repo), with the user's approval:**
+
+- Deleted 1,015 test backups (`BlueTrackTest_*.bak`, `BlueTrackTest_Local_*.bak`) from `C:\Program Files\Microsoft SQL Server\MSSQL17.MSSQLSERVER\MSSQL\Backup`; kept `BlueTrack.bak`, `BlueTrack_PreD193_20261009.bak` and `RollbackTest`. The C: drive had reached 0 MB free; it now has about 28 GB.
+- `BlueTrack` (dev) and `BlueTrackTest_Local` switched from FULL to **SIMPLE** recovery (the user: "Switch the db to simple"), logs shrunk from 3.0 GB and 2.2 GB to 264 MB. Nothing in BlueTrack sets the recovery model.
+- Removed 5 obsolete Claude Code extension versions and an old C# Dev Kit from `%USERPROFILE%\.vscode\extensions`.
+- The CyberArk lab **Vault** (`PrivateArk Server` service) had stopped after the disk filled ("ITAPE268E ... Out of space"), so PVWA couldn't log on and the 01:30 scheduled pull failed. Restarted; a pull and the Import, Load and Snapshot after it succeeded.
+- Not done: removing the .NET 10.0.11 and 10.0.13 runtimes (item 34 in the session). They are the packs of SDK 10.0.400 (installed by Visual Studio) and SDK 10.0.402 (the SDK that builds BlueTrack); removing them would break builds. 10.0.11 can go only through the Visual Studio Installer.
+
+## 3. Next
+
+Nothing is in progress. Candidates, for the user to choose:
+
+1. **Release 1.5.6** when the user asks (ask first). The release tool runs the dependency check (D-394).
+2. **.NET 11** packages (the check lists 11.0.1 for every Microsoft package), when the user wants it.
+3. The customer's requests in the backlog (section 4, item 5).
+
+## 4. Open items
+
+The backlog (`Planning_Backlog.md`) has the full list.
+
+1. **Flaky test, cause unknown (D-400):** `NotificationChecksTests.AuditChainBroken_EmailsWhenAnAuditEventWasChanged_Once` failed once in CI (PR #346) and passed on re-run and locally. Ruled out: parallel tests (the assembly disables them), sealing gaps, the retention purge. If it fails again, its message lists the seals around its own, the chain state, purged runs and what the check found: read the CI log.
+2. **Test database recovery model:** `Tools/Reset-BlueTrackLocalTestDb.ps1` probably creates `BlueTrackTest_Local` as FULL again (new databases copy `model`, which is FULL); its log would then grow until shrunk. Not checked.
+3. **Vue 3.5.48** (a patch) came out 2026-12-18; not a security fix, so left for the next release's dependency check.
+4. **AD discovery risk reading:** `Planning_AD-Discovery-By-OU.md` decision 3 still says to confirm with the user that a scope's base score is one more value in the account's risk set (`usp_CalculateRiskScoreForAccessGroupSet`). No record of the confirmation.
+5. **Questions for the customer, drafted 2026-12-16, not sent** (the user sends them): their BlueTrack version; an example Safe for the Safe Access Policy that doesn't show compliant, and whether every matching policy should apply (today: first match); what "unlink from Application" means; what a Bulk Onboarding Template import should do; for discovery by OU, which OUs, which object types, roughly how many objects. **Still not sent from 2026-12-09:** asking them to read Anonymous Authentication and SSL Settings on the `/BlueTrack` application.
+6. **After 1.5.6 reaches the customer:** whether the "CPM activity not read (302)" warnings stop (D-380); their worker memory with D-376; what Database Usage (D-392) shows is taking their 17 GB, and which retention values they set (suggested: 365 days deleted accounts, 730 history, 180 run logs; D-393).
+7. **The customer's other requests** (backlog): Targets list each target's accounts, a Domain field, tags; Vault group drill-down; one place for risk settings; the CyberArk Applications report drill-down; searchable help; Progress Rules operator change clearing the value.
+8. "Built, but never proven" and the environment items (SMTP to a real server, SIEM, second PVWA, remote DC), as before.
+9. **Build server housekeeping:** Claude Code extension 2.1.340 goes after a VS Code restart. The Vault's `stats.log` is 215 MB. The lab Vault shares the C: drive: a full disk stops it.
+
+## 5. Conventions that are easy to get wrong
+
+All are in `CLAUDE.md` or the docs it links. The lists in the archived handoffs still apply.
+
+- **Working rule:** after each coding step, without asking: commit, run the full tests, push, open a PR into `main`, merge it once CI passes (`gh pr checks N --watch`, then `gh pr merge N --merge`), and move on. **Still ask** before a release or a message to a customer, and before anything outside the repo and the dev site (the lab Vault, deleting files on the server).
+- **Every release checks for security issues and updates** (D-394): `Tools/Test-BlueTrackDependencies.ps1`, run alone (alongside `dotnet test` it can't parse `dotnet list`). Its npm lists read the installed `node_modules`: run `npm ci` in `App/Web` and `App/E2E` first, or it shows updates already made.
+- **`dotnet add package` reformats the `.csproj`** (it collapsed the multi-line `BlueTrackStampVersion` target): change the version line by hand instead.
+- **`New-BlueTrackSbom.ps1`** rewrites the timestamp of every SBOM; commit only the SBOMs whose components changed.
+- **A full C: drive** breaks builds, the dependency check, a test, and the lab Vault, with errors that don't say "disk full". Check free space first when several unrelated things fail.
+- **Tests run one class at a time** (`DisableTestParallelization` in `App/Api.Tests/AssemblyInfo.cs`); a `[Collection]` doesn't change that. The API's background services still run alongside.
+- **The CI database `BlueTrackTest`** is rebuilt every run; it has its own SQL Agent audit purge job at 03:00.
+- **Deploy prerequisites:** a new runtime minimum stops the unattended deploy at "Install it now?": run `Deploy/Install-BlueTrack.ps1 -SiteName BlueTrack -Step Prereq.<Name>`, then `-SiteName BlueTrack -Resume`.
+- **Git Bash** rewrites `/api/...` arguments into Windows paths: `export MSYS_NO_PATHCONV=1` first. Use absolute paths in `rm`; relative ones it can't resolve are refused.
+- **Line endings:** the working copy is CRLF. **Don't use `sed -i` here.** Edit with Python that keeps CRLF, or the Edit tool.
+- **Write requests to the live API** need `X-Requested-With: XMLHttpRequest` (D-197).
+- **Dev site settings:** note any setting before changing it and put it back. Public repository: no customer or lab data in tracked files.
+
+## 6. How to work here (commands)
+
+| Task | Command |
+|---|---|
+| API tests | `dotnet test App/Api.Tests` (one class: `--filter "FullyQualifiedName~Name"`) against `BlueTrackTest_Local`; rebuild it with `powershell -File Tools/Reset-BlueTrackLocalTestDb.ps1` after a new or changed script. |
+| Web tests | `npx vitest run` in `App/Web`. E2E: `npx playwright test` in `App/E2E` (not while CI runs). |
+| Live checks of dev | In `App/E2E`, with `BLUETRACK_LIVE_URL` set to the dev site: `npm run test:live` (Edge on Windows). |
+| Dependency check | `powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Test-BlueTrackDependencies.ps1` |
+| Deploy to the dev site | From the main checkout on an up-to-date, clean `main`: `powershell -NoProfile -ExecutionPolicy Bypass -File Deploy/Install-BlueTrack.ps1 -ConfigFile Deploy/State/answers.BlueTrack.json`. |
+| Release (ask first) | `Tools/New-BlueTrackRelease.ps1 -Version X.Y.Z -Push` (runs the dependency check), merge the PR after CI, then `-Version X.Y.Z -Tag -Push`. |
+
+## 7. Where to look
+
+- Rules and folder map: `CLAUDE.md`. Architecture: `Claude_Docs/Design_Architecture.md`. Packages and versions: `Design_Dependencies-And-External-Integrations.md`.
+- CSV reading (D-397): `App/Api/RiskScoring/CsvFileReader.cs`, `CsvFileReaderTests`.
+- Backup test folders (D-397): `App/Api.Tests/Integration/TestBackupFolder.cs`.
+- Keep-alive check (D-399): `Deploy/Modules/BlueTrack.Iis.psm1` (`Register-BlueTrackKeepAliveTask`).
+- Audit chain (D-400): `App/Api/Audit/AuditChain.cs` (`SealOnceAsync`, `VerifyAsync`), `Database/54_BlueTrack_AuditChain.sql`.
