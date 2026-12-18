@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-18T00:08:15Z",
+    "timestamp": "2026-12-18T01:05:45Z",
     "tools": {
       "components": [
         {
@@ -241,44 +241,6 @@
         },
         {
           "url": "https://github.com/Azure/azure-sdk-for-net",
-          "type": "vcs"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:nuget/BouncyCastle.Cryptography@2.6.2",
-      "authors": [
-        {
-          "name": "Legion of the Bouncy Castle Inc."
-        }
-      ],
-      "name": "BouncyCastle.Cryptography",
-      "version": "2.6.2",
-      "description": "BouncyCastle.NET is a popular cryptography library for .NET",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "4E1A32F937EEBBA134F1C6646C0B554EDAA1BC41969DEC5816D11C3C285906E106377113EA6C1CB0B161749FF08AE8AD39DF05956B62ABE2274D4B3060F0DAEF"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "copyright": "Copyright \u00A9 Legion of the Bouncy Castle Inc. 2000-2025",
-      "purl": "pkg:nuget/BouncyCastle.Cryptography@2.6.2",
-      "externalReferences": [
-        {
-          "url": "https://www.bouncycastle.org/stable/nuget/csharp/website",
-          "type": "website"
-        },
-        {
-          "url": "https://github.com/bcgit/bc-csharp",
           "type": "vcs"
         }
       ]
@@ -625,20 +587,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/MailKit@4.17.0",
+      "bom-ref": "pkg:nuget/MailKit@5.1.1",
       "authors": [
         {
           "name": "Jeffrey Stedfast"
         }
       ],
       "name": "MailKit",
-      "version": "4.17.0",
+      "version": "5.1.1",
       "description": "An Open Source .NET mail-client library for Windows, Mac, Linux, and mobile platforms such as iOS and Android.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "78ECBF64372675E0FBE9A9D7A6F8B2658CA797B938E458705884001D4F16D3FBB278A6EC2A8D8C12D414983E67DB01DE4001B328270846DD8B8D92572C2EA43F"
+          "content": "3538318BD94564A69408276AD63C9E017DEF27187EBF67890495A9E395F749AC72754F8D6D4F47EB721A94ADF8A0D851C0657C19EF3D7B856D6C665CC6AB9571"
         }
       ],
       "licenses": [
@@ -649,7 +611,7 @@
         }
       ],
       "copyright": ".NET Foundation and Contributors",
-      "purl": "pkg:nuget/MailKit@4.17.0",
+      "purl": "pkg:nuget/MailKit@5.1.1",
       "externalReferences": [
         {
           "url": "http://www.mimekit.net/",
@@ -853,20 +815,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.Data.SqlClient@7.0.2",
+      "bom-ref": "pkg:nuget/Microsoft.Data.SqlClient@8.0.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.Data.SqlClient",
-      "version": "7.0.2",
+      "version": "8.0.0",
       "description": "The current data provider for SQL Server and Azure SQL databases. This has replaced System.Data.SqlClient. These classes provide access to SQL and encapsulate database-specific protocols, including tabular data stream (TDS).\n\n      Commonly Used Types:\n      Microsoft.Data.SqlClient.SqlConnection\n      Microsoft.Data.SqlClient.SqlException\n      Microsoft.Data.SqlClient.SqlParameter\n      Microsoft.Data.SqlClient.SqlDataReader\n      Microsoft.Data.SqlClient.SqlCommand\n      Microsoft.Data.SqlClient.SqlTransaction\n      Microsoft.Data.SqlClient.SqlParameterCollection\n      Microsoft.Data.SqlClient.SqlClientFactory\n\n      When using NuGet 3.x this package requires at least version 3.4.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "D0D5F06336185AB70905096C47C3AA3CC2C9199C87F0A03F7C2574B4673072640B4DCC4A7754032C97FDF618A88ADFC90F34B885B1C6A4304262B6F30B84F0D0"
+          "content": "F26A191B181243C3F695D7434C261E109143C7FE9264514D334D20A9CD36C414B7ADAB85C203755625D183EB40C293DA3B58FF870EF3B75C30ADB9974BDB9058"
         }
       ],
       "licenses": [
@@ -877,7 +839,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.Data.SqlClient@7.0.2",
+      "purl": "pkg:nuget/Microsoft.Data.SqlClient@8.0.0",
       "externalReferences": [
         {
           "url": "https://aka.ms/sqlclientproject",
@@ -891,20 +853,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@7.0.2",
+      "bom-ref": "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@8.0.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.Data.SqlClient.Extensions.Abstractions",
-      "version": "7.0.2",
+      "version": "8.0.0",
       "description": "Microsoft.Data.SqlClient Extensions Abstractions",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "3A8B9C2C473A4F460856A436BB5ED445A8D657F74EEF8224A6195E9FB29DB451A88E010AC44F9127B08B6A3D883C2E4339E482BF5F9401CB0D15A4979327E038"
+          "content": "ADCA4058B0995961D985AF958112AA3415D8D455F93025CDF391BF8F87A181955792FB10DABF2495E83458A01F5AC8BC392D274A9741B9736DC1DF89FF6A53EB"
         }
       ],
       "licenses": [
@@ -915,7 +877,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@7.0.2",
+      "purl": "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@8.0.0",
       "externalReferences": [
         {
           "url": "https://aka.ms/sqlclientproject",
@@ -929,20 +891,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@7.0.2",
+      "bom-ref": "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@8.0.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.Data.SqlClient.Internal.Logging",
-      "version": "7.0.2",
+      "version": "8.0.0",
       "description": "Microsoft.Data.SqlClient Internal Logging - ETW EventSource for SqlClient tracing\n      and diagnostics.\n\n      This package is for internal use by other Microsoft.Data.SqlClient\n      packages only and should not be referenced directly by application code.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "4E8203D52C4DF28CF9F7C9B64F23D581F68FCE89AFB75EE0715CBE5B38FA00F819A0D3BEB69BE816E79235CF6B643F400126822719CE18500921B6E50E0C8B45"
+          "content": "D48E15FDD3A0EA6BC33112F2E00C0B2CEBE02AFE9E28EB996FEC536D4E671B0A891F61D3A77D8F09189C719852125F6AC09A306F09741DEA578AF36E4B893D9F"
         }
       ],
       "licenses": [
@@ -953,7 +915,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@7.0.2",
+      "purl": "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@8.0.0",
       "externalReferences": [
         {
           "url": "https://aka.ms/sqlclientproject",
@@ -967,24 +929,24 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@6.0.2",
+      "bom-ref": "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@8.0.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.Data.SqlClient.SNI.runtime",
-      "version": "6.0.2",
+      "version": "8.0.0",
       "description": "Internal implementation package not meant for direct consumption. Please do not reference directly.\n\nWhen using NuGet 3.x this package requires at least version 3.4.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "89D512D7FADCC9B9906F591013C9280BE28A2AF31A150529E8A4BA8B903033FD747E54FF408A15261179E2B79F3140EF4D8571E68791A3298A14AF4B370A8724"
+          "content": "38F5934FF770ABCE2BD125A6901F0DCD41167125BAF8D23C7E44B15D0E5CDD1E46BA016F0219E28EACE2308B68F3B6CCAE243CF3A3781C2F5DEB9C6B7DC10F50"
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@6.0.2",
+      "purl": "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@8.0.0",
       "externalReferences": [
         {
           "url": "https://aka.ms/sqlclientproject",
@@ -1488,20 +1450,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/MimeKit@4.17.0",
+      "bom-ref": "pkg:nuget/MimeKit.Core@5.1.1",
       "authors": [
         {
           "name": "Jeffrey Stedfast"
         }
       ],
-      "name": "MimeKit",
-      "version": "4.17.0",
-      "description": "An Open Source library for creating and parsing MIME, S/MIME and PGP messages on desktop and mobile platforms.",
+      "name": "MimeKit.Core",
+      "version": "5.1.1",
+      "description": "An Open Source library for creating and parsing MIME messages and Unix mbox files on desktop and mobile platforms.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "B87FD312A6B95E76F10A2778097935D88842C14BDB835D5EAEA3812C4990D9F0BA367FE4B18EA661EBDB3C1F86882F8513BBFC77995F7419A297E505EE6C49E6"
+          "content": "84305E1DE6821400E40CD40C3F92FD957646785B41681267FC54F07A57B542E8DDAA6993EBB52F928B8083E0DF99D8504F7ADDA3BA5BB1424DEF9F39F81F4D09"
         }
       ],
       "licenses": [
@@ -1512,7 +1474,7 @@
         }
       ],
       "copyright": ".NET Foundation and Contributors",
-      "purl": "pkg:nuget/MimeKit@4.17.0",
+      "purl": "pkg:nuget/MimeKit.Core@5.1.1",
       "externalReferences": [
         {
           "url": "https://www.mimekit.net/",
@@ -2141,12 +2103,12 @@
         "pkg:nuget/Dapper@2.1.100",
         "pkg:nuget/DocumentFormat.OpenXml@3.5.1",
         "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.23.1",
-        "pkg:nuget/MailKit@4.17.0",
+        "pkg:nuget/MailKit@5.1.1",
         "pkg:nuget/Microsoft.AspNetCore.Authentication.Negotiate@10.0.16",
         "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.16",
         "pkg:nuget/Microsoft.AspNetCore.OpenApi@10.0.16",
         "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16",
-        "pkg:nuget/Microsoft.Data.SqlClient@7.0.2",
+        "pkg:nuget/Microsoft.Data.SqlClient@8.0.0",
         "pkg:nuget/Microsoft.Extensions.Caching.SqlServer@10.0.16",
         "pkg:nuget/System.DirectoryServices.AccountManagement@10.0.16",
         "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16",
@@ -2191,9 +2153,6 @@
       "dependsOn": [
         "pkg:nuget/Azure.Core@1.64.0"
       ]
-    },
-    {
-      "ref": "pkg:nuget/BouncyCastle.Cryptography@2.6.2"
     },
     {
       "ref": "pkg:nuget/ClosedXML.Parser@2.0.0"
@@ -2244,9 +2203,9 @@
       ]
     },
     {
-      "ref": "pkg:nuget/MailKit@4.17.0",
+      "ref": "pkg:nuget/MailKit@5.1.1",
       "dependsOn": [
-        "pkg:nuget/MimeKit@4.17.0"
+        "pkg:nuget/MimeKit.Core@5.1.1"
       ]
     },
     {
@@ -2274,26 +2233,25 @@
       "ref": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16"
     },
     {
-      "ref": "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@7.0.2",
+      "ref": "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@8.0.0",
       "dependsOn": [
-        "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@7.0.2"
+        "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@8.0.0",
+        "pkg:nuget/System.Configuration.ConfigurationManager@10.0.16"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@7.0.2"
+      "ref": "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@8.0.0"
     },
     {
-      "ref": "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@6.0.2"
+      "ref": "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@8.0.0"
     },
     {
-      "ref": "pkg:nuget/Microsoft.Data.SqlClient@7.0.2",
+      "ref": "pkg:nuget/Microsoft.Data.SqlClient@8.0.0",
       "dependsOn": [
         "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16",
-        "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@7.0.2",
-        "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@7.0.2",
-        "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@6.0.2",
-        "pkg:nuget/Microsoft.IdentityModel.JsonWebTokens@8.19.2",
-        "pkg:nuget/Microsoft.IdentityModel.Protocols.OpenIdConnect@8.19.2",
+        "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@8.0.0",
+        "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@8.0.0",
+        "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@8.0.0",
         "pkg:nuget/Microsoft.SqlServer.Server@1.0.0",
         "pkg:nuget/System.Configuration.ConfigurationManager@10.0.16",
         "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
@@ -2303,7 +2261,7 @@
       "ref": "pkg:nuget/Microsoft.Extensions.Caching.SqlServer@10.0.16",
       "dependsOn": [
         "pkg:nuget/Azure.Identity@1.21.0",
-        "pkg:nuget/Microsoft.Data.SqlClient@7.0.2",
+        "pkg:nuget/Microsoft.Data.SqlClient@8.0.0",
         "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
       ]
     },
@@ -2375,11 +2333,7 @@
       "ref": "pkg:nuget/Microsoft.SqlServer.Server@1.0.0"
     },
     {
-      "ref": "pkg:nuget/MimeKit@4.17.0",
-      "dependsOn": [
-        "pkg:nuget/BouncyCastle.Cryptography@2.6.2",
-        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
-      ]
+      "ref": "pkg:nuget/MimeKit.Core@5.1.1"
     },
     {
       "ref": "pkg:nuget/Newtonsoft.Json@13.0.4"
