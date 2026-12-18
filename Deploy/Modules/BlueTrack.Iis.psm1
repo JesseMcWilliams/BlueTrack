@@ -526,6 +526,11 @@ function Register-BlueTrackKeepAliveTask {
     if (-not $PSCmdlet.ShouldProcess("$taskPath$taskName", "Register a task that requests $url every $IntervalMinutes minutes as SYSTEM")) {
         return @{ Status = 'Completed'; Message = "Would register $taskPath$taskName (WhatIf)" }
     }
+    # D-399: noted before registering. Registering can itself start a run at once
+    # (seen 2026-12-18), and while that run is going, Start-ScheduledTask below is
+    # ignored (MultipleInstances IgnoreNew); any run that ends after this time counts.
+    # LastRunTime has whole seconds, hence the second's margin.
+    $since = (Get-Date).AddSeconds(-1)
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -Command `"$command`""
     # No repetition duration: it repeats indefinitely, and carries on after a restart.
     $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes)
@@ -536,19 +541,20 @@ function Register-BlueTrackKeepAliveTask {
     Write-Host "Scheduled task '$taskPath$taskName' registered: every $IntervalMinutes minutes, as SYSTEM, $url."
 
     # Run it once now and wait for the result.
-    $before = (Get-ScheduledTaskInfo -TaskPath $taskPath -TaskName $taskName).LastRunTime
     Start-ScheduledTask -TaskPath $taskPath -TaskName $taskName
     $deadline = (Get-Date).AddSeconds(120)
     do {
         Start-Sleep -Seconds 3
         $info = Get-ScheduledTaskInfo -TaskPath $taskPath -TaskName $taskName
         $state = (Get-ScheduledTask -TaskPath $taskPath -TaskName $taskName).State
-    } while (($state -eq 'Running' -or $info.LastRunTime -eq $before) -and (Get-Date) -lt $deadline)
+    } while (($state -eq 'Running' -or $info.LastRunTime -lt $since) -and (Get-Date) -lt $deadline)
 
-    if ($state -ne 'Running' -and $info.LastRunTime -ne $before -and $info.LastTaskResult -eq 0) {
+    if ($state -ne 'Running' -and $info.LastRunTime -ge $since -and $info.LastTaskResult -eq 0) {
         return @{ Status = 'Completed'; Message = "Registered; its first request worked ($url)" }
     }
-    $result = if ($state -eq 'Running') { 'still running after 2 minutes' } else { "Last Run Result $($info.LastTaskResult)" }
+    $result = if ($state -eq 'Running') { 'still running after 2 minutes' }
+              elseif ($info.LastRunTime -lt $since) { 'it did not run within 2 minutes' }
+              else { "Last Run Result $($info.LastTaskResult)" }
     Write-Warning ("The keep-alive task's first request didn't work ($result). Until it does, a recycle can leave the API down until someone opens the site. " +
         "Check from this server: Invoke-WebRequest -Uri '$url' -UseBasicParsing -UseDefaultCredentials. " +
         'A 401 usually means Windows refused the sign-in to this server''s own host name (the loopback check, or no HTTP SPN for the host name); ' +
