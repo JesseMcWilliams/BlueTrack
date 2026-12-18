@@ -16,6 +16,8 @@ Each prints one line per check, `PASS`, `FAIL`, `WARN` (worth a look) or `INFO` 
 
 `Sql\SafeAccessPolicyCheck.sql` (D-356) is a read-only query to run in the BlueTrack database (SSMS or `sqlcmd -d BlueTrack`): set a Safe's name and it shows why the Safe passes or fails its Safe access policy, member by member and rule by rule, the way the check sees it (the name it compares, the role's permissions a member lacks, the ones it holds outside the role). Send its output back with a Safe access question.
 
+`Test-BlueTrackDependencies.ps1` (D-394) checks every .NET project and npm project under `App\` for known vulnerabilities (`dotnet list package --vulnerable --include-transitive`, `npm audit`) and lists the updates available, within the same major version and newer majors (`--outdated`, `npm outdated`). It exits 1 when there's a vulnerability not named in `-AcceptAdvisory`; updates never fail it. Run it any time; every release runs it. It needs network access to nuget.org and the npm registry, and `npm ci` in a project for its update list.
+
 `New-BlueTrackRelease.ps1` makes a release; see [Making a release](#making-a-release-new-bluetrackreleaseps1).
 
 `BlueTrackTools.psm1` holds the shared parts (result lines, an HTTP session that follows redirects itself and keeps its own cookies).
@@ -70,7 +72,7 @@ A release takes two runs, because `main` changes only through a pull request (D-
    ```powershell
    .\New-BlueTrackRelease.ps1 -Version 1.1.0 -Push   # add -Date 2026-10-20 to date it other than today
    ```
-   It checks that the version is greater than the latest `v*` tag, that neither the tag nor the release branch exists, and that the Unreleased section of `User_Docs\Release_Notes.md` lists something. Then, on a new branch `YYYY-MM-DD-release-v1.1.0`, it sets `<Version>` in `App\Api\BlueTrack.Api.csproj` and the `VERSION` file at the repo root (D-311), renames Unreleased to `## 1.1.0 (date)` (dropping empty subsections), rebuilds `Published_Docs\`, writes the SBOMs in `Sbom\` for 1.1.0 (`New-BlueTrackSbom.ps1`, below), adds a new empty Unreleased section and commits `Release v1.1.0`. `-Push` pushes the branch and opens the pull request; without it, the script prints the commands. If a step fails before the commit, the branch is removed and you're back on `main`.
+   It checks that the version is greater than the latest `v*` tag, that neither the tag nor the release branch exists, that the Unreleased section of `User_Docs\Release_Notes.md` lists something, and that no package has a known vulnerability (`Test-BlueTrackDependencies.ps1`, above; D-394). Update a vulnerable package before releasing; if one has no fix yet, name its advisory with `-AcceptAdvisory GHSA-...` and say why in the pull request. Take the updates it lists as well, or note why not. Then, on a new branch `YYYY-MM-DD-release-v1.1.0`, it sets `<Version>` in `App\Api\BlueTrack.Api.csproj` and the `VERSION` file at the repo root (D-311), renames Unreleased to `## 1.1.0 (date)` (dropping empty subsections), rebuilds `Published_Docs\`, writes the SBOMs in `Sbom\` for 1.1.0 (`New-BlueTrackSbom.ps1`, below), adds a new empty Unreleased section and commits `Release v1.1.0`. `-Push` pushes the branch and opens the pull request; without it, the script prints the commands. If a step fails before the commit, the branch is removed and you're back on `main`.
 2. **Merge** the pull request (a merge or a squash).
 3. **Tag**, from anywhere in the clone:
    ```powershell
