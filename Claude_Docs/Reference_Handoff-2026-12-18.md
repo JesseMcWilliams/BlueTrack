@@ -4,11 +4,11 @@
 
 ## 1. Where things stand
 
-- **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-400.
-- **`main`** is at `c337951` (PR #348) plus this handoff's PR. CI green.
-- **Dev site** runs `1.5.5-dev.69+6418e8f` (PR #347; #348 changed only a test). All health checks Healthy; the six live checks pass. Notifications SMTP is not configured there.
-- **Decision register:** last **D-400**; next **D-401**. **Database scripts:** last `88`; next `89`. Manual scripts: last `10`.
-- **No open PRs or unmerged branches** other than this handoff's. The worktree `C:\Code\BlueTrack-wt` is on the merged branch `2026-12-18-audit-chain-collection`; reuse it (`git checkout -B <new-branch> origin/main`) or remove it.
+- **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-401.
+- **`main`** is at `393e452` (PR #350) plus this handoff update's PR. CI green.
+- **Dev site** runs `1.5.5-dev.69+6418e8f` (PR #347; #348 to #350 changed only tests, docs and a tool). All health checks Healthy; the six live checks pass. Notifications SMTP is not configured there.
+- **Decision register:** last **D-401**; next **D-402**. **Database scripts:** last `88`; next `89`. Manual scripts: last `10`.
+- **No open PRs. `main` is the only branch**, locally and on GitHub: the user had every merged branch deleted (2026-12-18); merge with `gh pr merge N --merge --delete-branch` to keep it so. The worktree `C:\Code\BlueTrack-wt` is removed; make a new one for parallel work if needed.
 - **The dependency-upgrade loop is finished** (the user, 2026-12-17: upgrade each newer major the check lists, test, move on). Left: the .NET 11 packages, **for later** by the user's choice.
 
 ## 2. What the 2026-12-18 session delivered
@@ -20,6 +20,8 @@
 | #346 | **Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2** (still xunit 2.9.3, which the runner supports); @playwright/test 1.66.1, @vitejs/plugin-vue 6.1.2. Same 1,660 tests found; a failing test still fails `dotnet test`. | D-398 |
 | #347 | **Installer:** no false "keep-alive task's first request didn't work (Last Run Result 0)" warning. Re-registering the task can start a run in the same second; the check now notes the time before registering. | D-399 |
 | #348 | The audit-chain email test, which failed once in CI, now explains a failure (cause not found; section 4). | D-400 |
+| #349 | This handoff. | |
+| #350 | `Reset-BlueTrackLocalTestDb.ps1` sets the **SIMPLE** recovery model: a reset recreated the database as FULL (a copy of `model`), and after the backup tests' full backup its log grew with every run. Checked after a reset and a full test run: SIMPLE, log 72 MB. | D-401 |
 
 **On the build server (not in the repo), with the user's approval:**
 
@@ -35,21 +37,20 @@ Nothing is in progress. Candidates, for the user to choose:
 
 1. **Release 1.5.6** when the user asks (ask first). The release tool runs the dependency check (D-394).
 2. **.NET 11** packages (the check lists 11.0.1 for every Microsoft package), when the user wants it.
-3. The customer's requests in the backlog (section 4, item 5).
+3. The customer's requests in the backlog (section 4, item 6).
 
 ## 4. Open items
 
 The backlog (`Planning_Backlog.md`) has the full list.
 
 1. **Flaky test, cause unknown (D-400):** `NotificationChecksTests.AuditChainBroken_EmailsWhenAnAuditEventWasChanged_Once` failed once in CI (PR #346) and passed on re-run and locally. Ruled out: parallel tests (the assembly disables them), sealing gaps, the retention purge. If it fails again, its message lists the seals around its own, the chain state, purged runs and what the check found: read the CI log.
-2. **Test database recovery model:** `Tools/Reset-BlueTrackLocalTestDb.ps1` probably creates `BlueTrackTest_Local` as FULL again (new databases copy `model`, which is FULL); its log would then grow until shrunk. Not checked.
-3. **Vue 3.5.48** (a patch) came out 2026-12-18; not a security fix, so left for the next release's dependency check.
-4. **AD discovery risk reading:** `Planning_AD-Discovery-By-OU.md` decision 3 still says to confirm with the user that a scope's base score is one more value in the account's risk set (`usp_CalculateRiskScoreForAccessGroupSet`). No record of the confirmation.
-5. **Questions for the customer, drafted 2026-12-16, not sent** (the user sends them): their BlueTrack version; an example Safe for the Safe Access Policy that doesn't show compliant, and whether every matching policy should apply (today: first match); what "unlink from Application" means; what a Bulk Onboarding Template import should do; for discovery by OU, which OUs, which object types, roughly how many objects. **Still not sent from 2026-12-09:** asking them to read Anonymous Authentication and SSL Settings on the `/BlueTrack` application.
-6. **After 1.5.6 reaches the customer:** whether the "CPM activity not read (302)" warnings stop (D-380); their worker memory with D-376; what Database Usage (D-392) shows is taking their 17 GB, and which retention values they set (suggested: 365 days deleted accounts, 730 history, 180 run logs; D-393).
-7. **The customer's other requests** (backlog): Targets list each target's accounts, a Domain field, tags; Vault group drill-down; one place for risk settings; the CyberArk Applications report drill-down; searchable help; Progress Rules operator change clearing the value.
-8. "Built, but never proven" and the environment items (SMTP to a real server, SIEM, second PVWA, remote DC), as before.
-9. **Build server housekeeping:** Claude Code extension 2.1.340 goes after a VS Code restart. The Vault's `stats.log` is 215 MB. The lab Vault shares the C: drive: a full disk stops it.
+2. **Vue 3.5.48** (a patch) came out 2026-12-18; not a security fix, so left for the next release's dependency check.
+3. **AD discovery risk reading:** `Planning_AD-Discovery-By-OU.md` decision 3 still says to confirm with the user that a scope's base score is one more value in the account's risk set (`usp_CalculateRiskScoreForAccessGroupSet`). No record of the confirmation.
+4. **Questions for the customer, drafted 2026-12-16, not sent** (the user sends them): their BlueTrack version; an example Safe for the Safe Access Policy that doesn't show compliant, and whether every matching policy should apply (today: first match); what "unlink from Application" means; what a Bulk Onboarding Template import should do; for discovery by OU, which OUs, which object types, roughly how many objects. **Still not sent from 2026-12-09:** asking them to read Anonymous Authentication and SSL Settings on the `/BlueTrack` application.
+5. **After 1.5.6 reaches the customer:** whether the "CPM activity not read (302)" warnings stop (D-380); their worker memory with D-376; what Database Usage (D-392) shows is taking their 17 GB, and which retention values they set (suggested: 365 days deleted accounts, 730 history, 180 run logs; D-393).
+6. **The customer's other requests** (backlog): Targets list each target's accounts, a Domain field, tags; Vault group drill-down; one place for risk settings; the CyberArk Applications report drill-down; searchable help; Progress Rules operator change clearing the value.
+7. "Built, but never proven" and the environment items (SMTP to a real server, SIEM, second PVWA, remote DC), as before.
+8. **Build server housekeeping:** Claude Code extension 2.1.340 goes after a VS Code restart. The Vault's `stats.log` is 215 MB. The lab Vault shares the C: drive: a full disk stops it.
 
 ## 5. Conventions that are easy to get wrong
 
@@ -61,7 +62,7 @@ All are in `CLAUDE.md` or the docs it links. The lists in the archived handoffs 
 - **`New-BlueTrackSbom.ps1`** rewrites the timestamp of every SBOM; commit only the SBOMs whose components changed.
 - **A full C: drive** breaks builds, the dependency check, a test, and the lab Vault, with errors that don't say "disk full". Check free space first when several unrelated things fail.
 - **Tests run one class at a time** (`DisableTestParallelization` in `App/Api.Tests/AssemblyInfo.cs`); a `[Collection]` doesn't change that. The API's background services still run alongside.
-- **The CI database `BlueTrackTest`** is rebuilt every run; it has its own SQL Agent audit purge job at 03:00.
+- **The CI database `BlueTrackTest`** is rebuilt every run (FULL recovery, harmless there); it has its own SQL Agent audit purge job at 03:00. `BlueTrackTest_Local` is SIMPLE after a reset (D-401).
 - **Deploy prerequisites:** a new runtime minimum stops the unattended deploy at "Install it now?": run `Deploy/Install-BlueTrack.ps1 -SiteName BlueTrack -Step Prereq.<Name>`, then `-SiteName BlueTrack -Resume`.
 - **Git Bash** rewrites `/api/...` arguments into Windows paths: `export MSYS_NO_PATHCONV=1` first. Use absolute paths in `rm`; relative ones it can't resolve are refused.
 - **Line endings:** the working copy is CRLF. **Don't use `sed -i` here.** Edit with Python that keeps CRLF, or the Edit tool.
@@ -83,6 +84,6 @@ All are in `CLAUDE.md` or the docs it links. The lists in the archived handoffs 
 
 - Rules and folder map: `CLAUDE.md`. Architecture: `Claude_Docs/Design_Architecture.md`. Packages and versions: `Design_Dependencies-And-External-Integrations.md`.
 - CSV reading (D-397): `App/Api/RiskScoring/CsvFileReader.cs`, `CsvFileReaderTests`.
-- Backup test folders (D-397): `App/Api.Tests/Integration/TestBackupFolder.cs`.
+- Backup test folders (D-397): `App/Api.Tests/Integration/TestBackupFolder.cs`. Local test database reset (D-401): `Tools/Reset-BlueTrackLocalTestDb.ps1`.
 - Keep-alive check (D-399): `Deploy/Modules/BlueTrack.Iis.psm1` (`Register-BlueTrackKeepAliveTask`).
 - Audit chain (D-400): `App/Api/Audit/AuditChain.cs` (`SealOnceAsync`, `VerifyAsync`), `Database/54_BlueTrack_AuditChain.sql`.
