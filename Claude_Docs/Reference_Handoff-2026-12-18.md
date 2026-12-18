@@ -4,12 +4,12 @@
 
 ## 1. Where things stand
 
-- **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-401.
-- **`main`** is at `393e452` (PR #350) plus this handoff update's PR. CI green.
-- **Dev site** runs `1.5.5-dev.69+6418e8f` (PR #347; #348 to #350 changed only tests, docs and a tool). All health checks Healthy; the six live checks pass. Notifications SMTP is not configured there.
-- **Decision register:** last **D-401**; next **D-402**. **Database scripts:** last `88`; next `89`. Manual scripts: last `10`.
+- **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-402.
+- **`main`** is at `98cc3cd` (PR #352) plus this handoff update's PR. CI green.
+- **Dev site** runs `1.5.5-dev.79+98cc3cd` (PR #352, built with SDK 10.0.405). The health check passes 16 of 16; the six live checks pass. Notifications SMTP is not configured there.
+- **Decision register:** last **D-402**; next **D-403**. **Database scripts:** last `88`; next `89`. Manual scripts: last `10`.
 - **No open PRs. `main` is the only branch**, locally and on GitHub: the user had every merged branch deleted (2026-12-18); merge with `gh pr merge N --merge --delete-branch` to keep it so. The worktree `C:\Code\BlueTrack-wt` is removed; make a new one for parallel work if needed.
-- **The dependency-upgrade loop is finished** (the user, 2026-12-17: upgrade each newer major the check lists, test, move on). Left: the .NET 11 packages, **for later** by the user's choice.
+- **The dependency-upgrade loop is finished** (the user, 2026-12-17: upgrade each newer major the check lists, test, move on). **.NET 11: not taken** (D-402, the user, 2026-12-18): the ASP.NET Core 11.0.1 packages target only `net11.0`, and .NET 11 (STS) ends support on the same date as .NET 10 LTS (2028-11-14), so BlueTrack stays on .NET 10. The dependency check now lists no vulnerabilities and no in-major updates; it still lists the twelve Microsoft packages at 11.0.1.
 
 ## 2. What the 2026-12-18 session delivered
 
@@ -22,6 +22,8 @@
 | #348 | The audit-chain email test, which failed once in CI, now explains a failure (cause not found; section 4). | D-400 |
 | #349 | This handoff. | |
 | #350 | `Reset-BlueTrackLocalTestDb.ps1` sets the **SIMPLE** recovery model: a reset recreated the database as FULL (a copy of `model`), and after the backup tests' full backup its log grew with every run. Checked after a reset and a full test run: SIMPLE, log 72 MB. | D-401 |
+| #351 | Handoff update for #349 and #350. | |
+| #352 | **Stay on .NET 10 LTS** (above). vue 3.5.48; the CycloneDX for .NET local tool 6.2.0 to 6.3.2 (the check doesn't cover it; SBOMs regenerated, components unchanged). Checked, not taken (newer majors): `@cyclonedx/cyclonedx-npm` 7.0.1, `actions/checkout` v7.0.1. Transitive NuGet updates (IdentityModel, Azure.Core) have no advisories; not pinned. | D-402 |
 
 **On the build server (not in the repo), with the user's approval:**
 
@@ -29,14 +31,15 @@
 - `BlueTrack` (dev) and `BlueTrackTest_Local` switched from FULL to **SIMPLE** recovery (the user: "Switch the db to simple"), logs shrunk from 3.0 GB and 2.2 GB to 264 MB. Nothing in BlueTrack sets the recovery model.
 - Removed 5 obsolete Claude Code extension versions and an old C# Dev Kit from `%USERPROFILE%\.vscode\extensions`.
 - The CyberArk lab **Vault** (`PrivateArk Server` service) had stopped after the disk filled ("ITAPE268E ... Out of space"), so PVWA couldn't log on and the 01:30 scheduled pull failed. Restarted; a pull and the Import, Load and Snapshot after it succeeded.
-- Not done: removing the .NET 10.0.11 and 10.0.13 runtimes (item 34 in the session). They are the packs of SDK 10.0.400 (installed by Visual Studio) and SDK 10.0.402 (the SDK that builds BlueTrack); removing them would break builds. 10.0.11 can go only through the Visual Studio Installer.
+- **.NET SDK 10.0.402 to 10.0.405** (the user: "install the SDK"), from Microsoft's installer, its SHA-512 checked against the release metadata and its signature valid. It replaced 10.0.402 and the 10.0.13 runtime that came with it (same 10.0.4xx band); SDK 10.0.400 and runtime 10.0.11 stay (Visual Studio's). API tests pass with it (1,660); the CI runner on this host uses it too.
+- Not done: removing the .NET 10.0.11 runtime (item 34 in the session). It is the pack of SDK 10.0.400, installed by Visual Studio; removing it would break that SDK, and it can go only through the Visual Studio Installer. (10.0.13 went with SDK 10.0.402, above.)
 
 ## 3. Next
 
 Nothing is in progress. Candidates, for the user to choose:
 
 1. **Release 1.5.6** when the user asks (ask first). The release tool runs the dependency check (D-394).
-2. **.NET 11** packages (the check lists 11.0.1 for every Microsoft package), when the user wants it.
+2. The newer majors D-402 noted: `@cyclonedx/cyclonedx-npm` 7 and `actions/checkout` v7, when the user wants them. (.NET 11 is decided against; revisit with .NET 12 LTS.)
 3. The customer's requests in the backlog (section 4, item 6).
 
 ## 4. Open items
@@ -44,7 +47,7 @@ Nothing is in progress. Candidates, for the user to choose:
 The backlog (`Planning_Backlog.md`) has the full list.
 
 1. **Flaky test, cause unknown (D-400):** `NotificationChecksTests.AuditChainBroken_EmailsWhenAnAuditEventWasChanged_Once` failed once in CI (PR #346) and passed on re-run and locally. Ruled out: parallel tests (the assembly disables them), sealing gaps, the retention purge. If it fails again, its message lists the seals around its own, the chain state, purged runs and what the check found: read the CI log.
-2. **Vue 3.5.48** (a patch) came out 2026-12-18; not a security fix, so left for the next release's dependency check.
+2. **Covered by the dependency check: NuGet and npm packages only.** The local tool in `dotnet-tools.json`, the cyclonedx-npm pin in `New-BlueTrackSbom.ps1`, the CI `actions/checkout` pin and the SDK on the build server are checked by hand (D-402).
 3. **AD discovery risk reading:** `Planning_AD-Discovery-By-OU.md` decision 3 still says to confirm with the user that a scope's base score is one more value in the account's risk set (`usp_CalculateRiskScoreForAccessGroupSet`). No record of the confirmation.
 4. **Questions for the customer, drafted 2026-12-16, not sent** (the user sends them): their BlueTrack version; an example Safe for the Safe Access Policy that doesn't show compliant, and whether every matching policy should apply (today: first match); what "unlink from Application" means; what a Bulk Onboarding Template import should do; for discovery by OU, which OUs, which object types, roughly how many objects. **Still not sent from 2026-12-09:** asking them to read Anonymous Authentication and SSL Settings on the `/BlueTrack` application.
 5. **After 1.5.6 reaches the customer:** whether the "CPM activity not read (302)" warnings stop (D-380); their worker memory with D-376; what Database Usage (D-392) shows is taking their 17 GB, and which retention values they set (suggested: 365 days deleted accounts, 730 history, 180 run logs; D-393).
