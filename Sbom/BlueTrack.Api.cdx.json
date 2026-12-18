@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-18T01:32:03Z",
+    "timestamp": "2026-12-18T15:03:36Z",
     "tools": {
       "components": [
         {
@@ -321,20 +321,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/CsvHelper@33.1.0",
+      "bom-ref": "pkg:nuget/CsvHelper@34.1.0",
       "authors": [
         {
           "name": "Josh Close"
         }
       ],
       "name": "CsvHelper",
-      "version": "33.1.0",
-      "description": "A library for reading and writing CSV files. Extremely fast, flexible, and easy to use. Supports reading and writing of custom class objects.",
+      "version": "34.1.0",
+      "description": "A SIMD accelerated, allocation free CSV reader and RFC 4180 writer for .NET.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "D59573DBE265B9996A3612562B62B90A414ABF63155260A69B06D99755E407AB2A76D468C8426533E1E34F94860F92336D48D47B0D192C3D8F3391E779B49D78"
+          "content": "EEB82A000C2B04E58C61C0AC993CB297A170C271114078B76049133887F8637F80E171D0B3ED70FFB22C335F7230C6A674E236B3EB052DE921891CC3263E72BC"
         }
       ],
       "licenses": [
@@ -349,8 +349,8 @@
           }
         }
       ],
-      "copyright": "Copyright \u00A9 2009-2024 Josh Close",
-      "purl": "pkg:nuget/CsvHelper@33.1.0",
+      "copyright": "Copyright \u00A9 2009-2026 Josh Close",
+      "purl": "pkg:nuget/CsvHelper@34.1.0",
       "externalReferences": [
         {
           "url": "https://joshclose.github.io/CsvHelper/",
@@ -2099,7 +2099,7 @@
         "pkg:nuget/Azure.Identity@1.21.0",
         "pkg:nuget/Azure.Security.KeyVault.Secrets@4.12.0",
         "pkg:nuget/ClosedXML@0.105.1",
-        "pkg:nuget/CsvHelper@33.1.0",
+        "pkg:nuget/CsvHelper@34.1.0",
         "pkg:nuget/Dapper@2.1.100",
         "pkg:nuget/DocumentFormat.OpenXml@3.5.1",
         "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.23.1",
@@ -2168,7 +2168,7 @@
       ]
     },
     {
-      "ref": "pkg:nuget/CsvHelper@33.1.0"
+      "ref": "pkg:nuget/CsvHelper@34.1.0"
     },
     {
       "ref": "pkg:nuget/Dapper@2.1.100"

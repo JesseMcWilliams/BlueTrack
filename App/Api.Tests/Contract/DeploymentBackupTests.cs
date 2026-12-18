@@ -11,7 +11,9 @@ namespace BlueTrack.Api.Tests.Contract;
 /// does trigger a real BACKUP DATABASE against BlueTrackTest -- consistent
 /// with this project's "real infrastructure, not mocks" testing philosophy
 /// (Design_Testing-Strategy.md) -- writing a real (small, disposable-database)
-/// .bak file to SQL Server's own default backup directory on every run.
+/// .bak file into a folder the test owns (TestBackupFolder) and deletes
+/// afterward. It used to write to SQL Server's own default backup directory
+/// and never delete it: about 19 GB of test backups by 2026-12-17.
 /// </summary>
 public class DeploymentBackupTests : IClassFixture<BlueTrackWebApplicationFactory>
 {
@@ -52,13 +54,9 @@ public class DeploymentBackupTests : IClassFixture<BlueTrackWebApplicationFactor
     [Fact]
     public async Task Backup_RealBackupFolder_TriggersRealBackup_ReturnsDownloadableZip()
     {
-        // SQL Server's own default backup directory -- guaranteed writable
-        // by the SQL Server service account, sidestepping a separate
-        // permissions question this test doesn't need to answer (confirmed
-        // live against the real environment during D-117's own verification).
         var client = AdminClient();
         var original = await client.GetFromJsonAsync<ConfigResponse>("/api/admin/configuration");
-        var backupFolder = await GetDefaultBackupPathAsync();
+        var backupFolder = await BlueTrack.Api.Tests.Integration.TestBackupFolder.CreateAsync();
 
         try
         {
@@ -74,17 +72,13 @@ public class DeploymentBackupTests : IClassFixture<BlueTrackWebApplicationFactor
             // A real zip file starts with the local file header signature "PK\x03\x04".
             Assert.Equal((byte)'P', bytes[0]);
             Assert.Equal((byte)'K', bytes[1]);
+            Assert.Single(Directory.GetFiles(backupFolder, "*.bak"));
         }
         finally
         {
             await SetBackupFolderAsync(client, original!, original!.BackupFolder);
+            Directory.Delete(backupFolder, recursive: true);
         }
-    }
-
-    private static async Task<string> GetDefaultBackupPathAsync()
-    {
-        await using var connection = new Microsoft.Data.SqlClient.SqlConnection(BlueTrack.Api.Tests.Integration.TestDatabase.ConnectionString);
-        return await Dapper.SqlMapper.QuerySingleAsync<string>(connection, "SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS NVARCHAR(500))");
     }
 
     private static Task SetBackupFolderAsync(HttpClient client, ConfigResponse based, string? backupFolder) =>
