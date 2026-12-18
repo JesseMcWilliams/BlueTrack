@@ -197,6 +197,14 @@ const routes = [
         component: () => import('../views/reports/CyberArkApplications.vue')
       },
       {
+        // D-412: one application's page, from its AppID on the report.
+        path: 'cyberark-applications/:appKey',
+        name: 'cyberark-application-detail',
+        meta: { breadcrumb: 'shell.routes.reportsCyberArkApplicationDetail', breadcrumbParent: 'reports-cyberark-applications' },
+        component: () => import('../views/reports/CyberArkApplicationDetail.vue'),
+        props: true
+      },
+      {
         path: 'risk-score',
         name: 'reports-risk-score',
         meta: { breadcrumb: 'shell.routes.reportsRiskScore', breadcrumbParent: 'reports' },

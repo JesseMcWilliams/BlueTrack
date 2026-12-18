@@ -70,6 +70,7 @@ public class SafeAccessTests : IClassFixture<BlueTrackWebApplicationFactory>
         DELETE r FROM ad_group_read r JOIN dim_group g ON g.GroupKey = r.GroupKey WHERE g.SourceGroupId LIKE @token + '-G%';
         DELETE b FROM bridge_entitlement_permission b JOIN fact_safe_entitlement f ON f.EntitlementKey = b.EntitlementKey JOIN dim_safe s ON s.SafeKey = f.SafeKey WHERE s.SafeUrlId = @token + '_Safe';
         DELETE f FROM fact_safe_entitlement f JOIN dim_safe s ON s.SafeKey = f.SafeKey WHERE s.SafeUrlId = @token + '_Safe';
+        DELETE r FROM web.account_risk_score r JOIN fact_account fa ON fa.AccountKey = r.AccountKey WHERE fa.SourceAccountId = @token + '_1';
         DELETE FROM fact_account WHERE SourceAccountId = @token + '_1';
         DELETE FROM dim_safe WHERE SafeUrlId = @token + '_Safe';
         DELETE FROM dim_user WHERE SourceUserId LIKE @token + '-%';
@@ -144,6 +145,36 @@ public class SafeAccessTests : IClassFixture<BlueTrackWebApplicationFactory>
             Assert.Equal(("Payroll", 1, 1, false), (app.Description, app.AccountCount, app.SafeCount, app.IsDeletedInSource));
             Assert.Equal([("machineAddress", (string?)"192.0.2.10")], app.Authentications.Select(a => (a.AuthType, a.AuthValue)));
             Assert.Equal(HttpStatusCode.Forbidden, (await Client("TestUser.DoesNotExist").GetAsync("/api/reports/cyberark-applications")).StatusCode);
+        }
+        finally
+        {
+            await CleanUpAsync(connection, token);
+        }
+    }
+
+    // D-412: one application's details and the Safes it can retrieve from, with their highest risk score and how it reaches them.
+    [Fact]
+    public async Task CyberArkApplication_ListsItsSafes_WithTheHighestRiskScoreAndHowItGetsThere()
+    {
+        var token = $"cd{Guid.NewGuid():N}"[..12];
+        await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        var accountKey = await SeedAsync(connection, token);
+        try
+        {
+            await connection.ExecuteAsync("INSERT INTO web.account_risk_score (AccountKey, ComputedRiskScore, IsRiskScoreStale) VALUES (@accountKey, 640, 0)", new { accountKey });
+            var key = await connection.QuerySingleAsync<int>("SELECT CyberArkApplicationKey FROM dim_cyberark_application WHERE AppId = @appId", new { appId = token + "_APP" });
+
+            var list = (await Client("TestUser.Viewer").GetFromJsonAsync<List<CyberArkApplicationSummary>>("/api/reports/cyberark-applications"))!;
+            Assert.Equal(640, Assert.Single(list, a => a.AppId == $"{token}_APP").HighestRiskScore);
+
+            var detail = (await Client("TestUser.Viewer").GetFromJsonAsync<CyberArkApplicationDetail>($"/api/reports/cyberark-applications/{key}"))!;
+            Assert.Equal(($"{token}_APP", "Payroll"), (detail.Application.AppId, detail.Application.Description));
+            Assert.Equal([("machineAddress", (string?)"192.0.2.10")], detail.Application.Authentications.Select(a => (a.AuthType, a.AuthValue)));
+            var safe = Assert.Single(detail.Safes);
+            Assert.Equal(($"{token}_Safe", 1, (int?)640, "Direct"), (safe.SafeName, safe.AccountCount, safe.HighestRiskScore, safe.AccessPaths));
+
+            Assert.Equal(HttpStatusCode.NotFound, (await Client("TestUser.Viewer").GetAsync("/api/reports/cyberark-applications/999999999")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Client("TestUser.DoesNotExist").GetAsync($"/api/reports/cyberark-applications/{key}")).StatusCode);
         }
         finally
         {

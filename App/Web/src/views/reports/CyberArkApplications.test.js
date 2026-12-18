@@ -1,8 +1,20 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createRouter, createMemoryHistory } from 'vue-router'
 import CyberArkApplications from './CyberArkApplications.vue'
 
-// D-282: Reports > CyberArk Applications.
+// D-282: Reports > CyberArk Applications. D-412: each AppID opens its page.
+const stub = { template: '<div />' }
+function makeRouter() {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: stub },
+      { path: '/reports/cyberark-applications/:appKey', name: 'cyberark-application-detail', component: stub }
+    ]
+  })
+}
+const mountIt = () => mount(CyberArkApplications, { global: { plugins: [makeRouter()] } })
 function jsonResponse(body, { ok = true, status = 200 } = {}) {
   return { ok, status, headers: { get: () => null }, json: () => Promise.resolve(body) }
 }
@@ -10,7 +22,7 @@ function jsonResponse(body, { ok = true, status = 200 } = {}) {
 const app = (overrides = {}) => ({
   cyberArkApplicationKey: 1, appId: 'APP_Pay', description: 'Payroll', location: '\\Applications', disabled: false, expirationDate: null,
   accessPermittedFrom: 0, accessPermittedTo: 24, businessOwnerName: 'Olga Ray', businessOwnerEmail: 'o@example.com', isDeletedInSource: false,
-  accountCount: 3, safeCount: 2,
+  accountCount: 3, safeCount: 2, highestRiskScore: 640,
   authentications: [
     { authType: 'machineAddress', authValue: '192.0.2.10' },
     { authType: 'hash', authValue: null },
@@ -27,9 +39,9 @@ describe('CyberArkApplications.vue', () => {
   it('lists each application with its methods, hours, status and what it can retrieve', async () => {
     globalThis.fetch = vi.fn(() => Promise.resolve(jsonResponse([
       app(),
-      app({ cyberArkApplicationKey: 2, appId: 'APP_Old', isDeletedInSource: true, accessPermittedFrom: 8, accessPermittedTo: 18, authentications: [], accountCount: 0, safeCount: 0 })
+      app({ cyberArkApplicationKey: 2, appId: 'APP_Old', isDeletedInSource: true, accessPermittedFrom: 8, accessPermittedTo: 18, authentications: [], accountCount: 0, safeCount: 0, highestRiskScore: null })
     ])))
-    const wrapper = mount(CyberArkApplications)
+    const wrapper = mountIt()
     await flushPromises()
 
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/reports/cyberark-applications')
@@ -38,13 +50,15 @@ describe('CyberArkApplications.vue', () => {
     expect(rows[0][2]).toContain('Olga Ray')
     expect(rows[0].slice(3, 5)).toEqual(['Enabled', 'Any time'])
     expect(wrapper.findAll('tbody tr')[0].findAll('.methods li').map(li => li.text())).toEqual(['machineAddress: 192.0.2.10', 'hash', 'certificateattr: CN=app; CN=ca'])
-    expect(rows[0].slice(6)).toEqual(['3', '2'])
+    expect(rows[0].slice(6)).toEqual(['3', '2', '640'])
+    expect(rows[1][8]).toBe('')
+    expect(wrapper.findAll('tbody tr')[0].find('a').attributes('href')).toBe('/reports/cyberark-applications/1')
     expect(rows[1].slice(3, 6)).toEqual(['Deleted in CyberArk', '8:00 to 18:00', 'None read'])
   })
 
   it('explains an empty list', async () => {
     globalThis.fetch = vi.fn(() => Promise.resolve(jsonResponse([])))
-    const wrapper = mount(CyberArkApplications)
+    const wrapper = mountIt()
     await flushPromises()
     expect(wrapper.text()).toContain('the PVWA user needs the Audit Users authorization')
   })

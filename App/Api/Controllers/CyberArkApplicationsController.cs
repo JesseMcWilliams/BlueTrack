@@ -13,4 +13,8 @@ public sealed class CyberArkApplicationsController(SafeAccessRepository reposito
 {
     [HttpGet]
     public async Task<IActionResult> GetAll() => Ok(await repository.GetApplicationsAsync());
+
+    /// <summary>D-412: one application with the Safes it can retrieve from.</summary>
+    [HttpGet("{key:int}")]
+    public async Task<IActionResult> GetOne(int key) => await repository.GetApplicationAsync(key) is { } detail ? Ok(detail) : NotFound();
 }

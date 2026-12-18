@@ -78,7 +78,37 @@ public sealed class SafeAccessRepository(IDbConnectionFactory connectionFactory)
     }
 
     /// <summary>Every CyberArk Application, deleted ones last, with its methods and the accounts (not deleted) and Safes it can retrieve from.</summary>
-    public async Task<IReadOnlyList<CyberArkApplicationSummary>> GetApplicationsAsync()
+    public async Task<IReadOnlyList<CyberArkApplicationSummary>> GetApplicationsAsync() => await GetApplicationsAsync(null);
+
+    /// <summary>D-412: one application, with the Safes it can retrieve from (highest risk first); null when there is none.</summary>
+    public async Task<CyberArkApplicationDetail?> GetApplicationAsync(int key)
+    {
+        var app = (await GetApplicationsAsync(key)).SingleOrDefault();
+        if (app is null) return null;
+        using var connection = connectionFactory.Create();
+        using var multi = await connection.QueryMultipleAsync("""
+            SELECT fa.SafeKey, s.SafeName, COUNT(DISTINCT fa.AccountKey) AS AccountCount, MAX(ars.EffectiveRiskScore) AS HighestRiskScore
+            FROM dbo.vw_cyberark_application_account_access v
+            JOIN dbo.fact_account fa ON fa.AccountKey = v.AccountKey AND fa.IsDeleted = 0
+            JOIN dbo.dim_safe s ON s.SafeKey = fa.SafeKey
+            LEFT JOIN web.account_risk_score ars ON ars.AccountKey = fa.AccountKey
+            WHERE v.CyberArkApplicationKey = @Key
+            GROUP BY fa.SafeKey, s.SafeName
+            ORDER BY CASE WHEN MAX(ars.EffectiveRiskScore) IS NULL THEN 1 ELSE 0 END, MAX(ars.EffectiveRiskScore) DESC, s.SafeName;
+
+            SELECT DISTINCT fa.SafeKey, v.AccessPath
+            FROM dbo.vw_cyberark_application_account_access v
+            JOIN dbo.fact_account fa ON fa.AccountKey = v.AccountKey AND fa.IsDeleted = 0
+            WHERE v.CyberArkApplicationKey = @Key
+            ORDER BY fa.SafeKey, v.AccessPath;
+            """, new { Key = key });
+        var safes = (await multi.ReadAsync<CyberArkApplicationSafe>()).ToList();
+        var paths = (await multi.ReadAsync<(int SafeKey, string AccessPath)>()).ToLookup(p => p.SafeKey, p => p.AccessPath);
+        foreach (var safe in safes) safe.AccessPaths = string.Join("; ", paths[safe.SafeKey].OrderBy(p => p == "Direct" ? 0 : 1).ThenBy(p => p, StringComparer.Ordinal));
+        return new CyberArkApplicationDetail { Application = app, Safes = safes };
+    }
+
+    private async Task<IReadOnlyList<CyberArkApplicationSummary>> GetApplicationsAsync(int? key)
     {
         using var connection = connectionFactory.Create();
         using var multi = await connection.QueryMultipleAsync("""
@@ -86,18 +116,22 @@ public sealed class SafeAccessRepository(IDbConnectionFactory connectionFactory)
                    a.AllowExtendedAuthenticationRestrictions,
                    NULLIF(LTRIM(CONCAT(a.BusinessOwnerFirstName, N' ', a.BusinessOwnerLastName)), N'') AS BusinessOwnerName,
                    a.BusinessOwnerEmail, a.BusinessOwnerPhone, a.IsDeletedInSource,
-                   ISNULL(x.AccountCount, 0) AS AccountCount, ISNULL(x.SafeCount, 0) AS SafeCount
+                   ISNULL(x.AccountCount, 0) AS AccountCount, ISNULL(x.SafeCount, 0) AS SafeCount, x.HighestRiskScore
             FROM dbo.dim_cyberark_application a
-            OUTER APPLY (SELECT COUNT(DISTINCT v.AccountKey) AS AccountCount, COUNT(DISTINCT fa.SafeKey) AS SafeCount
+            OUTER APPLY (SELECT COUNT(DISTINCT v.AccountKey) AS AccountCount, COUNT(DISTINCT fa.SafeKey) AS SafeCount,
+                                MAX(ars.EffectiveRiskScore) AS HighestRiskScore
                          FROM dbo.vw_cyberark_application_account_access v
                          JOIN dbo.fact_account fa ON fa.AccountKey = v.AccountKey AND fa.IsDeleted = 0
+                         LEFT JOIN web.account_risk_score ars ON ars.AccountKey = fa.AccountKey
                          WHERE v.CyberArkApplicationKey = a.CyberArkApplicationKey) x
+            WHERE @Key IS NULL OR a.CyberArkApplicationKey = @Key
             ORDER BY a.IsDeletedInSource, a.AppId;
 
             SELECT CyberArkApplicationKey, AuthType, AuthValue, Comment, IsFolder, AllowInternalScripts, Subject, Issuer, SubjectAlternativeName
             FROM dbo.dim_cyberark_application_authentication
+            WHERE @Key IS NULL OR CyberArkApplicationKey = @Key
             ORDER BY CyberArkApplicationKey, AuthType, AuthId;
-            """);
+            """, new { Key = key });
         var apps = (await multi.ReadAsync<CyberArkApplicationSummary>()).ToList();
         var authentications = (await multi.ReadAsync<CyberArkApplicationAuthentication>()).ToLookup(a => a.CyberArkApplicationKey);
         foreach (var app in apps) app.Authentications = authentications[app.CyberArkApplicationKey].ToList();
