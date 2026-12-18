@@ -554,7 +554,26 @@ public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFact
             Assert.Contains(_recipient, sent.To);
             // The change is found. Checked from this event's seal: the shared test database also holds the seals of events
             // other tests deleted, which the whole-chain check lists first (at most MaxProblemsListed of them).
-            Assert.Contains((await chain.VerifyAsync(fromChainSeq: seq)).Problems, p => p.AuditEventKey == eventKey && p.Kind == "Edited");
+            var fromOurs = await chain.VerifyAsync(fromChainSeq: seq);
+            if (!fromOurs.Problems.Any(p => p.AuditEventKey == eventKey && p.Kind == "Edited"))
+            {
+                // Failed once in CI (PR #346, 2026-12-18) and not reproduced; the cause wasn't found (D-400).
+                // Say what the chain looked like, so the next failure explains itself.
+                var previousSeal = await connection.QuerySingleOrDefaultAsync<long?>(
+                    "SELECT AuditEventKey FROM web.audit_chain WHERE ChainSeq = @previous", new { previous = seq - 1 });
+                var ourSeal = await connection.QuerySingleOrDefaultAsync<long?>(
+                    "SELECT AuditEventKey FROM web.audit_chain WHERE ChainSeq = @seq", new { seq });
+                var state = await connection.QuerySingleAsync<(long LastChainSeq, DateTime? LastSealedAt)>(
+                    "SELECT LastChainSeq, LastSealedAt FROM web.audit_chain_state WHERE AuditChainStateKey = 1");
+                var purged = await connection.QueryAsync<(long FromChainSeq, long ToChainSeq)>(
+                    "SELECT FromChainSeq, ToChainSeq FROM web.audit_chain_purged WHERE ToChainSeq >= @low ORDER BY FromChainSeq", new { low = seq - 5 });
+                var detail = await connection.QuerySingleOrDefaultAsync<string?>(
+                    "SELECT Detail FROM web.audit_event WHERE AuditEventKey = @eventKey", new { eventKey });
+                Assert.Fail($"The check from our seal didn't find our edited event {eventKey}. Our seal {seq} holds event {ourSeal?.ToString() ?? "(none)"}; " +
+                    $"seal {seq - 1} holds {previousSeal?.ToString() ?? "(no seal)"}; chain state LastChainSeq {state.LastChainSeq}, LastSealedAt {state.LastSealedAt:O}; " +
+                    $"purged runs from {seq - 5}: [{string.Join(", ", purged.Select(p => $"{p.FromChainSeq}-{p.ToChainSeq}"))}]; our event's Detail now '{detail}'; " +
+                    $"checked {fromOurs.Checked} seals from {fromOurs.FirstChainSeq}; problems found: [{string.Join(", ", fromOurs.Problems.Select(p => $"{p.Kind} seal {p.ChainSeq} event {p.AuditEventKey}"))}]{(fromOurs.MoreProblems ? " and more" : "")}.");
+            }
             // The email lists what the whole-chain check finds, ours among them unless the list is cut short.
             var all = await chain.VerifyAsync();
             Assert.True(all.Problems.Any(p => p.AuditEventKey == eventKey) || all.MoreProblems);
