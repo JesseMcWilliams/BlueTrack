@@ -128,9 +128,9 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 | Migrator | Microsoft.Data.SqlClient | 8.0.0 | SQL Server connectivity |
 | Migrator | Microsoft.Bcl.Cryptography | 10.0.16 | Not called directly -- pins the version SqlClient 8 brings to a patched one (D-395) |
 | Migrator | System.Security.Cryptography.Pkcs | 10.0.16 | Not called directly -- pins a transitive dependency to a patched version |
-| Api.Tests | Microsoft.NET.Test.Sdk | 17.12.0 | Test host |
+| Api.Tests | Microsoft.NET.Test.Sdk | 18.13.0 | Test host |
 | Api.Tests | xunit | 2.9.3 | Test framework |
-| Api.Tests | xunit.runner.visualstudio | 2.8.2 | Test discovery/runner |
+| Api.Tests | xunit.runner.visualstudio | 4.0.2 | Test discovery/runner |
 | Api.Tests | Microsoft.AspNetCore.Mvc.Testing | 10.0.16 | In-memory `WebApplicationFactory` for contract tests |
 
 ## 5. npm packages — `App/Web` and `App/E2E`
@@ -145,7 +145,7 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 | Web | vue-chartjs | ^5.3.4 | Vue components for Chart.js (D-221). MIT. Peer: chart.js ^4.1.1, vue ^3 |
 | Web | vue-i18n | ^11.5.2 | UI text localization (D-227, `Design_Localization.md`). MIT. Brings `@intlify/core-base`, `@intlify/message-compiler`, `@intlify/shared`, `@intlify/devtools-types` (11.4.14, MIT) and `@vue/devtools-api` 6.6.4 (MIT) |
 | Web (dev) | vite | ^8.4.4 | Dev server / build |
-| Web (dev) | @vitejs/plugin-vue | ^6.1.1 | Vue SFC compilation under Vite |
+| Web (dev) | @vitejs/plugin-vue | ^6.1.2 | Vue SFC compilation under Vite |
 | Web (dev) | vitest | ^5.1.2 | Unit/component test runner |
 | Web (dev) | @vue/test-utils | ^2.5.0 | Component mounting for Vitest |
 | Web (dev) | happy-dom | ^21.0.4 | DOM environment for Vitest |
