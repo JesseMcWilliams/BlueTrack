@@ -184,9 +184,9 @@ Not external dependencies, but the top-level internal modules a change is likely
 | Tool | Version | Licence | How it runs |
 |---|---|---|---|
 | CycloneDX (CycloneDX for .NET) | 6.3.2 (2026-11-20) | Apache-2.0 | .NET local tool, pinned in `dotnet-tools.json` (`dotnet tool restore`) |
-| @cyclonedx/cyclonedx-npm | 6.0.1 (2026-08-11) | Apache-2.0 | `npx --yes @cyclonedx/cyclonedx-npm@6.0.1`, pinned in the script; not a project dependency |
+| @cyclonedx/cyclonedx-npm | 7.0.1 (2026-11-13) | Apache-2.0 | `npx --yes @cyclonedx/cyclonedx-npm@7.0.1`, pinned in the script; not a project dependency. Run with `--sv 1.6` (7 defaults to 1.7) to match the .NET SBOMs (D-405) |
 
-Versions and licences from nuget.org's registration index and `npm view`, last checked 2026-12-18 (D-402). `@cyclonedx/cyclonedx-npm` 7.x (7.0.1, 2026-11-13) is a newer major, not taken; 6.0.1 is the newest 6.x. The SBOMs don't cover the server prerequisites in section 1.
+Versions and licences from nuget.org's registration index and `npm view`, last checked 2026-12-18 (D-402). `@cyclonedx/cyclonedx-npm` moved to 7.0.1 (D-405): its breaking changes are the 1.7 default spec (the script passes `--sv 1.6`) and validation needing optional peer packages (the script doesn't validate; no warning). The SBOMs don't cover the server prerequisites in section 1.
 
 ## Maintenance
 

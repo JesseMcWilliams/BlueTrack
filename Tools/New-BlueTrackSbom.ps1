@@ -34,8 +34,9 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# Pinned (2026-10-21): published 2026-08-11, Apache-2.0. The .NET tool's version is in dotnet-tools.json.
-$NpmSbomTool = '@cyclonedx/cyclonedx-npm@6.0.1'
+# Pinned (2026-12-18, D-405): 7.0.1, published 2026-11-13, Apache-2.0. 7 defaults to spec 1.7;
+# --sv 1.6 below keeps it with the .NET SBOMs. The .NET tool's version is in dotnet-tools.json.
+$NpmSbomTool = '@cyclonedx/cyclonedx-npm@7.0.1'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if (-not $OutputFolder) { $OutputFolder = Join-Path $repoRoot 'Sbom' }

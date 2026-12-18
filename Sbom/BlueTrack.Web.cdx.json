@@ -15,7 +15,7 @@
                                                           "type":  "library",
                                                           "name":  "cyclonedx-library",
                                                           "group":  "@cyclonedx",
-                                                          "version":  "10.3.0",
+                                                          "version":  "10.5.1",
                                                           "author":  "Jan Kowalleck",
                                                           "description":  "Core functionality of CycloneDX for JavaScript (Node.js or WebBrowser).",
                                                           "licenses":  [
@@ -53,7 +53,7 @@
                                                           "type":  "application",
                                                           "name":  "cyclonedx-npm",
                                                           "group":  "@cyclonedx",
-                                                          "version":  "6.0.1",
+                                                          "version":  "7.0.1",
                                                           "author":  "Jan Kowalleck",
                                                           "description":  "Create CycloneDX Software Bill of Materials (SBOM) from NPM projects.",
                                                           "licenses":  [
