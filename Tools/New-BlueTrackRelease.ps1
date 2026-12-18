@@ -348,7 +348,7 @@ Write-Step "python with python-docx: $($python.Source)"
 $dependencyCheck = Join-Path $PSScriptRoot 'Test-BlueTrackDependencies.ps1'
 & $dependencyCheck -AcceptAdvisory $AcceptAdvisory
 if ($LASTEXITCODE -ne 0) {
-    Exit-Release 'a package has a known vulnerability (listed above). Update it first, or name its advisory in -AcceptAdvisory if it has no fix yet.'
+    Exit-Release 'a package, or this machine''s Node.js or .NET, has a known vulnerability (listed above). Update it first, or name its advisory in -AcceptAdvisory if it has no fix yet.'
 }
 Write-Step $(if ($AcceptAdvisory.Count -gt 0) { "dependency check passed, accepting $($AcceptAdvisory -join ', ')" } else { 'dependency check passed: no known vulnerabilities' })
 
