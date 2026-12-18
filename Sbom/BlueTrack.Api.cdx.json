@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-18T17:07:54Z",
+    "timestamp": "2026-12-18T20:44:45Z",
     "tools": {
       "components": [
         {
@@ -34,20 +34,20 @@
   "components": [
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/AWSSDK.Core@4.1.100",
+      "bom-ref": "pkg:nuget/AWSSDK.Core@4.1.100.2",
       "authors": [
         {
           "name": "Amazon Web Services"
         }
       ],
       "name": "AWSSDK.Core",
-      "version": "4.1.100",
+      "version": "4.1.100.2",
       "description": "The Amazon Web Services SDK for .NET - Core Runtime",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "F9D67AE32F8EC19ED858132E678873AA8DC609C0774E02FF5CD5EA20BC282C87370F6570A11C573EAB77C2A06CEBBE441FF1ACEE88E0CCF98EC084E3D0EE3AB2"
+          "content": "18A46AF6BEA8C7E16EA131A303190512CF9815FE4F832A337CEA071A997BC076C03BA7F8C59F3F418C4C3B0C57DACF359C8F1455EE812B1C900C779FAF445050"
         }
       ],
       "licenses": [
@@ -57,7 +57,7 @@
           }
         }
       ],
-      "purl": "pkg:nuget/AWSSDK.Core@4.1.100",
+      "purl": "pkg:nuget/AWSSDK.Core@4.1.100.2",
       "externalReferences": [
         {
           "url": "https://github.com/aws/aws-sdk-net/",
@@ -100,20 +100,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/AWSSDK.SecretsManager@4.1.100",
+      "bom-ref": "pkg:nuget/AWSSDK.SecretsManager@4.1.100.1",
       "authors": [
         {
           "name": "Amazon Web Services"
         }
       ],
       "name": "AWSSDK.SecretsManager",
-      "version": "4.1.100",
+      "version": "4.1.100.1",
       "description": "The Amazon Web Services SDK for .NET - AWS Secrets Manager",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "E5630B1A778D5336543816D2B153E45FA1A3AC3A2953F3DB041D43A0E0B4E8E57C66FBFD9DAACB19DB95B017E39EE499DBE6CE7C8F2F11E2E3A2C2C3A79D88BF"
+          "content": "96A70AB5D99257B52513ADBFA6B5FFC99707F5990EA3C8278E041714F30D6D55EB6D85155FAB0D3DE3049F057D097C1F8FB1E3A605D84C8646030321F2473E6F"
         }
       ],
       "licenses": [
@@ -123,7 +123,7 @@
           }
         }
       ],
-      "purl": "pkg:nuget/AWSSDK.SecretsManager@4.1.100",
+      "purl": "pkg:nuget/AWSSDK.SecretsManager@4.1.100.1",
       "externalReferences": [
         {
           "url": "https://github.com/aws/aws-sdk-net/",
@@ -2095,7 +2095,7 @@
     {
       "ref": "BlueTrack.Api@1.5.5",
       "dependsOn": [
-        "pkg:nuget/AWSSDK.SecretsManager@4.1.100",
+        "pkg:nuget/AWSSDK.SecretsManager@4.1.100.1",
         "pkg:nuget/Azure.Identity@1.21.0",
         "pkg:nuget/Azure.Security.KeyVault.Secrets@4.12.0",
         "pkg:nuget/ClosedXML@0.105.1",
@@ -2117,7 +2117,7 @@
       ]
     },
     {
-      "ref": "pkg:nuget/AWSSDK.Core@4.1.100",
+      "ref": "pkg:nuget/AWSSDK.Core@4.1.100.2",
       "dependsOn": [
         "pkg:nuget/AWSSDK.Extensions.Numerics@4.1.100",
         "pkg:nuget/System.IO.Hashing@11.0.0"
@@ -2127,9 +2127,9 @@
       "ref": "pkg:nuget/AWSSDK.Extensions.Numerics@4.1.100"
     },
     {
-      "ref": "pkg:nuget/AWSSDK.SecretsManager@4.1.100",
+      "ref": "pkg:nuget/AWSSDK.SecretsManager@4.1.100.1",
       "dependsOn": [
-        "pkg:nuget/AWSSDK.Core@4.1.100"
+        "pkg:nuget/AWSSDK.Core@4.1.100.2"
       ]
     },
     {
