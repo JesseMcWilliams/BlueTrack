@@ -1441,8 +1441,8 @@
                            "type":  "library",
                            "name":  "compiler-core",
                            "group":  "@vue",
-                           "version":  "3.5.47",
-                           "bom-ref":  "bluetrack-web@0.1.0|@vue/compiler-core@3.5.47",
+                           "version":  "3.5.48",
+                           "bom-ref":  "bluetrack-web@0.1.0|@vue/compiler-core@3.5.48",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -1451,15 +1451,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40vue/compiler-core@3.5.47",
+                           "purl":  "pkg:npm/%40vue/compiler-core@3.5.48",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@vue/compiler-core/-/compiler-core-3.5.47.tgz",
+                                                          "url":  "https://registry.npmjs.org/@vue/compiler-core/-/compiler-core-3.5.48.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "c5b50a5ed3f1f71338f2076919ab68cf133276ac300b1c1adcddc7447d9bb03c25c20c153cf018e4e7fb6639fdb51b9fd5b422f48acd114bdfae203bc5800b84"
+                                                                             "content":  "0a65d00926f750933017390a5357c78faabf01bdfa06c3707d299e1c5d4bd4344d546c24cce855a0816d35bde8ae8d04db83a86562a9da601efcb622df03c58e"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1476,8 +1476,8 @@
                            "type":  "library",
                            "name":  "compiler-dom",
                            "group":  "@vue",
-                           "version":  "3.5.47",
-                           "bom-ref":  "bluetrack-web@0.1.0|@vue/compiler-dom@3.5.47",
+                           "version":  "3.5.48",
+                           "bom-ref":  "bluetrack-web@0.1.0|@vue/compiler-dom@3.5.48",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -1486,15 +1486,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40vue/compiler-dom@3.5.47",
+                           "purl":  "pkg:npm/%40vue/compiler-dom@3.5.48",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@vue/compiler-dom/-/compiler-dom-3.5.47.tgz",
+                                                          "url":  "https://registry.npmjs.org/@vue/compiler-dom/-/compiler-dom-3.5.48.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "152472317908a3ea9f60d0141693e2a52bd7cec6c7eee43670870d224e3f929712c28cb6a2c208ad5cae3cd1b5bd6e809ef7fa914f0e89bfa262cda1051a2290"
+                                                                             "content":  "28338882826e521ea4c85a4d2c6ecccb676a499aa53deb5d8d3eec1576b95a356058ad3b0e50432b5ee0aa16fbb9cb7f3846b10c9f7e09b40a5456e60d988611"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1511,8 +1511,8 @@
                            "type":  "library",
                            "name":  "compiler-sfc",
                            "group":  "@vue",
-                           "version":  "3.5.47",
-                           "bom-ref":  "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.47",
+                           "version":  "3.5.48",
+                           "bom-ref":  "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.48",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -1521,15 +1521,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40vue/compiler-sfc@3.5.47",
+                           "purl":  "pkg:npm/%40vue/compiler-sfc@3.5.48",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@vue/compiler-sfc/-/compiler-sfc-3.5.47.tgz",
+                                                          "url":  "https://registry.npmjs.org/@vue/compiler-sfc/-/compiler-sfc-3.5.48.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "4f60d18bb26d7e070772bb3c027c779d1d380d798dbf243adc7eb30160a0292c9ba99245947f94d40ead3306a916bc492d90bb7e494b0cff02f41c48b8b9c72d"
+                                                                             "content":  "aeb8d119f0760c9e3ab3ae5963b7578ecc5a1b8e229d25047a63d8a74e9689b4c54226fcfbb966fde456baf83978e4fff3ec4aff6e0214a1e0de78a124bbf115"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1546,8 +1546,8 @@
                            "type":  "library",
                            "name":  "compiler-ssr",
                            "group":  "@vue",
-                           "version":  "3.5.47",
-                           "bom-ref":  "bluetrack-web@0.1.0|@vue/compiler-ssr@3.5.47",
+                           "version":  "3.5.48",
+                           "bom-ref":  "bluetrack-web@0.1.0|@vue/compiler-ssr@3.5.48",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -1556,15 +1556,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40vue/compiler-ssr@3.5.47",
+                           "purl":  "pkg:npm/%40vue/compiler-ssr@3.5.48",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@vue/compiler-ssr/-/compiler-ssr-3.5.47.tgz",
+                                                          "url":  "https://registry.npmjs.org/@vue/compiler-ssr/-/compiler-ssr-3.5.48.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "ec293ed9e2247ed082c3fd3b19a18984fa07e5407618b98fe17433e418f2572b8bd0210ac34590bcb55bd224dd84cb1275cbdc59f2930befd37ff34918e6b6ef"
+                                                                             "content":  "af1b9d3206d765ff237f4fe652c0ad11977c8bf335d9a69285d0c0ae298a4ccab9dac684c5d1ac091df7cadef2952247c03155177599a7f2069df44200c14dd5"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1686,8 +1686,8 @@
                            "type":  "library",
                            "name":  "reactivity",
                            "group":  "@vue",
-                           "version":  "3.5.47",
-                           "bom-ref":  "bluetrack-web@0.1.0|@vue/reactivity@3.5.47",
+                           "version":  "3.5.48",
+                           "bom-ref":  "bluetrack-web@0.1.0|@vue/reactivity@3.5.48",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -1696,15 +1696,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40vue/reactivity@3.5.47",
+                           "purl":  "pkg:npm/%40vue/reactivity@3.5.48",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@vue/reactivity/-/reactivity-3.5.47.tgz",
+                                                          "url":  "https://registry.npmjs.org/@vue/reactivity/-/reactivity-3.5.48.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "ea2baca473b29fdc9e9ea87010b42239e05af895f76e92d569dc20f1cc0d92c96a70e2591ee494b1b17b114c3dda757889f2a367317bf044272d3847c0e9df00"
+                                                                             "content":  "591c5d14b3eaf27131eff8ccc7af46dfa384e362b9793a9362eff68f406af829da0a731696e591ac54cb08aceee61542fed4c1c15bc0125851db078b9d5898fe"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1721,8 +1721,8 @@
                            "type":  "library",
                            "name":  "runtime-core",
                            "group":  "@vue",
-                           "version":  "3.5.47",
-                           "bom-ref":  "bluetrack-web@0.1.0|@vue/runtime-core@3.5.47",
+                           "version":  "3.5.48",
+                           "bom-ref":  "bluetrack-web@0.1.0|@vue/runtime-core@3.5.48",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -1731,15 +1731,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40vue/runtime-core@3.5.47",
+                           "purl":  "pkg:npm/%40vue/runtime-core@3.5.48",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@vue/runtime-core/-/runtime-core-3.5.47.tgz",
+                                                          "url":  "https://registry.npmjs.org/@vue/runtime-core/-/runtime-core-3.5.48.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "85de688e2ff4625075e1de242ef99af278fdab496d62e58b4bd3a2ec804d76a84d4cf371ce63118b88917c8e97ec8eae7fa6bb1ad0fb3d961d1996fff5fbe2c7"
+                                                                             "content":  "6984740b0ac2a6639b0b3bffcc05665d31c6626c00360a1b66884bc3b0073fc23172d726de922feb63fc1606209f44a265fa8541e5d445841c91fd2c05b2325a"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1756,8 +1756,8 @@
                            "type":  "library",
                            "name":  "runtime-dom",
                            "group":  "@vue",
-                           "version":  "3.5.47",
-                           "bom-ref":  "bluetrack-web@0.1.0|@vue/runtime-dom@3.5.47",
+                           "version":  "3.5.48",
+                           "bom-ref":  "bluetrack-web@0.1.0|@vue/runtime-dom@3.5.48",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -1766,15 +1766,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40vue/runtime-dom@3.5.47",
+                           "purl":  "pkg:npm/%40vue/runtime-dom@3.5.48",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@vue/runtime-dom/-/runtime-dom-3.5.47.tgz",
+                                                          "url":  "https://registry.npmjs.org/@vue/runtime-dom/-/runtime-dom-3.5.48.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "b8449096c825016178d25912b8ef589ada3e3426a058fd436cba59a4cbd734257e0000eac6e1f969ac49aeecbffd8bb2d15b76b61ff6e4f61c11ac0f97762707"
+                                                                             "content":  "bf2a633f7b116407f37c88cb8de169daeeeac2d429b9015a30bd5fb97b7a951b989792f9b2cb891121cb3bf9cef62e4be6f06bddbadfd0277eee0a8899e62ef8"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1791,8 +1791,8 @@
                            "type":  "library",
                            "name":  "server-renderer",
                            "group":  "@vue",
-                           "version":  "3.5.47",
-                           "bom-ref":  "bluetrack-web@0.1.0|@vue/server-renderer@3.5.47",
+                           "version":  "3.5.48",
+                           "bom-ref":  "bluetrack-web@0.1.0|@vue/server-renderer@3.5.48",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -1801,15 +1801,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40vue/server-renderer@3.5.47",
+                           "purl":  "pkg:npm/%40vue/server-renderer@3.5.48",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@vue/server-renderer/-/server-renderer-3.5.47.tgz",
+                                                          "url":  "https://registry.npmjs.org/@vue/server-renderer/-/server-renderer-3.5.48.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "5a81ed3888b49acbd693ce75e744dc08459d29f78470f3b6c28f324349568b551688d8e25568bee5929884ee201dee03e4d6f4b81541cd924eb497d2f8902cb4"
+                                                                             "content":  "f20f1c8fe078bf8169bac16af465127cae0c5447a5300a3ed0a5b541bf53e0c8210007e5d472fb424bddb10587a31712c29490af05e29e2a898ae89f49bf6b2a"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1826,8 +1826,8 @@
                            "type":  "library",
                            "name":  "shared",
                            "group":  "@vue",
-                           "version":  "3.5.47",
-                           "bom-ref":  "bluetrack-web@0.1.0|@vue/shared@3.5.47",
+                           "version":  "3.5.48",
+                           "bom-ref":  "bluetrack-web@0.1.0|@vue/shared@3.5.48",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -1836,15 +1836,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40vue/shared@3.5.47",
+                           "purl":  "pkg:npm/%40vue/shared@3.5.48",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@vue/shared/-/shared-3.5.47.tgz",
+                                                          "url":  "https://registry.npmjs.org/@vue/shared/-/shared-3.5.48.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "32b201880a163c4b3d3418366449538216943037e954bf996e8830df5b1a63dbe61d74a106770e014cee62401501245607702c0e1802727f0bf4b0c6ecb7b3d9"
+                                                                             "content":  "8a450738e29753eb70da46cf5aa121fbeac839769cfebb8eed10849fe89057442bb706544dd06b7e6c7e8b9e10c8d5cb331e452b1b57717f2326897003559583"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -4150,8 +4150,8 @@
                        {
                            "type":  "library",
                            "name":  "vue",
-                           "version":  "3.5.47",
-                           "bom-ref":  "bluetrack-web@0.1.0|vue@3.5.47",
+                           "version":  "3.5.48",
+                           "bom-ref":  "bluetrack-web@0.1.0|vue@3.5.48",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -4160,15 +4160,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/vue@3.5.47",
+                           "purl":  "pkg:npm/vue@3.5.48",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/vue/-/vue-3.5.47.tgz",
+                                                          "url":  "https://registry.npmjs.org/vue/-/vue-3.5.48.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "79bd965f6f18f3de6ef704955435ebe69be2a476f753cc12bd8aa84f9514a86e627663634f5ebd0439e18a039f9043fecc8ea70d59e11ea660ac446927dd0cd3"
+                                                                             "content":  "80a64d4d13795e78d466c0b1ccff059893e1d828dec908628309e6085ba09dad03ad784f166e8c409bead9505a139b0571aae02134ce929131761517ce7e9239"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -4226,7 +4226,7 @@
                                                "bluetrack-web@0.1.0|vue-chartjs@5.3.7",
                                                "bluetrack-web@0.1.0|vue-i18n@11.5.2",
                                                "bluetrack-web@0.1.0|vue-router@5.7.5",
-                                               "bluetrack-web@0.1.0|vue@3.5.47"
+                                               "bluetrack-web@0.1.0|vue@3.5.48"
                                            ]
                          },
                          {
@@ -4373,11 +4373,11 @@
                              "ref":  "bluetrack-web@0.1.0|@vue-macros/common@3.1.4",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|@vue-macros/common@3.1.4|local-pkg@1.2.1",
-                                               "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.47",
+                                               "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.48",
                                                "bluetrack-web@0.1.0|ast-kit@2.2.0",
                                                "bluetrack-web@0.1.0|magic-string-ast@1.0.3",
                                                "bluetrack-web@0.1.0|unplugin-utils@0.3.2",
-                                               "bluetrack-web@0.1.0|vue@3.5.47"
+                                               "bluetrack-web@0.1.0|vue@3.5.48"
                                            ]
                          },
                          {
@@ -4392,30 +4392,30 @@
                              "ref":  "bluetrack-web@0.1.0|@vue-macros/common@3.1.4|quansync@0.2.11"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@vue/compiler-core@3.5.47",
+                             "ref":  "bluetrack-web@0.1.0|@vue/compiler-core@3.5.48",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|@babel/parser@7.29.20",
-                                               "bluetrack-web@0.1.0|@vue/shared@3.5.47",
+                                               "bluetrack-web@0.1.0|@vue/shared@3.5.48",
                                                "bluetrack-web@0.1.0|entities@7.0.1",
                                                "bluetrack-web@0.1.0|estree-walker@2.0.2",
                                                "bluetrack-web@0.1.0|source-map-js@1.3.0"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@vue/compiler-dom@3.5.47",
+                             "ref":  "bluetrack-web@0.1.0|@vue/compiler-dom@3.5.48",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@vue/compiler-core@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/shared@3.5.47"
+                                               "bluetrack-web@0.1.0|@vue/compiler-core@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/shared@3.5.48"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.47",
+                             "ref":  "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.48",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|@babel/parser@7.29.20",
-                                               "bluetrack-web@0.1.0|@vue/compiler-core@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/compiler-dom@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/compiler-ssr@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/shared@3.5.47",
+                                               "bluetrack-web@0.1.0|@vue/compiler-core@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/compiler-dom@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/compiler-ssr@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/shared@3.5.48",
                                                "bluetrack-web@0.1.0|estree-walker@2.0.2",
                                                "bluetrack-web@0.1.0|magic-string@0.30.21",
                                                "bluetrack-web@0.1.0|postcss@8.5.35",
@@ -4423,10 +4423,10 @@
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@vue/compiler-ssr@3.5.47",
+                             "ref":  "bluetrack-web@0.1.0|@vue/compiler-ssr@3.5.48",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@vue/compiler-dom@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/shared@3.5.47"
+                                               "bluetrack-web@0.1.0|@vue/compiler-dom@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/shared@3.5.48"
                                            ]
                          },
                          {
@@ -4448,37 +4448,37 @@
                              "ref":  "bluetrack-web@0.1.0|@vue/devtools-shared@8.2.1"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@vue/reactivity@3.5.47",
+                             "ref":  "bluetrack-web@0.1.0|@vue/reactivity@3.5.48",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@vue/shared@3.5.47"
+                                               "bluetrack-web@0.1.0|@vue/shared@3.5.48"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@vue/runtime-core@3.5.47",
+                             "ref":  "bluetrack-web@0.1.0|@vue/runtime-core@3.5.48",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@vue/reactivity@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/shared@3.5.47"
+                                               "bluetrack-web@0.1.0|@vue/reactivity@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/shared@3.5.48"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@vue/runtime-dom@3.5.47",
+                             "ref":  "bluetrack-web@0.1.0|@vue/runtime-dom@3.5.48",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@vue/reactivity@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/runtime-core@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/shared@3.5.47",
+                                               "bluetrack-web@0.1.0|@vue/reactivity@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/runtime-core@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/shared@3.5.48",
                                                "bluetrack-web@0.1.0|csstype@3.2.4"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@vue/server-renderer@3.5.47",
+                             "ref":  "bluetrack-web@0.1.0|@vue/server-renderer@3.5.48",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@vue/compiler-ssr@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/runtime-dom@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/shared@3.5.47"
+                                               "bluetrack-web@0.1.0|@vue/compiler-ssr@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/runtime-dom@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/shared@3.5.48"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@vue/shared@3.5.47"
+                             "ref":  "bluetrack-web@0.1.0|@vue/shared@3.5.48"
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|acorn@8.19.2"
@@ -4695,7 +4695,7 @@
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|@vue/devtools-api@8.2.1",
                                                "bluetrack-web@0.1.0|nostics@1.4.0",
-                                               "bluetrack-web@0.1.0|vue@3.5.47"
+                                               "bluetrack-web@0.1.0|vue@3.5.48"
                                            ]
                          },
                          {
@@ -4797,7 +4797,7 @@
                              "ref":  "bluetrack-web@0.1.0|vue-chartjs@5.3.7",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|chart.js@4.6.3",
-                                               "bluetrack-web@0.1.0|vue@3.5.47"
+                                               "bluetrack-web@0.1.0|vue@3.5.48"
                                            ]
                          },
                          {
@@ -4807,7 +4807,7 @@
                                                "bluetrack-web@0.1.0|@intlify/devtools-types@11.5.2",
                                                "bluetrack-web@0.1.0|@intlify/shared@11.5.2",
                                                "bluetrack-web@0.1.0|vue-i18n@11.5.2|@vue/devtools-api@6.6.4",
-                                               "bluetrack-web@0.1.0|vue@3.5.47"
+                                               "bluetrack-web@0.1.0|vue@3.5.48"
                                            ]
                          },
                          {
@@ -4817,7 +4817,7 @@
                              "ref":  "bluetrack-web@0.1.0|vue-router@5.7.5",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|@vue-macros/common@3.1.4",
-                                               "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.47",
+                                               "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.48",
                                                "bluetrack-web@0.1.0|@vue/devtools-api@8.2.1",
                                                "bluetrack-web@0.1.0|ast-walker-scope@0.10.0",
                                                "bluetrack-web@0.1.0|chokidar@6.0.1",
@@ -4835,7 +4835,7 @@
                                                "bluetrack-web@0.1.0|unplugin@3.8.0",
                                                "bluetrack-web@0.1.0|vite@8.4.4",
                                                "bluetrack-web@0.1.0|vue-router@5.7.5|magic-string@1.5.1",
-                                               "bluetrack-web@0.1.0|vue@3.5.47"
+                                               "bluetrack-web@0.1.0|vue@3.5.48"
                                            ]
                          },
                          {
@@ -4845,13 +4845,13 @@
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|vue@3.5.47",
+                             "ref":  "bluetrack-web@0.1.0|vue@3.5.48",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@vue/compiler-dom@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/runtime-dom@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/server-renderer@3.5.47",
-                                               "bluetrack-web@0.1.0|@vue/shared@3.5.47"
+                                               "bluetrack-web@0.1.0|@vue/compiler-dom@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/runtime-dom@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/server-renderer@3.5.48",
+                                               "bluetrack-web@0.1.0|@vue/shared@3.5.48"
                                            ]
                          },
                          {
