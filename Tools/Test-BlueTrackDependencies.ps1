@@ -28,16 +28,31 @@
 .PARAMETER AcceptAdvisory
     Advisory IDs (e.g. GHSA-xxxx-xxxx-xxxx) to accept for now: listed, but not
     failing the check. For one that has no fix yet; say why in the release PR.
+.PARAMETER RequireLatest
+    Also fail (exit 2) unless everything is on its latest version (D-404): any
+    update within the same major, any newer major not deferred in the
+    deferral file, or any source that couldn't be checked. Every release uses
+    it (New-BlueTrackRelease.ps1). A vulnerability still exits 1 first.
+.PARAMETER DeferralFile
+    The updates deliberately not taken (default Tools\dependency-deferrals.json,
+    D-404). Each entry has "packages" (names, wildcards allowed), "latest" (the
+    versions it covers, e.g. "11.*"), optionally "ecosystem", and the
+    "decision" and "reason". A deferred update is listed but never fails the
+    check; an entry that matches nothing is reported, so it can be removed.
 .PARAMETER PassThru
     Return the findings as objects as well as printing them.
 .EXAMPLE
     .\Tools\Test-BlueTrackDependencies.ps1
+.EXAMPLE
+    .\Tools\Test-BlueTrackDependencies.ps1 -RequireLatest
 .EXAMPLE
     .\Tools\Test-BlueTrackDependencies.ps1 -AcceptAdvisory GHSA-abcd-efgh-ijkl
 #>
 [CmdletBinding()]
 param(
     [string[]]$AcceptAdvisory = @(),
+    [switch]$RequireLatest,
+    [string]$DeferralFile = '',
     [switch]$PassThru
 )
 
@@ -47,6 +62,8 @@ param(
 Set-StrictMode -Off
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty in parameter defaults.
+if (-not $DeferralFile) { $DeferralFile = Join-Path $PSScriptRoot 'dependency-deferrals.json' }
 
 function Get-AdvisoryId {
     param([string]$Url)
@@ -347,26 +364,67 @@ foreach ($v in $unique) {
     if ($v.Url -notlike "*$($v.Advisory)*") { $mark = " [$($v.Advisory)]$mark" }
     Write-Host ("  {0} {1} {2} {3}: {4} {5}{6}" -f $v.Project, $v.Ecosystem, $v.Package, $v.Version, $v.Severity, $v.Url, $mark)
 }
+# Deferred updates (D-404): each update is matched against the deferral file.
+$deferrals = @()
+if (Test-Path $DeferralFile) {
+    try { $deferrals = @((Get-Content -Raw -Path $DeferralFile | ConvertFrom-Json).deferrals | Where-Object { $null -ne $_ }) }
+    catch { $notes.Add("Deferral file ${DeferralFile}: can't be read ($($_.Exception.Message)), so nothing is deferred.") }
+}
+$usedDeferrals = @{}
+foreach ($u in $updates) {
+    $u | Add-Member -NotePropertyName Deferral -NotePropertyValue $null -Force
+    for ($i = 0; $i -lt $deferrals.Count; $i++) {
+        $d = $deferrals[$i]
+        if ($d.ecosystem -and $d.ecosystem -ne $u.Ecosystem) { continue }
+        if (-not @(@($d.packages) | Where-Object { $u.Package -like $_ }).Count) { continue }
+        if (-not $d.latest -or $u.Latest -notlike $d.latest) { continue }
+        $u.Deferral = $d; $usedDeferrals[$i] = $true; break
+    }
+}
+for ($i = 0; $i -lt $deferrals.Count; $i++) {
+    if (-not $usedDeferrals.ContainsKey($i)) {
+        $notes.Add("Deferral ($($deferrals[$i].decision)) for $(@($deferrals[$i].packages) -join ', ') $($deferrals[$i].latest) matches no update any more: remove it from the deferral file.")
+    }
+}
+# A stale deferral isn't a source that couldn't be checked, so it doesn't fail -RequireLatest.
+$staleOnly = @($notes | Where-Object { $_ -like 'Deferral (*' }).Count
+
+function Write-UpdateList {
+    param([object[]]$List)
+    if ($List.Count -eq 0) { Write-Host '  none' }
+    foreach ($u in $List) {
+        $mark = if ($u.Deferral) { " (deferred, $($u.Deferral.decision))" } else { '' }
+        Write-Host ("  {0} {1} {2}: {3} -> {4}{5}" -f $u.Project, $u.Ecosystem, $u.Package, $u.Current, $u.Latest, $mark)
+    }
+}
 Write-Host ''
 Write-Host 'Updates within the same major version' -ForegroundColor Cyan
 $minor = @($updates | Where-Object { -not $_.Major } | Sort-Object Project, Package)
-if ($minor.Count -eq 0) { Write-Host '  none' }
-foreach ($u in $minor) { Write-Host ("  {0} {1} {2}: {3} -> {4}" -f $u.Project, $u.Ecosystem, $u.Package, $u.Current, $u.Latest) }
+Write-UpdateList $minor
 Write-Host ''
-Write-Host 'Newer major versions (plan these)' -ForegroundColor Cyan
+Write-Host 'Newer major versions (plan these, or defer them in the deferral file)' -ForegroundColor Cyan
 $major = @($updates | Where-Object { $_.Major } | Sort-Object Project, Package)
-if ($major.Count -eq 0) { Write-Host '  none' }
-foreach ($u in $major) { Write-Host ("  {0} {1} {2}: {3} -> {4}" -f $u.Project, $u.Ecosystem, $u.Package, $u.Current, $u.Latest) }
+Write-UpdateList $major
 foreach ($n in $notes) { Write-Warning $n }
 Write-Host ''
+$pending = @($updates | Where-Object { -not $_.Deferral })
+$unchecked = $notes.Count - $staleOnly
 if ($failing.Count -gt 0) {
     Write-Host ("{0} known vulnerabilit{1} not accepted." -f $failing.Count, $(if ($failing.Count -eq 1) { 'y' } else { 'ies' })) -ForegroundColor Red
 } else {
     Write-Host ("No unaccepted vulnerabilities ({0} accepted)." -f $accepted.Count) -ForegroundColor Green
 }
+$deferredCount = @($updates | Where-Object { $_.Deferral }).Count
+if ($pending.Count -gt 0 -or $unchecked -gt 0) {
+    $colour = if ($RequireLatest) { 'Red' } else { 'Yellow' }
+    Write-Host ("Not on the latest: {0} update(s) not taken and not deferred, {1} source(s) not checked ({2} deferred)." -f $pending.Count, $unchecked, $deferredCount) -ForegroundColor $colour
+} else {
+    Write-Host ("Everything is on its latest version ({0} deferred)." -f $deferredCount) -ForegroundColor Green
+}
 
 if ($PassThru) {
-    [pscustomobject]@{ Vulnerabilities = $unique; Failing = $failing; Updates = @($updates); Notes = @($notes) }
+    [pscustomobject]@{ Vulnerabilities = $unique; Failing = $failing; Updates = @($updates); Pending = $pending; Notes = @($notes) }
 }
 if ($failing.Count -gt 0) { exit 1 }
+if ($RequireLatest -and ($pending.Count -gt 0 -or $unchecked -gt 0)) { exit 2 }
 exit 0

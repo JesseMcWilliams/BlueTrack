@@ -9,8 +9,12 @@
       origin/main, the version is x.y.z and greater than the latest v* tag,
       neither the tag nor the release branch exists yet, and Release Notes'
       Unreleased section lists something, and that no package has a known
-      vulnerability (Tools\Test-BlueTrackDependencies.ps1, D-394: dotnet and
-      npm; it also lists the available updates, which don't stop a release).
+      vulnerability and every package is on its latest version
+      (Tools\Test-BlueTrackDependencies.ps1 -RequireLatest, D-394, D-404: it
+      runs npm ci in App/Web and App/E2E and dotnet restore first, so it reads
+      fresh installs). An update you decide not to take goes in
+      Tools\dependency-deferrals.json with its decision; the pull request
+      lists those.
       Then, on a new branch
       YYYY-MM-DD-release-v<Version>:
         - sets <Version> in App/Api/BlueTrack.Api.csproj, and the VERSION file
@@ -344,13 +348,51 @@ $ErrorActionPreference = $previous
 if ($docxCode -ne 0) { Exit-Release "python ($($python.Source)) can't import docx; run: pip install python-docx" }
 Write-Step "python with python-docx: $($python.Source)"
 
-# D-394: every release checks its packages for known vulnerabilities and updates.
-$dependencyCheck = Join-Path $PSScriptRoot 'Test-BlueTrackDependencies.ps1'
-& $dependencyCheck -AcceptAdvisory $AcceptAdvisory
-if ($LASTEXITCODE -ne 0) {
-    Exit-Release 'a package, or this machine''s Node.js or .NET, has a known vulnerability (listed above). Update it first, or name its advisory in -AcceptAdvisory if it has no fix yet.'
+# D-394, D-404: every release checks that no package has a known vulnerability
+# and that every package is on its latest version. Restore first, so the
+# check reads what the lock files and project files say (npm ci and
+# dotnet restore change no tracked file).
+foreach ($npmFolder in @('App/Web', 'App/E2E')) {
+    if ($PSCmdlet.ShouldProcess($npmFolder, 'npm ci')) {
+        $previous = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        Push-Location -LiteralPath (Join-Path $repoRoot $npmFolder)
+        try {
+            $npmArguments = @('ci', '--no-audit', '--no-fund')
+            $npmOutput = @(& npm @npmArguments 2>&1 | ForEach-Object { "$_" })
+            $npmCode = $LASTEXITCODE
+        } finally {
+            Pop-Location
+            $ErrorActionPreference = $previous
+        }
+        if ($npmCode -ne 0) { Exit-Release "npm ci failed in $npmFolder (exit code $npmCode): $(@($npmOutput)[-1])" }
+        Write-Step "npm ci in $npmFolder"
+    }
 }
-Write-Step $(if ($AcceptAdvisory.Count -gt 0) { "dependency check passed, accepting $($AcceptAdvisory -join ', ')" } else { 'dependency check passed: no known vulnerabilities' })
+foreach ($project in @(Get-ChildItem -Path (Join-Path $repoRoot 'App') -Filter *.csproj -Recurse | Where-Object { $_.FullName -notmatch '\\(bin|obj|node_modules)\\' })) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $restoreOutput = @(& dotnet restore $project.FullName 2>&1 | ForEach-Object { "$_" })
+    $restoreCode = $LASTEXITCODE
+    $ErrorActionPreference = $previous
+    if ($restoreCode -ne 0) { Exit-Release "dotnet restore failed for $($project.Name) (exit code $restoreCode): $(@($restoreOutput)[-1])" }
+}
+Write-Step 'dotnet restore'
+$dependencyCheck = Join-Path $PSScriptRoot 'Test-BlueTrackDependencies.ps1'
+& $dependencyCheck -AcceptAdvisory $AcceptAdvisory -RequireLatest
+switch ($LASTEXITCODE) {
+    0 { }
+    1 { Exit-Release 'a package, or this machine''s Node.js or .NET, has a known vulnerability (listed above). Update it first, or name its advisory in -AcceptAdvisory if it has no fix yet.' }
+    2 { Exit-Release 'not everything is on its latest version (listed above). Take each update (npm update, or the new version in the .csproj; install a newer Node.js or .NET), or, for one you decide not to take, add it to Tools\dependency-deferrals.json with its decision and reason. A source the check couldn''t reach must be checked again.' }
+    default { Exit-Release "the dependency check failed (exit code $LASTEXITCODE)." }
+}
+$deferralSummary = @()
+$deferralPath = Join-Path $PSScriptRoot 'dependency-deferrals.json'
+if (Test-Path -LiteralPath $deferralPath) {
+    $deferralSummary = @(@((Get-Content -Raw -LiteralPath $deferralPath | ConvertFrom-Json).deferrals) | Where-Object { $null -ne $_ } |
+        ForEach-Object { "$($_.decision): $(@($_.packages) -join ', ') $($_.latest)" })
+}
+Write-Step $(if ($AcceptAdvisory.Count -gt 0) { "dependency check passed (everything on its latest version), accepting $($AcceptAdvisory -join ', ')" } else { 'dependency check passed: no known vulnerabilities, everything on its latest version' })
 
 if ($Push) { Assert-GhReady }
 
@@ -444,7 +486,8 @@ if ($Push) {
             $body = @(
                 "Release $tagName ($Date): sets <Version> to $Version, moves the Unreleased release notes to $Version, rebuilds Published_Docs and writes the SBOMs (Sbom/).",
                 '',
-                $(if ($AcceptAdvisory.Count -gt 0) { "Dependency check (Tools\Test-BlueTrackDependencies.ps1): passed, accepting $($AcceptAdvisory -join ', '); say why below." } else { 'Dependency check (Tools\Test-BlueTrackDependencies.ps1): no known vulnerabilities.' }),
+                $(if ($AcceptAdvisory.Count -gt 0) { "Dependency check (Tools\Test-BlueTrackDependencies.ps1 -RequireLatest): passed, accepting $($AcceptAdvisory -join ', '); say why below." } else { 'Dependency check (Tools\Test-BlueTrackDependencies.ps1 -RequireLatest): no known vulnerabilities; everything on its latest version.' }),
+                $(if ($deferralSummary.Count -gt 0) { "Updates deferred (Tools\dependency-deferrals.json): $($deferralSummary -join '; ')." } else { 'No updates deferred.' }),
                 '',
                 "After merging, tag and publish it: Tools\New-BlueTrackRelease.ps1 -Version $Version -Tag -Push"
             ) -join "`n"

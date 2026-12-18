@@ -1,0 +1,23 @@
+{
+  "_about": "Updates deliberately not taken (D-404). Test-BlueTrackDependencies.ps1 lists them as deferred and doesn't fail -RequireLatest on them. Each entry: packages (names, wildcards allowed), latest (the versions it covers, e.g. 11.*), optional ecosystem (NuGet, npm, Runtime, dotnet tool, npm (npx), GitHub Action), decision and reason. Remove an entry when the check reports it matches nothing, or when the update is taken.",
+  "deferrals": [
+    {
+      "ecosystem": "NuGet",
+      "packages": [
+        "Microsoft.AspNetCore.Authentication.Negotiate",
+        "Microsoft.AspNetCore.Authentication.OpenIdConnect",
+        "Microsoft.AspNetCore.OpenApi",
+        "Microsoft.AspNetCore.Mvc.Testing",
+        "Microsoft.Bcl.Cryptography",
+        "Microsoft.Extensions.Caching.SqlServer",
+        "System.DirectoryServices.AccountManagement",
+        "System.Security.Cryptography.Pkcs",
+        "System.Security.Cryptography.ProtectedData",
+        "System.Security.Cryptography.Xml"
+      ],
+      "latest": "11.*",
+      "decision": "D-402",
+      "reason": "The ASP.NET Core 11 packages target only net11.0, so taking them moves BlueTrack to .NET 11 (STS) and every server to Hosting Bundle 11; .NET 11 ends support on the same date as .NET 10 LTS (2028-11-14). Stay on .NET 10; revisit with .NET 12 (LTS)."
+    }
+  ]
+}
