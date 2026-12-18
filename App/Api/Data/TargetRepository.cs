@@ -25,6 +25,7 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         ["applicationName"] = "a.ApplicationName",
         ["riskScore"] = "t.RiskScore",
         ["accountCount"] = "acc.AccountCount",   // D-407
+        ["domain"] = "dom.Domain",   // D-408
         ["modifiedDate"] = "t.ModifiedDate"
     };
 
@@ -32,7 +33,8 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         SELECT t.TargetKey, t.TargetTypeKey, dtt.TypeCode AS TargetTypeCode, dtt.DisplayName AS TargetTypeDisplayName,
                t.TargetName, t.InternalGuid, t.ApplicationKey,
                a.ApplicationName, t.RiskScore, t.Description, t.DiscoverySource, t.ModifiedDate,
-               lt.PrimaryTargetKey AS LinkedToTargetKey, pt.TargetName AS LinkedToTargetName, acc.AccountCount
+               lt.PrimaryTargetKey AS LinkedToTargetKey, pt.TargetName AS LinkedToTargetName, acc.AccountCount,
+               t.DomainName, dom.Domain
         FROM web.dim_target t
         JOIN web.dim_target_type dtt ON dtt.TargetTypeKey = t.TargetTypeKey
         LEFT JOIN web.dim_application a ON a.ApplicationKey = t.ApplicationKey
@@ -47,6 +49,12 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
                      LEFT JOIN web.vw_linked_target tl ON tl.TargetKey = tm.TargetKey
                      WHERE (tm.TargetKey = t.TargetKey OR tl.PrimaryTargetKey = t.TargetKey)
                        AND NOT EXISTS (SELECT 1 FROM dbo.vw_linked_feed_account l WHERE l.AccountKey = fa.AccountKey)) acc
+        -- D-408: the domain set by hand, else what follows the first dot of its FQDN identifier (the first, alphabetically).
+        OUTER APPLY (SELECT COALESCE(t.DomainName,
+                         (SELECT TOP (1) LOWER(SUBSTRING(fq.IdentifierValue, CHARINDEX('.', fq.IdentifierValue) + 1, 255))
+                          FROM web.target_identifier fq
+                          WHERE fq.TargetKey = t.TargetKey AND fq.IdentifierType = 'FQDN' AND CHARINDEX('.', fq.IdentifierValue) > 0
+                          ORDER BY fq.IdentifierValue)) AS Domain) dom
         """;
 
     // D-124 Phase 3: shared between GetAllAsync and GetFilteredCountAsync so
@@ -59,7 +67,7 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
           -- D-229: a target linked to another is hidden (its primary shows) unless asked for.
           AND (@LinkedFilter = 'Show' OR NOT EXISTS (SELECT 1 FROM web.vw_linked_target hide WHERE hide.TargetKey = t.TargetKey))
           -- D-383: text in the name or any identifier (hostname, FQDN, IP, ...), as the typeahead (SearchAsync) matches.
-          AND (@SearchPattern IS NULL OR t.TargetName LIKE @SearchPattern
+          AND (@SearchPattern IS NULL OR t.TargetName LIKE @SearchPattern OR t.DomainName LIKE @SearchPattern
                OR EXISTS (SELECT 1 FROM web.target_identifier sti WHERE sti.TargetKey = t.TargetKey AND sti.IdentifierValue LIKE @SearchPattern))
         """;
 
@@ -127,7 +135,9 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
             Identifiers = identifiersByTarget.GetValueOrDefault(t.TargetKey, []),
             LinkedToTargetKey = t.LinkedToTargetKey,
             LinkedToTargetName = t.LinkedToTargetName,
-            AccountCount = t.AccountCount
+            AccountCount = t.AccountCount,
+            DomainName = t.DomainName,
+            Domain = t.Domain
         }).ToList();
     }
 
@@ -183,7 +193,9 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
             LinkedToTargetKey = target.LinkedToTargetKey,
             LinkedToTargetName = target.LinkedToTargetName,
             LinkedTargets = linkedTargets.AsList(),
-            AccountCount = target.AccountCount
+            AccountCount = target.AccountCount,
+            DomainName = target.DomainName,
+            Domain = target.Domain
         };
     }
 
@@ -295,10 +307,10 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         using var transaction = connection.BeginTransaction();
 
         var targetKey = await connection.QuerySingleAsync<int>("""
-            INSERT INTO web.dim_target (TargetTypeKey, TargetName, ApplicationKey, RiskScore, Description, DiscoverySource, CreatedBy, ModifiedBy, ModifiedDate)
+            INSERT INTO web.dim_target (TargetTypeKey, TargetName, ApplicationKey, RiskScore, Description, DiscoverySource, DomainName, CreatedBy, ModifiedBy, ModifiedDate)
             OUTPUT inserted.TargetKey
-            VALUES (@TargetTypeKey, @TargetName, @ApplicationKey, @RiskScore, @Description, @DiscoverySource, @ModifiedBy, @ModifiedBy, SYSUTCDATETIME())
-            """, new { request.TargetTypeKey, request.TargetName, request.ApplicationKey, request.RiskScore, request.Description, request.DiscoverySource, ModifiedBy = modifiedByUserKey }, transaction);
+            VALUES (@TargetTypeKey, @TargetName, @ApplicationKey, @RiskScore, @Description, @DiscoverySource, @DomainName, @ModifiedBy, @ModifiedBy, SYSUTCDATETIME())
+            """, new { request.TargetTypeKey, request.TargetName, request.ApplicationKey, request.RiskScore, request.Description, request.DiscoverySource, DomainName = TargetDomains.Normalize(request.DomainName).Domain, ModifiedBy = modifiedByUserKey }, transaction);
 
         await InsertIdentifiersAsync(connection, transaction, targetKey, request.Identifiers);
 
@@ -318,10 +330,10 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         await connection.ExecuteAsync("""
             UPDATE web.dim_target
             SET TargetTypeKey = @TargetTypeKey, TargetName = @TargetName, ApplicationKey = @ApplicationKey,
-                RiskScore = @RiskScore, Description = @Description, DiscoverySource = @DiscoverySource,
+                RiskScore = @RiskScore, Description = @Description, DiscoverySource = @DiscoverySource, DomainName = @DomainName,
                 ModifiedBy = @ModifiedBy, ModifiedDate = SYSUTCDATETIME()
             WHERE TargetKey = @TargetKey
-            """, new { TargetKey = targetKey, request.TargetTypeKey, request.TargetName, request.ApplicationKey, request.RiskScore, request.Description, request.DiscoverySource, ModifiedBy = modifiedByUserKey }, transaction);
+            """, new { TargetKey = targetKey, request.TargetTypeKey, request.TargetName, request.ApplicationKey, request.RiskScore, request.Description, request.DiscoverySource, DomainName = TargetDomains.Normalize(request.DomainName).Domain, ModifiedBy = modifiedByUserKey }, transaction);
 
         await connection.ExecuteAsync("DELETE FROM web.target_identifier WHERE TargetKey = @TargetKey", new { TargetKey = targetKey }, transaction);
         await InsertIdentifiersAsync(connection, transaction, targetKey, request.Identifiers);

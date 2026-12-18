@@ -43,6 +43,8 @@ public sealed class BulkEditTargetsRequest
     public int? ApplicationKey { get; init; }
     public int? RiskScore { get; init; }
     public string? Description { get; init; }
+    /// <summary>D-408: blank clears it (the domain is then read from the FQDN).</summary>
+    public string? DomainName { get; init; }
 }
 
 /// <summary>Bulk edit of Access Groups: only the fields named in Fields change.</summary>
