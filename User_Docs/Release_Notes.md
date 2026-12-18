@@ -29,6 +29,7 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Fixed
 
+- **Newer email and SQL Server libraries.** BlueTrack now uses MailKit 5.1 to send email and Microsoft.Data.SqlClient 8 to reach SQL Server. Nothing to change. A connection that waits for a free pooled connection now counts that wait against its connect timeout.
 - **Security updates.** .NET packages updated to 10.0.16 (a high-severity denial of service, CVE-2026-128145), and the web app's translation library (vue-i18n) to a version without its high-severity advisory. The build and test tools (Vite, Vitest) were moved to their current versions, which fixes their advisories; they aren't part of what's installed. Several other packages took minor updates.
 - **A restart or recycle no longer signs everyone out.** The keys that protect the sign-in cookie are now kept in the BlueTrack database (new table `web.data_protection_key`, encrypted for the server with Windows DPAPI) instead of only in memory. Updating to this version signs everyone out once. A database restored on a different server signs everyone out once too, because its keys can only be read on the original server.
 - **Fewer "CPM activity not read (302)" warnings after a pull.** When PVWA redirects one of these calls, BlueTrack now tries it once more before warning, and does the same for a CyberArk Application's authentication methods. A warning that remains now says where PVWA redirected the call to, which helps find a load balancer that sends calls to another PVWA.

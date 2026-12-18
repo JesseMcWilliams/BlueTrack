@@ -1,3 +1,4 @@
+using MailKit;   // MailKit 5: SendAsync(MimeMessage) is an extension method in MailKit.IMailTransportExtensions (D-395)
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
