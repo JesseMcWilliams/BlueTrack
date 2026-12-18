@@ -93,7 +93,7 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 
 | Package | Version | Purpose |
 |---|---|---|
-| AWSSDK.SecretsManager | 4.1.100 | AWS Secrets Manager backend (2.3) |
+| AWSSDK.SecretsManager | 4.1.100.1 | AWS Secrets Manager backend (2.3) |
 | Azure.Identity | 1.21.0 | Azure AD credential flow for Key Vault access |
 | Azure.Security.KeyVault.Secrets | 4.12.0 | Azure Key Vault backend (2.3) |
 | ClosedXML | 0.105.1 | Report export as Excel `.xlsx` (D-220, `App/Api/Reports/XlsxReportWriter.cs`). MIT licence. CSV export is written by hand (`CsvReportWriter`), not CsvHelper |
@@ -190,4 +190,4 @@ Versions and licences from nuget.org's registration index and `npm view`, last c
 
 ## Maintenance
 
-This document is a snapshot, not a live report — it goes stale the moment a package is added/upgraded or a new external integration is wired up without a matching edit here. When you touch a `.csproj`/`package.json`, or add a new `IVaultSecretProvider`/authentication provider/outbound `HttpClient`, update the relevant section above in the same change. `Tools/Test-BlueTrackDependencies.ps1` (D-394, D-403) lists what is out of date or vulnerable: the NuGet and npm packages (indirect ones included), this machine's Node.js, .NET SDK and runtime, the tools in `dotnet-tools.json` and `New-BlueTrackSbom.ps1`, and the CI actions.
+This document is a snapshot, not a live report — it goes stale the moment a package is added/upgraded or a new external integration is wired up without a matching edit here. When you touch a `.csproj`/`package.json`, or add a new `IVaultSecretProvider`/authentication provider/outbound `HttpClient`, update the relevant section above in the same change. `Tools/Test-BlueTrackDependencies.ps1` (D-394, D-403) lists what is out of date or vulnerable: the NuGet and npm packages (indirect ones included), this machine's Node.js, .NET SDK and runtime, the tools in `dotnet-tools.json` and `New-BlueTrackSbom.ps1`, and the CI actions. Each release runs it with `-RequireLatest` (D-404): every update is taken, or deferred in `Tools/dependency-deferrals.json` with its decision.
