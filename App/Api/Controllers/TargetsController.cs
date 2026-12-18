@@ -13,6 +13,7 @@ namespace BlueTrack.Api.Controllers;
 [Authorize(Policy = Permissions.ManageTargets)]
 public sealed class TargetsController(
     TargetRepository repository,
+    TagRepository tags,
     CurrentUserResolver currentUserResolver,
     AuditLogger auditLogger) : ControllerBase
 {
@@ -25,30 +26,33 @@ public sealed class TargetsController(
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
         [FromQuery] string? linked = null,
-        [FromQuery] string? search = null)
+        [FromQuery] string? search = null,
+        [FromQuery] string? tag = null)
     {
-        // D-229: linked = Hide (default) / Show, as Account Progress's linked feed accounts (D-212).
+        // D-229: linked = Hide (default) / Show, as Account Progress's linked feed accounts (D-212). D-409: tag = one tag's name.
         var sortBy = SortParser.Parse(sort);
-        var results = await repository.GetAllAsync(targetTypeKey, applicationKey, sortBy, page, pageSize, linked, search);
+        var results = await repository.GetAllAsync(targetTypeKey, applicationKey, sortBy, page, pageSize, linked, search, tag);
+        var tagsByKey = await tags.GetForAsync(TagOwner.Target, results.Select(r => r.TargetKey).ToList());
+        foreach (var row in results) row.Tags = tagsByKey.GetValueOrDefault(row.TargetKey) ?? [];
         Response.Headers["X-Total-Count"] = (await repository.GetTotalCountAsync()).ToString();
-        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(targetTypeKey, applicationKey, linked, search)).ToString();
+        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(targetTypeKey, applicationKey, linked, search, tag)).ToString();
         return Ok(results);
     }
 
     /// <summary>D-190: "Select all matching" for the list's bulk actions -- no keys if more match than the bulk limit.</summary>
     [HttpGet("keys")]
     public async Task<IActionResult> GetMatchingKeys([FromQuery] int? targetTypeKey, [FromQuery] int? applicationKey,
-        [FromServices] BulkActions.BulkActionRunner runner, [FromQuery] string? linked = null, [FromQuery] string? search = null)
+        [FromServices] BulkActions.BulkActionRunner runner, [FromQuery] string? linked = null, [FromQuery] string? search = null, [FromQuery] string? tag = null)
     {
-        // D-383: the list's text filter too, so "select all matching" selects what the list shows.
+        // D-383: the list's text filter too, so "select all matching" selects what the list shows. D-409: and its tag.
         var max = await runner.GetMaxItemsAsync();
-        var matching = await repository.GetFilteredCountAsync(targetTypeKey, applicationKey, linked, search);
-        var keys = matching > max ? [] : await repository.GetFilteredKeysAsync(targetTypeKey, applicationKey, max, linked, search);
+        var matching = await repository.GetFilteredCountAsync(targetTypeKey, applicationKey, linked, search, tag);
+        var keys = matching > max ? [] : await repository.GetFilteredKeysAsync(targetTypeKey, applicationKey, max, linked, search, tag);
         return Ok(new BulkKeysResult { MatchingCount = matching, MaxItems = max, Keys = keys });
     }
 
     private static readonly HashSet<string> BulkEditableFields = new(StringComparer.OrdinalIgnoreCase)
-        { "TargetTypeKey", "ApplicationKey", "RiskScore", "Description", "DomainName" };
+        { "TargetTypeKey", "ApplicationKey", "RiskScore", "Description", "DomainName", "AddTags", "RemoveTags" };
 
     /// <summary>D-190: the same values for the chosen fields on every selected target; each is saved (and audited) as a single edit would be.</summary>
     [HttpPost("bulk-edit")]
@@ -63,6 +67,11 @@ public sealed class TargetsController(
         if (error is null && Has("TargetTypeKey") && (request.TargetTypeKey is null || !(await repository.GetTargetTypesAsync()).Any(t => t.TargetTypeKey == request.TargetTypeKey))) error = "Choose a valid Target Type.";
         if (error is null && Has("RiskScore") && request.RiskScore is null or < 0) error = "Risk Score must be 0 or more.";
         if (error is null && Has("DomainName")) error = TargetDomains.Normalize(request.DomainName).Error;   // D-408
+        // D-409: tags to add and to remove, comma-separated.
+        var (addError, addTags) = Has("AddTags") ? TagEdits.Parse(request.AddTags) : (null, []);
+        var (removeError, removeTags) = Has("RemoveTags") ? TagEdits.Parse(request.RemoveTags) : (null, []);
+        error ??= addError ?? removeError;
+        var editsFields = request.Fields.Any(f => !TagEdits.BulkFields.Contains(f));
         if (error is not null) return Problem(title: "Invalid bulk edit", detail: error, statusCode: StatusCodes.Status400BadRequest);
 
         var result = await BulkActions.BulkActionRunner.RunAsync(request.Keys, async key =>
@@ -79,7 +88,7 @@ public sealed class TargetsController(
                 DomainName = Has("DomainName") ? TargetDomains.Normalize(request.DomainName).Domain : before.DomainName,
                 Identifiers = before.Identifiers.Select(i => new SaveTargetIdentifierRequest { IdentifierType = i.IdentifierType, IdentifierValue = i.IdentifierValue }).ToList()
             };
-            await repository.UpdateAsync(key, save, user.UserKey);
+            if (editsFields) await repository.UpdateAsync(key, save, user.UserKey);
             List<FieldChange> changes = [];
             void Track(string name, object? oldValue, object? newValue)
             {
@@ -90,6 +99,19 @@ public sealed class TargetsController(
             Track("RiskScore", before.RiskScore, save.RiskScore);
             Track("Description", before.Description, save.Description);
             Track("DomainName", before.DomainName, save.DomainName);
+            if (addTags.Count > 0 || removeTags.Count > 0)
+            {
+                IReadOnlyList<string> tagsBefore, tagsAfter;
+                try
+                {
+                    (tagsBefore, tagsAfter) = await tags.ChangeAsync(TagOwner.Target, key, addTags, removeTags);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    throw new BulkActions.BulkActionRunner.SkipException(ex.Message, before.TargetName);
+                }
+                Track("Tags", TagEdits.Join(tagsBefore), TagEdits.Join(tagsAfter));
+            }
             await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_target", key.ToString(),
                 detail: $"Target '{before.TargetName}' updated (bulk edit)", fieldChanges: changes);
             return before.TargetName;
@@ -146,6 +168,10 @@ public sealed class TargetsController(
     [HttpGet("identifier-types")]
     public async Task<IActionResult> GetIdentifierTypes() => Ok(await repository.GetIdentifierTypesAsync());
 
+    /// <summary>D-409: every tag in use (shared with Access Groups), for the edit page's suggestions and the list's Tag filter.</summary>
+    [HttpGet("tags")]
+    public async Task<IActionResult> GetTags() => Ok(await tags.GetAllAsync());
+
     /// <summary>D-124 Phase 2: web.dim_target_type reference data for the Type dropdown, mirroring the identifier-types route above.</summary>
     [HttpGet("target-types")]
     public async Task<IActionResult> GetTargetTypes() => Ok(await repository.GetTargetTypesAsync());
@@ -160,6 +186,7 @@ public sealed class TargetsController(
             return NotFound();
         }
 
+        target.Tags = (await tags.GetForAsync(TagOwner.Target, [targetKey])).GetValueOrDefault(targetKey) ?? [];   // D-409
         return Ok(target);
     }
 
@@ -205,8 +232,12 @@ public sealed class TargetsController(
 
         if (TargetDomains.Normalize(request.DomainName).Error is { } domainError)   // D-408
             return Problem(title: "Invalid domain", detail: domainError, statusCode: StatusCodes.Status400BadRequest);
+        var (tagError, newTags) = TagRepository.Normalize(request.Tags);   // D-409
+        if (tagError is not null) return Problem(title: "Invalid tags", detail: tagError, statusCode: StatusCodes.Status400BadRequest);
         var key = await repository.CreateAsync(request, user.UserKey);
-        await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_target", key.ToString(), detail: $"Target '{request.TargetName}' created");
+        if (newTags.Count > 0) await tags.ReplaceAsync(TagOwner.Target, key, newTags);
+        await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_target", key.ToString(), detail: $"Target '{request.TargetName}' created",
+            fieldChanges: newTags.Count > 0 ? [new FieldChange("Tags", null, TagEdits.Join(newTags))] : null);
         return CreatedAtAction(nameof(GetAll), new { }, new { targetKey = key });
     }
 
@@ -218,8 +249,17 @@ public sealed class TargetsController(
 
         if (TargetDomains.Normalize(request.DomainName).Error is { } domainError)   // D-408
             return Problem(title: "Invalid domain", detail: domainError, statusCode: StatusCodes.Status400BadRequest);
+        var (tagError, newTags) = TagRepository.Normalize(request.Tags);   // D-409
+        if (tagError is not null) return Problem(title: "Invalid tags", detail: tagError, statusCode: StatusCodes.Status400BadRequest);
         await repository.UpdateAsync(targetKey, request, user.UserKey);
-        await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_target", targetKey.ToString(), detail: $"Target '{request.TargetName}' updated");
+        List<FieldChange>? tagChange = null;
+        if (request.Tags is not null)
+        {
+            var tagsBefore = await tags.ReplaceAsync(TagOwner.Target, targetKey, newTags);
+            var after = TagEdits.Join(newTags.Order(StringComparer.OrdinalIgnoreCase));
+            if (TagEdits.Join(tagsBefore) != after) tagChange = [new FieldChange("Tags", TagEdits.Join(tagsBefore), after)];
+        }
+        await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_target", targetKey.ToString(), detail: $"Target '{request.TargetName}' updated", fieldChanges: tagChange);
         return NoContent();
     }
 

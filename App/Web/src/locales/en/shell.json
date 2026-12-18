@@ -260,5 +260,14 @@
     "preparing": "Preparing the export...",
     "downloaded": "Downloaded {fileName}.",
     "couldNotExport": "Could not export: {error}"
+  },
+  "tagInput": {
+    "none": "No tags.",
+    "remove": "Remove tag {tag}",
+    "newTag": "New tag for {label}",
+    "placeholder": "Type a tag, such as DC",
+    "add": "Add",
+    "tooLong": "A tag can be at most {max} characters.",
+    "tooMany": "At most {max} tags."
   }
 }

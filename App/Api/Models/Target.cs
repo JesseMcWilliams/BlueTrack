@@ -25,6 +25,8 @@ public sealed class TargetSummary
     public string? Domain { get; init; }
     /// <summary>D-407: its accounts (not deleted), with those of the targets linked to it; what the Accounts list shows for ?target=.</summary>
     public int AccountCount { get; init; }
+    /// <summary>D-409: its tags, alphabetically (filled by the controller from TagRepository).</summary>
+    public IReadOnlyList<string> Tags { get; set; } = [];
     /// <summary>D-229: the targets linked to this one (filled on the single-target GET only).</summary>
     public IReadOnlyList<LinkedTargetSummary> LinkedTargets { get; init; } = [];
 }
@@ -64,6 +66,8 @@ public sealed class SaveTargetRequest
     public string? DiscoverySource { get; init; }
     /// <summary>D-408: the domain set by hand; null or blank reads it from the FQDN. Normalised by <see cref="TargetDomains.Normalize"/>.</summary>
     public string? DomainName { get; init; }
+    /// <summary>D-409: its tags; null leaves them as they are (bulk edit and older callers send none).</summary>
+    public IReadOnlyList<string?>? Tags { get; init; }
     public required IReadOnlyList<SaveTargetIdentifierRequest> Identifiers { get; init; }
 }
 

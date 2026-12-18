@@ -31,6 +31,8 @@ public sealed class AccessGroupSummary
     public DateTime? AdMissingSince { get; init; }
     /// <summary>D-387: the OU of the discovery scope that last found it.</summary>
     public string? AdScopeDistinguishedName { get; init; }
+    /// <summary>D-409: its tags, alphabetically (filled by the controller from TagRepository).</summary>
+    public IReadOnlyList<string> Tags { get; set; } = [];
 }
 
 public sealed class SaveAccessGroupRequest
@@ -44,6 +46,8 @@ public sealed class SaveAccessGroupRequest
     public string? SorAddress { get; init; }
     public required int BaseRiskScore { get; init; }
     public string? Description { get; init; }
+    /// <summary>D-409: its tags; null leaves them as they are.</summary>
+    public IReadOnlyList<string?>? Tags { get; init; }
 }
 
 /// <summary>D-121: web.dim_sor_type -- the controlled list of where an Access Group's Source of Record lives (Domain/Local/App, extensible).</summary>

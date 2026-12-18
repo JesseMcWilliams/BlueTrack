@@ -249,4 +249,26 @@ describe('AccessGroups.vue', () => {
     })
     expect(globalThis.fetch).toHaveBeenCalledWith(`/api/admin/access-groups/${sampleGroup.accessGroupKey}`, { method: 'DELETE' })
   })
+
+  // D-409: tags, a column and a filter from the tags in use.
+  it('shows each group\'s tags, and filters by one from the tags in use', async () => {
+    globalThis.fetch = vi.fn((url) => {
+      if (url === '/api/admin/access-groups/sor-types') return Promise.resolve(jsonResponse(sorTypes))
+      if (url === '/api/admin/access-groups/tags') return Promise.resolve(jsonResponse([{ tagName: 'Admins', targetCount: 0, accessGroupCount: 3 }]))
+      if (url.startsWith('/api/admin/access-groups')) return Promise.resolve(jsonResponse([{ ...sampleGroup, tags: ['Admins', 'ESX'] }], { totalCount: 1 }))
+      return Promise.resolve(jsonResponse(null, { ok: false, status: 404 }))
+    })
+    const router = makeRouter()
+    await router.push('/access-groups')
+    const wrapper = mount(AccessGroups, { global: { plugins: [router] } })
+    await flushPromises()
+
+    const headers = wrapper.findAll('thead th').map(th => th.text())
+    expect(wrapper.findAll('tbody tr')[0].findAll('td')[headers.indexOf('Tags')].text()).toBe('Admins, ESX')
+    const select = wrapper.findAll('select').find(s => s.findAll('option').some(o => o.text() === 'Admins'))
+    await select.setValue('Admins')
+    await flushPromises()
+    const lastList = globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/admin/access-groups?')).at(-1)
+    expect(new URLSearchParams(lastList.split('?')[1]).get('tag')).toBe('Admins')
+  })
 })

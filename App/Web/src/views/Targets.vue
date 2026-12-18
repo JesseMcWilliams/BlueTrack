@@ -131,6 +131,9 @@ const applicationFilter = ref('')
 const linkedFilter = ref('Hide')
 // D-383: text in a target's name or any identifier (hostname, FQDN, IP, ...).
 const searchFilter = ref('')
+// D-409: one tag ('' = any), from the tags in use.
+const tagFilter = ref('')
+const tagsInUse = ref([])
 
 // D-124 Phase 3: pagination -- page is local to this page (not persisted);
 // pageSize comes from the shared, server-persisted pageSize store.
@@ -204,12 +207,13 @@ function applyAddress(query) {
   searchFilter.value = readText(query, 'search')
   applicationFilter.value = readText(query, 'application')
   linkedFilter.value = readOneOf(query, 'linked', ['Hide', 'Show'], 'Hide')
+  tagFilter.value = readText(query, 'tag')
   sortColumns.value = parseSort(readText(query, 'sort'), columns.map(c => c.field))
   page.value = readPage(query)
 }
 
 function currentAddress() {
-  return compactQuery({ search: searchFilter.value.trim(), type: typeFilter.value, application: applicationFilter.value, linked: linkedFilter.value, sort: sortQueryParam.value, page: page.value }, QUERY_DEFAULTS)
+  return compactQuery({ search: searchFilter.value.trim(), type: typeFilter.value, application: applicationFilter.value, linked: linkedFilter.value, tag: tagFilter.value, sort: sortQueryParam.value, page: page.value }, QUERY_DEFAULTS)
 }
 
 applyAddress(route.query)
@@ -232,6 +236,7 @@ async function load() {
     if (applicationFilter.value) params.set('applicationKey', applicationFilter.value)
     if (linkedFilter.value !== 'Hide') params.set('linked', linkedFilter.value)
     if (searchFilter.value.trim()) params.set('search', searchFilter.value.trim())
+    if (tagFilter.value) params.set('tag', tagFilter.value)
     if (sortQueryParam.value) params.set('sort', sortQueryParam.value)
     params.set('page', page.value)
     params.set('pageSize', pageSizeStore.current)
@@ -271,20 +276,30 @@ onMounted(async () => {
   } catch {
     // Non-fatal -- the Type dropdown just won't have options if this fails.
   }
-  await load()
+  await Promise.all([load(), loadTags()])
 })
 
 // D-124 Phase 3: a filter/sort change resets to page 1 (the previous page
 // number might not even exist under the new filter) -- a page-size change
 // is handled separately by onPageSizeChange, and a plain Prev/Next click by
 // onPageChange, neither of which should reset anything else.
-watch([typeFilter, applicationFilter, linkedFilter, sortQueryParam], () => {
+// D-409: the tags in use, for the Tag filter (shared with Access Groups). Non-fatal: the filter just has no options.
+async function loadTags() {
+  try {
+    const response = await fetch('/api/admin/targets/tags')
+    if (response.ok) tagsInUse.value = (await response.json()).map(tag => tag?.tagName).filter(Boolean)
+  } catch {
+    // Non-fatal.
+  }
+}
+
+watch([typeFilter, applicationFilter, linkedFilter, tagFilter, sortQueryParam], () => {
   if (applyingAddress) return
   page.value = 1
   load()
 })
 
-watch([typeFilter, applicationFilter, linkedFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
+watch([typeFilter, applicationFilter, linkedFilter, tagFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
 
 // D-383: the search box searches after a short pause in typing, as Account Progress's (D-306).
 const TYPING_PAUSE_MS = 400
@@ -323,6 +338,7 @@ const keysUrl = computed(() => {
   if (applicationFilter.value) params.set('applicationKey', applicationFilter.value)
   if (linkedFilter.value !== 'Hide') params.set('linked', linkedFilter.value)
   if (searchFilter.value.trim()) params.set('search', searchFilter.value.trim())
+  if (tagFilter.value) params.set('tag', tagFilter.value)
   return `/api/admin/targets/keys?${params.toString()}`
 })
 const bulkFields = computed(() => [
@@ -330,7 +346,10 @@ const bulkFields = computed(() => [
   { field: 'ApplicationKey', label: t('pages.targets.fieldApplication'), type: 'select', options: applications.value.map(a => ({ value: a.applicationKey, label: a.applicationName })) },
   { field: 'RiskScore', label: t('pages.targets.fieldRiskScore'), type: 'number' },
   { field: 'Description', label: t('common.description'), type: 'text' },
-  { field: 'DomainName', label: t('pages.targets.fieldDomain'), type: 'text' }   // D-408: blank reads it from the FQDN
+  { field: 'DomainName', label: t('pages.targets.fieldDomain'), type: 'text' },   // D-408: blank reads it from the FQDN
+  // D-409: comma-separated.
+  { field: 'AddTags', label: t('pages.targets.fieldAddTags'), type: 'text', placeholder: t('pages.targets.tagsPlaceholder') },
+  { field: 'RemoveTags', label: t('pages.targets.fieldRemoveTags'), type: 'text', placeholder: t('pages.targets.tagsPlaceholder') }
 ])
 
 async function bulkEdit(payload) {
@@ -397,6 +416,13 @@ async function remove(item) {
           <option v-for="app in applications" :key="app.applicationKey" :value="app.applicationKey">{{ app.applicationName }}</option>
         </select>
       </label>
+      <label class="field-label"><span class="field-label-text">{{ t('pages.targets.tag') }}</span>
+        <select v-model="tagFilter">
+          <option value="">{{ t('pages.targets.all') }}</option>
+          <option v-for="tag in tagsInUse" :key="tag" :value="tag">{{ tag }}</option>
+          <option v-if="tagFilter && !tagsInUse.some(tag => tag.toLowerCase() === tagFilter.toLowerCase())" :value="tagFilter">{{ tagFilter }}</option>
+        </select>
+      </label>
       <label class="field-label"><span class="field-label-text">{{ t('pages.targets.linkedTargets') }}</span>
         <select v-model="linkedFilter">
           <option value="Hide">{{ t('pages.targets.hide') }}</option>
@@ -427,6 +453,7 @@ async function remove(item) {
                 {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.field) }}</span>
               </button>
             </th>
+            <th>{{ t('pages.targets.colTags') }}</th>
             <th>{{ t('pages.targets.colIdentifiers') }}</th>
             <th></th>
           </tr>
@@ -450,6 +477,7 @@ async function remove(item) {
                 :aria-label="t('pages.targets.accountsLink', { count: formatCount(item.accountCount), name: item.targetName })">{{ formatCount(item.accountCount) }}</router-link>
               <template v-else>0</template>
             </td>
+            <td>{{ (item.tags ?? []).join(', ') }}</td>
             <td>{{ item.identifiers.map(i => `${i.identifierType}=${i.identifierValue}`).join(', ') }}</td>
             <td>
               <button @click="remove(item)" :aria-label="t('common.deleteNamed', { name: item.targetName })">{{ t('common.delete') }}</button>

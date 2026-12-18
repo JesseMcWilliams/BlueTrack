@@ -395,4 +395,29 @@ describe('TargetEdit.vue', () => {
     expect(body.domainName).toBe('corp.local')
     expect(body).not.toHaveProperty('domain')
   })
+
+  // D-409: the target's tags, edited with TagInput (suggested from the tags in use) and saved with the target.
+  it('loads the target\'s tags and saves them changed', async () => {
+    globalThis.fetch = vi.fn((url, init) => {
+      if (url === '/api/applications') return Promise.resolve(jsonResponse([]))
+      if (url === '/api/admin/targets/identifier-types') return Promise.resolve(jsonResponse(identifierTypes))
+      if (url === '/api/admin/targets/target-types') return Promise.resolve(jsonResponse(targetTypes))
+      if (url === '/api/admin/targets/tags') return Promise.resolve(jsonResponse([{ tagName: 'ESX' }]))
+      if (url === `/api/admin/targets/${sampleTarget.targetKey}` && !init) return Promise.resolve(jsonResponse({ ...sampleTarget, tags: ['DC'] }))
+      if (init?.method === 'PUT') return Promise.resolve({ ok: true, status: 204, json: () => Promise.resolve(null) })
+      return Promise.resolve(jsonResponse(null, { ok: false, status: 404 }))
+    })
+    const wrapper = mount(TargetEdit, { props: { targetKey: '5' }, global: { plugins: [makeRouter()] } })
+    await flushPromises()
+
+    expect(wrapper.findAll('datalist option').map(o => o.attributes('value'))).toEqual(['ESX'])
+    const input = wrapper.get('input[aria-label="New tag for Tags:"]')
+    await input.setValue('esx')
+    await input.trigger('keydown', { key: 'Enter' })
+    await wrapper.get('button[aria-label="Remove tag DC"]').trigger('click')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    const body = JSON.parse(globalThis.fetch.mock.calls.find(c => c[1]?.method === 'PUT')[1].body)
+    expect(body.tags).toEqual(['ESX'])
+  })
 })

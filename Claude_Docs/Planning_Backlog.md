@@ -12,7 +12,7 @@ Raw requests from a customer, checked against the code on 2026-12-16 (v1.5.5 and
 - **A Service class for Account Classification**: name and OU rules exist but assign only Primary, Secondary or Admin; about a third of their service accounts don't start with `svc_`, so an OU rule needs a Service class to assign.
 - **Access Groups added by OU**: most of their admin groups are in one OU; Access Groups are added by hand or CSV only.
 - **Workstation targets**: 47 targets for over 2,000 workstation accounts. Targets are made only from CyberArk accounts' addresses (nightly Load, steps 17-19), and a short name and its FQDN make two. Follows from discovery by OU with computer objects.
-- **Targets**: tags on targets and Access Groups (DC, ESX, ...). (Each target's accounts: built, D-407. A Domain: built, D-408; the Target Inventory import doesn't read a Domain column yet.)
+- **Targets**: built: each target's accounts (D-407), a Domain (D-408), tags on targets and Access Groups (D-409). Not yet: the Target Inventory and Access Group Inventory imports don't read a Domain or Tags column.
 - **Unlink from Application**: possible for a Safe or an account (set to None), but the CSV import can't clear it. Asked the customer which they meant.
 - **Safe Access Policies**: a Safe they expect to comply doesn't. Policies are first match by sort order, not additive; asked for their example and whether every matching policy should apply. Templates for rules (duplicating exists).
 - **Progress Rules**: changing only the operator doesn't clear the value (the field change does).
