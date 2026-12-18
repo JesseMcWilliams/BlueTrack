@@ -44,7 +44,11 @@ $script:InstallerCatalog = @{
 # D-242: the oldest ASP.NET Core runtime the Hosting Bundle may carry. Some
 # security fixes BlueTrack relies on (Cryptography.Xml) are in the runtime, not
 # in a package. Raise it when a release needs a newer runtime.
-$script:MinimumAspNetCoreRuntime = [version]'10.0.13'
+$script:MinimumAspNetCoreRuntime = [version]'10.0.16'   # D-394: CVE-2026-128145
+
+# D-394: the oldest Node.js that builds the web app (Vite 8: 20.19 or 22.12+;
+# Vitest 5: 22.12+). An older Node counts as missing, so it's installed again.
+$script:MinimumNodeVersion = [version]'22.12.0'
 
 function Get-BlueTrackAspNetCoreRuntimeVersion {
     <#
@@ -104,13 +108,18 @@ function Test-BlueTrackPrerequisite {
         # node not on PATH at all -- expected on a fresh box, not a real error.
         $nodeVersion = $null
     }
+    $nodeParsed = $null
+    if ($nodeVersion -and -not [version]::TryParse(([string]$nodeVersion).Trim().TrimStart('v'), [ref]$nodeParsed)) { $nodeParsed = $null }
+    $nodeCurrent = [bool]($nodeParsed -and $nodeParsed -ge $script:MinimumNodeVersion)
     $results += [pscustomobject]@{
         Key             = 'NodeJs'
         Name            = 'Node.js'
-        Installed       = [bool]$nodeVersion
+        Installed       = $nodeCurrent
         Version         = $nodeVersion
         AutoInstallable = $true
-        Detail          = if ($nodeVersion) { "Found $nodeVersion" } else { 'node not found on PATH' }
+        Detail          = if (-not $nodeVersion) { 'node not found on PATH' }
+                          elseif (-not $nodeCurrent) { "Found $nodeVersion, older than the required $($script:MinimumNodeVersion) (the web app's build tools need it)" }
+                          else { "Found $nodeVersion" }
     }
 
     # --- IIS role -----------------------------------------------------------

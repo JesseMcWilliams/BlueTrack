@@ -83,7 +83,7 @@ Which version to install from the one you run, and how to go back if an upgrade 
 4. **Redeploy**: the script copies the site's saved answers into the new copy and asks whether to run its installer (`-RunInstaller` skips the question). That's a full install run, including the pre-deployment backup, the database migration and the smoke test.
 5. **Afterwards**, use the new copy's `Deploy` folder for every later run (`-Step`, `-Resume`, the next update): it now holds the site's answers and progress.
 
-**Before upgrading**, check the server's ASP.NET Core Hosting Bundle is **10.0.13 or later** (`dotnet --list-runtimes` lists `Microsoft.AspNetCore.App 10.0.13` or higher), and install the current one from Microsoft's .NET download page if not. The installer's prerequisite check only confirms a Hosting Bundle is installed, not its version.
+**Before upgrading**, check the server's ASP.NET Core Hosting Bundle is **10.0.16 or later** (`dotnet --list-runtimes` lists `Microsoft.AspNetCore.App 10.0.16` or higher), and Node.js is 22.12 or later (`node --version`). The installer's prerequisite check counts an older one as missing and offers to install the current one; you can also install it from Microsoft's .NET download page or nodejs.org first.
 
 **After upgrading:**
 

@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-18T16:11:24Z",
+    "timestamp": "2026-12-18T00:08:15Z",
     "tools": {
       "components": [
         {
@@ -34,20 +34,20 @@
   "components": [
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/AWSSDK.Core@4.0.102.1",
+      "bom-ref": "pkg:nuget/AWSSDK.Core@4.1.100",
       "authors": [
         {
           "name": "Amazon Web Services"
         }
       ],
       "name": "AWSSDK.Core",
-      "version": "4.0.102.1",
+      "version": "4.1.100",
       "description": "The Amazon Web Services SDK for .NET - Core Runtime",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "B12C4C2D2E6529861045D74BA0E723F773E494071EE56D197F4EE04DED112021805186482156E507963FD776ABCBFD7A5E012F9B90ACDF9BC2C60710E23E7060"
+          "content": "F9D67AE32F8EC19ED858132E678873AA8DC609C0774E02FF5CD5EA20BC282C87370F6570A11C573EAB77C2A06CEBBE441FF1ACEE88E0CCF98EC084E3D0EE3AB2"
         }
       ],
       "licenses": [
@@ -57,7 +57,7 @@
           }
         }
       ],
-      "purl": "pkg:nuget/AWSSDK.Core@4.0.102.1",
+      "purl": "pkg:nuget/AWSSDK.Core@4.1.100",
       "externalReferences": [
         {
           "url": "https://github.com/aws/aws-sdk-net/",
@@ -67,20 +67,53 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/AWSSDK.SecretsManager@4.0.100.11",
+      "bom-ref": "pkg:nuget/AWSSDK.Extensions.Numerics@4.1.100",
+      "authors": [
+        {
+          "name": "Amazon Web Services"
+        }
+      ],
+      "name": "AWSSDK.Extensions.Numerics",
+      "version": "4.1.100",
+      "description": "This package provides BigDecimal, an immutable arbitrary-precision signed decimal number, for losslessly carrying high-precision numeric values across AWS service requests and responses in the AWS SDK for .NET.",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "FBD21CACB030C37BC1B457ACA84C4782FC8A092CA5A32C2F1DF993AAED9475A98A5E6410C75A871BC0555473C204E5F185A4EDFF16B8D6884A48DC47F5141908"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/AWSSDK.Extensions.Numerics@4.1.100",
+      "externalReferences": [
+        {
+          "url": "https://github.com/aws/aws-sdk-net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/AWSSDK.SecretsManager@4.1.100",
       "authors": [
         {
           "name": "Amazon Web Services"
         }
       ],
       "name": "AWSSDK.SecretsManager",
-      "version": "4.0.100.11",
-      "description": "AWS Secrets Manager enables you to easily create and manage the secrets that you use in your customer-facing apps. Instead of embedding credentials into your source code, you can dynamically query Secrets Manager from your app whenever you need credentials. You can automatically and frequently rotate your secrets without having to deploy updates to your apps. All secret values are encrypted when they\u0027re at rest with AWS KMS, and while they\u0027re in transit with HTTPS and TLS.",
+      "version": "4.1.100",
+      "description": "The Amazon Web Services SDK for .NET - AWS Secrets Manager",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "563F5D7EFCE6598F812573C4DC79EA67E1E448A95FB14546C2DBCF439116CB2F1FA4A9A834DF7816C3AB4F1B87DCB9E6C61BCBA57BC17D6B5DB3F1055B5FB46B"
+          "content": "E5630B1A778D5336543816D2B153E45FA1A3AC3A2953F3DB041D43A0E0B4E8E57C66FBFD9DAACB19DB95B017E39EE499DBE6CE7C8F2F11E2E3A2C2C3A79D88BF"
         }
       ],
       "licenses": [
@@ -90,7 +123,7 @@
           }
         }
       ],
-      "purl": "pkg:nuget/AWSSDK.SecretsManager@4.0.100.11",
+      "purl": "pkg:nuget/AWSSDK.SecretsManager@4.1.100",
       "externalReferences": [
         {
           "url": "https://github.com/aws/aws-sdk-net/",
@@ -100,20 +133,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Azure.Core@1.54.0",
+      "bom-ref": "pkg:nuget/Azure.Core@1.64.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Azure.Core",
-      "version": "1.54.0",
+      "version": "1.64.0",
       "description": "This is the implementation of the Azure Client Pipeline",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "FA82BE114959CECCABB83595D564866FA8306268F240A4692852385B2DCFCAC7AA478B80364CD1293309773D758D5B6B9E08C5D421F389AC73BF5B5530C58FAD"
+          "content": "BF7FA703D92365D7EEFC2C2AEEB2A52DDE0959DBB69E2567FAA0C8FCE8C68512BBCC4D4AFB0763355B20183A3794A34216C0E0AE258A7B4233DF6116D942EBCC"
         }
       ],
       "licenses": [
@@ -124,10 +157,10 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Azure.Core@1.54.0",
+      "purl": "pkg:nuget/Azure.Core@1.64.0",
       "externalReferences": [
         {
-          "url": "https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.54.0/sdk/core/Azure.Core/README.md",
+          "url": "https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.64.0/sdk/core/Azure.Core/README.md",
           "type": "website"
         },
         {
@@ -176,20 +209,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Azure.Security.KeyVault.Secrets@4.11.1",
+      "bom-ref": "pkg:nuget/Azure.Security.KeyVault.Secrets@4.12.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Azure.Security.KeyVault.Secrets",
-      "version": "4.11.1",
+      "version": "4.12.0",
       "description": "This is the Microsoft Azure Key Vault Secrets client library",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "0288CFBDE1D3CC7218570A7F3D6C679A625CD181198A4AF06DAB98C89DD427DEC58532EDB36C1B73AE9812C4FDA4C2AF2CE077A6AFEC5CD2027BF7493F652402"
+          "content": "037E083D3606326C377C75BDF64D761F9562A8F8956DEC32292F5AFD12804992506C9BEA13C1C90FB9CC4DFC543C499D9AED3430CA7ED4FFAD4844D22EE0A3EE"
         }
       ],
       "licenses": [
@@ -200,10 +233,10 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Azure.Security.KeyVault.Secrets@4.11.1",
+      "purl": "pkg:nuget/Azure.Security.KeyVault.Secrets@4.12.0",
       "externalReferences": [
         {
-          "url": "https://github.com/Azure/azure-sdk-for-net/blob/Azure.Security.KeyVault.Secrets_4.11.1/sdk/keyvault/Azure.Security.KeyVault.Secrets/README.md",
+          "url": "https://github.com/Azure/azure-sdk-for-net/blob/Azure.Security.KeyVault.Secrets_4.12.0/sdk/keyvault/Azure.Security.KeyVault.Secrets/README.md",
           "type": "website"
         },
         {
@@ -369,20 +402,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Dapper@2.1.79",
+      "bom-ref": "pkg:nuget/Dapper@2.1.100",
       "authors": [
         {
           "name": "Sam Saffron,Marc Gravell,Nick Craver"
         }
       ],
       "name": "Dapper",
-      "version": "2.1.79",
+      "version": "2.1.100",
       "description": "A high performance Micro-ORM supporting SQL Server, MySQL, Sqlite, SqlCE, Firebird etc. Major Sponsor: Dapper Plus from ZZZ Projects.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "467DFE635E23F4E9B2928432AF0033B121E9E73EAE92C5D611B78C927B099F3BFE16BC9F16A23C07CDDEAFE2461548D57ACDA1735DDE274C4AC2946770FF91F1"
+          "content": "990AE1ADF6A337143D37B723D2630C7A63C6421ECCDD4FD4BFC418611F9B244E837D08233FDC754E0CC2F22F6771219D66E29327E1D679D7AA726420A16FDE30"
         }
       ],
       "licenses": [
@@ -393,10 +426,10 @@
         }
       ],
       "copyright": "2019 Stack Exchange, Inc.",
-      "purl": "pkg:nuget/Dapper@2.1.79",
+      "purl": "pkg:nuget/Dapper@2.1.100",
       "externalReferences": [
         {
-          "url": "https://github.com/DapperLib/Dapper",
+          "url": "https://dapperlib.dev/",
           "type": "website"
         },
         {
@@ -407,20 +440,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/DocumentFormat.OpenXml@3.1.1",
+      "bom-ref": "pkg:nuget/DocumentFormat.OpenXml@3.5.1",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "DocumentFormat.OpenXml",
-      "version": "3.1.1",
+      "version": "3.5.1",
       "description": "The Open XML SDK provides tools for working with Office Word, Excel, and PowerPoint documents. It supports scenarios such as:\n\n- High-performance generation of word-processing documents, spreadsheets, and presentations.\n- Populating content in Word files from an XML data source.\n- Splitting up (shredding) a Word or PowerPoint file into multiple files, and combining multiple Word/PowerPoint files into a single file.\n- Extraction of data from Excel documents.\n- Searching and replacing content in Word/PowerPoint using regular expressions.\n- Updating cached data and embedded spreadsheets for charts in Word/PowerPoint.\n- Document modification, such as removing tracked revisions or removing unacceptable content from documents.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "6F86FD67FEF251EDE087EC2F9B108FAD2D2E1714E81170A465A1EB877975DEFB976E2C9107B2FECD24F2B8F6892EC71ECD0DAD199CF41A235CA27319065E6B89"
+          "content": "2AE8E450CC92072B4F7C01F0C179D4D33F0BBC22D65231B7906A9E3BCC4C6F67D299568E705EC802750D5CCAE3BF18803B90EF084A71014504573271062606F6"
         }
       ],
       "licenses": [
@@ -431,7 +464,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/DocumentFormat.OpenXml@3.1.1",
+      "purl": "pkg:nuget/DocumentFormat.OpenXml@3.5.1",
       "externalReferences": [
         {
           "url": "https://github.com/dotnet/Open-XML-SDK",
@@ -445,20 +478,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/DocumentFormat.OpenXml.Framework@3.1.1",
+      "bom-ref": "pkg:nuget/DocumentFormat.OpenXml.Framework@3.5.1",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "DocumentFormat.OpenXml.Framework",
-      "version": "3.1.1",
+      "version": "3.5.1",
       "description": "The Open XML SDK provides tools for working with Office Word, Excel, and PowerPoint documents. It supports scenarios such as:\n\n- High-performance generation of word-processing documents, spreadsheets, and presentations.\n- Populating content in Word files from an XML data source.\n- Splitting up (shredding) a Word or PowerPoint file into multiple files, and combining multiple Word/PowerPoint files into a single file.\n- Extraction of data from Excel documents.\n- Searching and replacing content in Word/PowerPoint using regular expressions.\n- Updating cached data and embedded spreadsheets for charts in Word/PowerPoint.\n- Document modification, such as removing tracked revisions or removing unacceptable content from documents.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "1A00B46A1BD8271A5B72233DEBC004B6FFDA859890EFE403ABE6AA5BE385EAA0571EC277CEC38D22AFCBA1B8EC82428980B98745D02486095007B19CC4000CBF"
+          "content": "13CD67D00E3DC63804B5D4E5432049F555847B6A2A63253057E182B8430D658562D6F04C931C323BE1DD1F660CFE86D742DC106BA2F96E696561EDC5A6F973F8"
         }
       ],
       "licenses": [
@@ -469,7 +502,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/DocumentFormat.OpenXml.Framework@3.1.1",
+      "purl": "pkg:nuget/DocumentFormat.OpenXml.Framework@3.5.1",
       "externalReferences": [
         {
           "url": "https://github.com/dotnet/Open-XML-SDK",
@@ -516,20 +549,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/ITfoxtec.Identity.Saml2@4.20.1",
+      "bom-ref": "pkg:nuget/ITfoxtec.Identity.Saml2@4.23.1",
       "authors": [
         {
           "name": "Anders Revsgaard"
         }
       ],
       "name": "ITfoxtec.Identity.Saml2",
-      "version": "4.20.1",
+      "version": "4.23.1",
       "description": "Open-source SAML 2.0 / SAML-P support for .NET and ASP.NET applications acting as an Identity Provider (IdP), Service Provider (SP), or Relying Party (RP). Supports login, logout, metadata, RSA and ECDSA signing, validation allowlists, configurable AES-CBC/AES-GCM assertion encryption, RSA key encryption, decryption, Redirect, POST, and Artifact bindings, Azure Key Vault certificate scenarios, and tested interoperability with Microsoft Entra ID, AD FS, Azure AD B2C, NemLog-in/OIOSAML, and other SAML 2.0 solutions. The README explains when to implement SAML 2.0 directly with the package and when FoxIDs can act as an external SAML 2.0 bridge for applications that already support OpenID Connect or WS-Federation.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "A6CE1FCDE73A71AD86CA7DFB0C8042FE27C6D6EFAE7DEE24D680CFF049A43AEBAB3227FB933C713FF420386534E4AE31F611136CC27DA2AABD2D8B7FA64617C7"
+          "content": "C5469E5D085EE8413447739B110DA611C1CD74F388461038F96D522DC6AAFFDF69FD2A7A60FE7E8A271498977D3BC77983B7F48BC2F5F3F134413C3E4E957D44"
         }
       ],
       "licenses": [
@@ -540,7 +573,7 @@
         }
       ],
       "copyright": "Copyright \u00A9 2026",
-      "purl": "pkg:nuget/ITfoxtec.Identity.Saml2@4.20.1",
+      "purl": "pkg:nuget/ITfoxtec.Identity.Saml2@4.23.1",
       "externalReferences": [
         {
           "url": "https://www.foxids.com/components/identitysaml2",
@@ -554,20 +587,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.20.1",
+      "bom-ref": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.23.1",
       "authors": [
         {
           "name": "Anders Revsgaard"
         }
       ],
       "name": "ITfoxtec.Identity.Saml2.MvcCore",
-      "version": "4.20.1",
+      "version": "4.23.1",
       "description": "ASP.NET Core MVC integration helpers for implementing SAML 2.0 with ITfoxtec.Identity.Saml2. Adds SAML 2.0 service and middleware registration, request conversion, cookie authentication integration, and IActionResult helpers for SAML 2.0 login, logout, metadata, Redirect, POST, Artifact, and SOAP responses. Includes the core library\u0027s modern RSA/ECDSA signature validation and configurable assertion encryption support. The README explains when to implement SAML 2.0 directly in ASP.NET Core and when FoxIDs can act as an external SAML 2.0 bridge for applications that already support OpenID Connect or WS-Federation.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "5576229C3D497596BE92ABEFD9EBF8D3D88B1848153568FEFA9FFC9008CE2D722DCFD8B37BC734471B357897DE1730FA62336F8D11245311B1D637043EE1CBA0"
+          "content": "BD4897352235A03846C56F95BBBA73EC6D8593B6EEB7B62787FE8B43623E3AB1146578448B00EA04B44288CEF7D806D7BCE88212D4470ABE99A08085EDD19671"
         }
       ],
       "licenses": [
@@ -578,7 +611,7 @@
         }
       ],
       "copyright": "Copyright \u00A9 2026",
-      "purl": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.20.1",
+      "purl": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.23.1",
       "externalReferences": [
         {
           "url": "https://www.foxids.com/components/identitysaml2",
@@ -630,20 +663,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.Authentication.Negotiate@10.0.13",
+      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.Authentication.Negotiate@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.AspNetCore.Authentication.Negotiate",
-      "version": "10.0.13",
-      "description": "ASP.NET Core authentication handler used to authenticate requests using Negotiate, Kerberos, or NTLM.\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/4099f83977f4d29604a9aeb971fb0a7bc1d5f699",
+      "version": "10.0.16",
+      "description": "ASP.NET Core authentication handler used to authenticate requests using Negotiate, Kerberos, or NTLM.\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/70751fcf866e05a69b085a8d9e233b5da81aef80",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "349E70A1B4D972557DFE1C8288A7F2A7EF34313BB46A83709BFB4C6E9FEF264B81D452382D0DF679D05C0C5E641FDE572356139990E911C654169E47F6CE82A1"
+          "content": "693912632EAE394D60EF1D5846F74D79B8D4D25493CB7778EAD7DDC6A58ACFD0EF6159EE67A7C7E6E726DCFADCC763F7B4F9A383E376A4DB3444DB7FF403C80F"
         }
       ],
       "licenses": [
@@ -654,7 +687,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.AspNetCore.Authentication.Negotiate@10.0.13",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.Authentication.Negotiate@10.0.16",
       "externalReferences": [
         {
           "url": "https://asp.net/",
@@ -668,20 +701,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.13",
+      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.AspNetCore.Authentication.OpenIdConnect",
-      "version": "10.0.13",
-      "description": "ASP.NET Core middleware that enables an application to support the OpenID Connect authentication workflow.\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/4099f83977f4d29604a9aeb971fb0a7bc1d5f699",
+      "version": "10.0.16",
+      "description": "ASP.NET Core middleware that enables an application to support the OpenID Connect authentication workflow.\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/70751fcf866e05a69b085a8d9e233b5da81aef80",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "E2E8FC8D73F1074F5AD734407116744E383A85BCB6ABFDD6C420919428FA2E79FA1E5392398600F0F3E9E4923AF57949EB4FDD36E338BD86415F9F33EFA36651"
+          "content": "806CC093881458F72EDBAA549A3FC07B9681FC196D8E4F94856BDF6AF744F2EF55B1F1073A2AEBA005891507F3AB1E172DF17407CBDD734600FDEBDA722A1332"
         }
       ],
       "licenses": [
@@ -692,7 +725,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.13",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.16",
       "externalReferences": [
         {
           "url": "https://asp.net/",
@@ -706,20 +739,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.OpenApi@10.0.13",
+      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.OpenApi@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.AspNetCore.OpenApi",
-      "version": "10.0.13",
-      "description": "Provides APIs for annotating route handler endpoints in ASP.NET Core with OpenAPI annotations.\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/4099f83977f4d29604a9aeb971fb0a7bc1d5f699",
+      "version": "10.0.16",
+      "description": "Provides APIs for annotating route handler endpoints in ASP.NET Core with OpenAPI annotations.\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/70751fcf866e05a69b085a8d9e233b5da81aef80",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "E0A8BA5788C7CF8F3FA1FC9DCB89FAEAD5C13AAA2CAD811F3E8D230214385F831BB6937AF5D69641367392CBA9FBADF75DF2E1AF26D160EC34F6F31C5A251372"
+          "content": "A7D30E17EDE2AAA98CB8237068B82DF6402E70F0239E9079E00BBB93E87A380F4525E04B1B992778214A6E7A55DEAE57549D6B64A7B678ED311936C42C840D10"
         }
       ],
       "licenses": [
@@ -730,7 +763,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.AspNetCore.OpenApi@10.0.13",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.OpenApi@10.0.16",
       "externalReferences": [
         {
           "url": "https://asp.net/",
@@ -744,20 +777,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.3",
+      "bom-ref": "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.10",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.Bcl.AsyncInterfaces",
-      "version": "10.0.3",
+      "version": "10.0.10",
       "description": "Provides the IAsyncEnumerable\u003CT\u003E and IAsyncDisposable interfaces and helper types for .NET Standard 2.0. This package is not required starting with .NET Standard 2.1 and .NET Core 3.0.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "50538B59FDEE06B08DA7F4EC24D3509469F8FFD822B4AE27BE83AC7709C199A0216392DE6742A6972B6F75558C36DED2E9F8AE05D4A7FB90D3C1383B4887FA66"
+          "content": "F0CC7C4D4156A0ADA01F7E42CABD2774EDA5F63E17273A35C2C0BAB9F543DA7945B157B935799B33EBC43882CB85D00D64A12037E53C8643EB4F5610B1248148"
         }
       ],
       "licenses": [
@@ -768,7 +801,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.3",
+      "purl": "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.10",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -782,20 +815,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.2",
+      "bom-ref": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.Bcl.Cryptography",
-      "version": "10.0.2",
+      "version": "10.0.16",
       "description": "Provides support for some cryptographic primitives for .NET Framework and .NET Standard.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "ADB3FF92B45D5D7546D74432587D2B59AE7ED2A3F94686FC5590CA9E8F75D241E70DC987F577456C1B5D79D3B9A55565A40D72D8C5D6C77EB4CCB2CD2DCB49F9"
+          "content": "5063759FF00818EFD431826B74353F5808893118D250602D27E6B76E59ACFCF9306CF2C29F721F262B081A751BE68B4F9904C8BDF9934833E9245B54D0A35A8A"
         }
       ],
       "licenses": [
@@ -806,7 +839,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.2",
+      "purl": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -961,20 +994,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.Extensions.Caching.SqlServer@10.0.13",
+      "bom-ref": "pkg:nuget/Microsoft.Extensions.Caching.SqlServer@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.Extensions.Caching.SqlServer",
-      "version": "10.0.13",
-      "description": "Distributed cache implementation of Microsoft.Extensions.Caching.Distributed.IDistributedCache using Microsoft SQL Server.\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/4099f83977f4d29604a9aeb971fb0a7bc1d5f699",
+      "version": "10.0.16",
+      "description": "Distributed cache implementation of Microsoft.Extensions.Caching.Distributed.IDistributedCache using Microsoft SQL Server.\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/70751fcf866e05a69b085a8d9e233b5da81aef80",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "8401E4FE77465D408314B2A16D9CA033985E6BAFEDB3946E68686026522C0541F234AE07F9424127FDDC040210A480DB3FB5CBA7F60149C864FDA59607B82ED5"
+          "content": "66A27591CBCC1B537817EF22266E27F2E0126B8976023E1FD1BAA39A708759CDC7CF00161C445EB0D0D95AAF26C0BB5C753049DD9E2ABE419BFD5FFC7E56441C"
         }
       ],
       "licenses": [
@@ -985,7 +1018,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.Extensions.Caching.SqlServer@10.0.13",
+      "purl": "pkg:nuget/Microsoft.Extensions.Caching.SqlServer@10.0.16",
       "externalReferences": [
         {
           "url": "https://asp.net/",
@@ -999,20 +1032,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.Identity.Client@4.83.1",
+      "bom-ref": "pkg:nuget/Microsoft.Identity.Client@4.90.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.Identity.Client",
-      "version": "4.83.1",
+      "version": "4.90.0",
       "description": "This package contains the binaries of the Microsoft Authentication Library for .NET (MSAL.NET).\n      MSAL.NET makes it easy to obtain tokens from the Microsoft identity platform for developers (formerly Azure AD v2.0) signing-in users with work \u0026 school accounts, Microsoft personal accounts, and social identities via Azure AD B2C. These tokens provide access to Microsoft Cloud API and any other API secured by the Microsoft identity platform. This version supports adding authentication functionality to your .NET based clients - .NET, .NET Framework, .NET MAUI",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "692AE5E6B961A2EF71B747A9877F7A7F0460A03F9FB2EDC0FA7E4D457A5419A0F564AFAE53C6296B7E75E0AB2B1C61B3F621A9D56E99945BB047B02DCFE9A2BD"
+          "content": "7B9C6D94BCB480692FF833F22377ACE856C678FDE6C5DB26060E8AF5AC8C9B135CCAC5A5038A31EE1691E62E837B81F2CF2749E379370C72E5C08C695CD77AB3"
         }
       ],
       "licenses": [
@@ -1023,7 +1056,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.Identity.Client@4.83.1",
+      "purl": "pkg:nuget/Microsoft.Identity.Client@4.90.0",
       "externalReferences": [
         {
           "url": "https://go.microsoft.com/fwlink/?linkid=844761",
@@ -1037,20 +1070,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.Identity.Client.Extensions.Msal@4.83.1",
+      "bom-ref": "pkg:nuget/Microsoft.Identity.Client.Extensions.Msal@4.90.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.Identity.Client.Extensions.Msal",
-      "version": "4.83.1",
+      "version": "4.90.0",
       "description": "This package contains the public client (desktop) caching to Microsoft Authentication Library for .NET (MSAL.NET)",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "F92B52A9057EF417A78DDC5014ED973D53D37DA437CB0CB947D29AA2C179BD1538714C84873783679C30E8C0AAB1D74C659CE06AED4B6F2DA3AAAE84C522E1E4"
+          "content": "F1320DC6EAB6A628A083F9D583C259773DE022FC45AECE4B064022E125D98DFFAF345482C3425BCA91A54D092E20A2BCA5F12FA027FE2B069F24EC5EC5804131"
         }
       ],
       "licenses": [
@@ -1061,7 +1094,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.Identity.Client.Extensions.Msal@4.83.1",
+      "purl": "pkg:nuget/Microsoft.Identity.Client.Extensions.Msal@4.90.0",
       "externalReferences": [
         {
           "url": "https://go.microsoft.com/fwlink/?linkid=844761",
@@ -1075,20 +1108,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.19.2",
+      "bom-ref": "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.23.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.IdentityModel.Abstractions",
-      "version": "8.19.2",
+      "version": "8.23.0",
       "description": "A package containing thin abstractions for Microsoft.IdentityModel.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "01244907FA0720A876378E5F4EDFEDFFEA7659A2B15947EF8D3AC752AD8DDFD98E37AC094D04D7DA0C1F64EB70581338159F48EEE362F2B14D6B29D76CC60DB1"
+          "content": "2B9E440253ACF978416C5382E7C639DBF4DB7B96B619D9C9A7385EB02CBF5D40006829C5F115BA4A50B19AE48E991DF590F32DC3E950D586EDD0C120894F7651"
         }
       ],
       "licenses": [
@@ -1099,7 +1132,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.19.2",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.23.0",
       "externalReferences": [
         {
           "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet",
@@ -1151,20 +1184,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.IdentityModel.Logging@8.19.2",
+      "bom-ref": "pkg:nuget/Microsoft.IdentityModel.Logging@8.23.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.IdentityModel.Logging",
-      "version": "8.19.2",
+      "version": "8.23.0",
       "description": "Includes Event Source based logging support.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "D7906BC6760415A13EDECBD4FFC181EC461090E77EC7451D96A98D168577818EAF37FBB8760D7436E5CBA03492521C473DD734D5CBCA7A8CEDC06BC0C3A5619E"
+          "content": "5EAB50C76A0EA7EE52D777C7464F2FA1830A35518CAC4BD0B60BD78B6F892DC4B1373485454CA8BA7FF36364C93A2165FA19A4975078019AEE35C7C8F36B63E4"
         }
       ],
       "licenses": [
@@ -1175,7 +1208,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.IdentityModel.Logging@8.19.2",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Logging@8.23.0",
       "externalReferences": [
         {
           "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet",
@@ -1265,20 +1298,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.IdentityModel.Tokens@8.19.2",
+      "bom-ref": "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.IdentityModel.Tokens",
-      "version": "8.19.2",
+      "version": "8.23.0",
       "description": "Includes types that provide support for SecurityTokens, Cryptographic operations: Signing, Verifying Signatures, Encryption.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "E2B1827165AF92DACE1B57AC38FAF60CC2C9A7197D0E32000FDE372FC0BC2BC45CB2ADF4BE7386D08705325724B8E328B6CFC51CD494243C6AB26A3F106E9E07"
+          "content": "2D069542D746B51DB5643C7DBB995BDDF372EF661F803C5446AF7DD684D417A7AE093458F8B78545EBEE9B1339CA218F3B80387B694DC0E7561EFF85F0B2ED6B"
         }
       ],
       "licenses": [
@@ -1289,7 +1322,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.IdentityModel.Tokens@8.19.2",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0",
       "externalReferences": [
         {
           "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet",
@@ -1303,20 +1336,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.IdentityModel.Tokens.Saml@8.18.0",
+      "bom-ref": "pkg:nuget/Microsoft.IdentityModel.Tokens.Saml@8.23.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.IdentityModel.Tokens.Saml",
-      "version": "8.18.0",
+      "version": "8.23.0",
       "description": "Includes types that provide support for SamlTokens version 1 and 2.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "1ED0E3471EF42F820D5F155E28D76D71F17CC52331CAC7681A655B6FA4B952613123697D9E52395C2A9EA9471A02C1BFCA033181DC876370D4EBBE570F5696FD"
+          "content": "EEF9040BCEF31F03E9C8415D0795CD35B5D7E740F723D22B460E4A608F2CF387D483FABD27DB91E100F8F145BC286F42E6929F7DD5255EC46CE633FB1EDF8BB7"
         }
       ],
       "licenses": [
@@ -1327,7 +1360,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.IdentityModel.Tokens.Saml@8.18.0",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Tokens.Saml@8.23.0",
       "externalReferences": [
         {
           "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet",
@@ -1341,20 +1374,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.IdentityModel.Xml@8.18.0",
+      "bom-ref": "pkg:nuget/Microsoft.IdentityModel.Xml@8.23.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.IdentityModel.Xml",
-      "version": "8.18.0",
+      "version": "8.23.0",
       "description": "Includes types that provide support for Reading / Writing XML with Enveloped Signatures.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "EE55E4AA5E250D7FF71E98548CB60692383FEF8CEB460DD62B46BFD2C2CD0057A00A9F4FF6EB47EF822A7A5A310F9B2F941B13DEF083644649BF40F7CA0493CD"
+          "content": "BF197DDCD93865570200298FC674CB29708D5824C427F153F0D13C37105C49BB72097DD67596835D1D486A1A60B0E6E6849D926FC2B682F5119A180E78F172E8"
         }
       ],
       "licenses": [
@@ -1365,7 +1398,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.IdentityModel.Xml@8.18.0",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Xml@8.23.0",
       "externalReferences": [
         {
           "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet",
@@ -1379,20 +1412,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.OpenApi@2.12.2",
+      "bom-ref": "pkg:nuget/Microsoft.OpenApi@2.13.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.OpenApi",
-      "version": "2.12.2",
+      "version": "2.13.0",
       "description": ".NET models with JSON and YAML writers for OpenAPI specification",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "432E3087907C2EF45F2FDB73D5B621E299C6E2A39AAF3598A80037408150DDA76AE1AA0ECC3376B2079E58D371B711538BA7C343F0F17A86C70FCF41F434ECF1"
+          "content": "9ECEA280EF788787A1B2591ECF1B2A0D16C39AAF1F9266F7AFF61C80D37D189E9567B8305BC4E367F58118C6D6A2A437F669C71BC9893F22A0D321B8C3A0E587"
         }
       ],
       "licenses": [
@@ -1403,7 +1436,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.OpenApi@2.12.2",
+      "purl": "pkg:nuget/Microsoft.OpenApi@2.13.0",
       "externalReferences": [
         {
           "url": "https://github.com/Microsoft/OpenAPI.NET",
@@ -1493,20 +1526,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Newtonsoft.Json@13.0.3",
+      "bom-ref": "pkg:nuget/Newtonsoft.Json@13.0.4",
       "authors": [
         {
           "name": "James Newton-King"
         }
       ],
       "name": "Newtonsoft.Json",
-      "version": "13.0.3",
+      "version": "13.0.4",
       "description": "Json.NET is a popular high-performance JSON framework for .NET",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "99B252BC77D1C5F5F7B51FD4EA7D5653E9961D7B3061CF9207F8643A9C7CC9965EEBC84D6467F2989BB4723B1A244915CC232A78F894E8B748CA882A7C89FB92"
+          "content": "6D1FAFF84FF227A83B195DAE5F0D8EAD44A36187E32E438B0BC243E24092DB79AC2DAA672AD7493C1240EF97F01C7FBE12B21F7DE22ACD82132F102EAF82805C"
         }
       ],
       "licenses": [
@@ -1517,7 +1550,7 @@
         }
       ],
       "copyright": "Copyright \u00A9 James Newton-King 2008",
-      "purl": "pkg:nuget/Newtonsoft.Json@13.0.3",
+      "purl": "pkg:nuget/Newtonsoft.Json@13.0.4",
       "externalReferences": [
         {
           "url": "https://www.newtonsoft.com/json",
@@ -1603,20 +1636,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.ClientModel@1.10.0",
+      "bom-ref": "pkg:nuget/System.ClientModel@1.16.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.ClientModel",
-      "version": "1.10.0",
+      "version": "1.16.0",
       "description": "Contains building blocks for clients that call cloud services.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "60FEEB2031C5EF61E2F185ABC2A3D0527B2BF8B8B4D456AE4B141B8D98F102B6B4603994885FEA2E40C8DF3C025DB40D622278022611986FBB941950D8DCDA1A"
+          "content": "BC943B42EF6D71F640566545B8A644ED9C2B679C6A97C16E5F7EDB94D058D7C3788DDDABF6E76B80DFC817DDBD813D5E859659E0E9983026380A491C24C2752D"
         }
       ],
       "licenses": [
@@ -1627,10 +1660,10 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.ClientModel@1.10.0",
+      "purl": "pkg:nuget/System.ClientModel@1.16.0",
       "externalReferences": [
         {
-          "url": "https://github.com/Azure/azure-sdk-for-net/blob/System.ClientModel_1.10.0/sdk/core/System.ClientModel/README.md",
+          "url": "https://github.com/Azure/azure-sdk-for-net/blob/System.ClientModel_1.16.0/sdk/core/System.ClientModel/README.md",
           "type": "website"
         },
         {
@@ -1641,20 +1674,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.Configuration.ConfigurationManager@10.0.13",
+      "bom-ref": "pkg:nuget/System.Configuration.ConfigurationManager@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.Configuration.ConfigurationManager",
-      "version": "10.0.13",
+      "version": "10.0.16",
       "description": "Provides types that support using XML configuration files (app.config). This package exists only to support migrating existing .NET Framework code that already uses System.Configuration. When writing new code, use another configuration system instead, such as Microsoft.Extensions.Configuration.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "82A35A96157EAFA3EA9808582B5536C3382F573AE23F55CCDE26F84F1F3073BDD340D036CAB2886E1E6B9BBAFD51E5CA80DA68E39FA9073DC0CB815017430B7D"
+          "content": "EBD324CF157CBA12A68C1991A9827BDFFA02712688E779C589C46E1B7640903B63085C2ABE5239A9F1814D2E251F02F5478B86347A351C01C1B564758D8C0638"
         }
       ],
       "licenses": [
@@ -1665,7 +1698,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.Configuration.ConfigurationManager@10.0.13",
+      "purl": "pkg:nuget/System.Configuration.ConfigurationManager@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -1679,20 +1712,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.DirectoryServices@10.0.13",
+      "bom-ref": "pkg:nuget/System.DirectoryServices@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.DirectoryServices",
-      "version": "10.0.13",
+      "version": "10.0.16",
       "description": "Provides easy access to Active Directory Domain Services.\n\nCommonly Used Types:\nSystem.DirectoryServices.DirectoryEntry\nSystem.DirectoryServices.DirectorySearcher\nSystem.DirectoryServices.ActiveDirectory.ActiveDirectorySite\nSystem.DirectoryServices.ActiveDirectory.ApplicationPartition\nSystem.DirectoryServices.ActiveDirectory.DirectoryContext\nSystem.DirectoryServices.ActiveDirectory.DirectoryServer\nSystem.DirectoryServices.ActiveDirectory.Domain\nSystem.DirectoryServices.ActiveDirectory.DomainController",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "43AE66C8E812658D0C4B14E36899D01671055656EE19DCC7E2B4742F956BBFA3CD694CFC3356DE0AD4A05F799299C14CC46069E6980FF7E775E222F6395AB7D6"
+          "content": "C9F13E55A88F25A6015F80575E7D7F1F7E9D68AC1AC174C9A9A1E656EA291013A7F9DFB1B10F16C763B611DA1191ED1080A2F1957F49CA96CCBCAF179C03F5CD"
         }
       ],
       "licenses": [
@@ -1703,7 +1736,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.DirectoryServices@10.0.13",
+      "purl": "pkg:nuget/System.DirectoryServices@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -1717,20 +1750,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.DirectoryServices.AccountManagement@10.0.13",
+      "bom-ref": "pkg:nuget/System.DirectoryServices.AccountManagement@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.DirectoryServices.AccountManagement",
-      "version": "10.0.13",
+      "version": "10.0.16",
       "description": "Provides uniform access and manipulation of user, computer, and group security principals across the multiple principal stores: Active Directory Domain Services (AD DS), Active Directory Lightweight Directory Services (AD LDS), and Machine SAM (MSAM).",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "53A38A6D72A9FA3DEC6B53ECEF5BB6EE865DB4817B2E3EAE413D7FCACE10EBE9038745EC9AC35377A1C092EDB506608D668B28D1F856B7A1482BABA1EF6B7047"
+          "content": "662B1E487387EF7EECF026D75495B270DF82FC221CAD3CB7E5BC5D7F2C2170F7511DACBD39E81E7A47B6EBAB84689F5A06C56805C60AE4BB5FE7E19509AECE80"
         }
       ],
       "licenses": [
@@ -1741,7 +1774,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.DirectoryServices.AccountManagement@10.0.13",
+      "purl": "pkg:nuget/System.DirectoryServices.AccountManagement@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -1755,20 +1788,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.DirectoryServices.Protocols@10.0.13",
+      "bom-ref": "pkg:nuget/System.DirectoryServices.Protocols@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.DirectoryServices.Protocols",
-      "version": "10.0.13",
+      "version": "10.0.16",
       "description": "Provides the methods defined in the Lightweight Directory Access Protocol (LDAP) version 3 (V3) and Directory Services Markup Language (DSML) version 2.0 (V2) standards.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "2B19351C2DF7285B7E161FBAE97912413A78C4C66BBE7CCC344C38AD82703D03EA33CD8AFBF73A557001360B285284730A8554912BED72B909F375C89961D8A4"
+          "content": "C530CAEEA368B963904C04A258AAE3C436B319CF058C4AFE5038BB2C0E04849399A5DE93E1B76D26053FB526C2EC1B0A938882DA979B22271931EF96CB12D85C"
         }
       ],
       "licenses": [
@@ -1779,7 +1812,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.DirectoryServices.Protocols@10.0.13",
+      "purl": "pkg:nuget/System.DirectoryServices.Protocols@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -1831,20 +1864,58 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.IO.Packaging@8.0.1",
+      "bom-ref": "pkg:nuget/System.IO.Hashing@11.0.0",
+      "authors": [
+        {
+          "name": "Microsoft"
+        }
+      ],
+      "name": "System.IO.Hashing",
+      "version": "11.0.0",
+      "description": "Provides non-cryptographic hash algorithms, such as CRC-32.\n\nCommonly Used Types:\nSystem.IO.Hashing.Crc32\nSystem.IO.Hashing.XxHash32",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "E423F0956F2119C50B2126D741ACD382EDD06D60F24D7A1AF4DDE80D78F6643703C49637C41CEC99743CB76014C93E2644E80A6B3B46F76A4629EEDA13C712E3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/System.IO.Hashing@11.0.0",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        },
+        {
+          "url": "https://github.com/dotnet/dotnet",
+          "type": "vcs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/System.IO.Packaging@10.0.2",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.IO.Packaging",
-      "version": "8.0.1",
+      "version": "10.0.2",
       "description": "Provides classes that support storage of multiple data objects in a single container.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "559920E9DE1958EBCD41E130587C655B14E453B133C32D0F5A5B2CDF58312C070EC31F225E7E0DC1B498EE291AC3954AFBC5608BD198C0A167E0DDDA3A337F2A"
+          "content": "D917755A3005A8CE0C5068B16D956EDC73B774844D71BD84C8FA4C493016561EE84348AAFB6421F844997A5F8599E118BF342B6B22A8BD5B5CD2CD983488576D"
         }
       ],
       "licenses": [
@@ -1855,34 +1926,34 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.IO.Packaging@8.0.1",
+      "purl": "pkg:nuget/System.IO.Packaging@10.0.2",
       "externalReferences": [
         {
           "url": "https://dot.net/",
           "type": "website"
         },
         {
-          "url": "https://github.com/dotnet/runtime",
+          "url": "https://github.com/dotnet/dotnet",
           "type": "vcs"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.Memory.Data@10.0.3",
+      "bom-ref": "pkg:nuget/System.Memory.Data@10.0.10",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.Memory.Data",
-      "version": "10.0.3",
+      "version": "10.0.10",
       "description": "A lightweight abstraction for a payload of bytes. Provides methods for converting between strings, streams, JSON, and bytes.\n\nCommonly Used Types:\nSystem.BinaryData",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "F726F845393C815214AC7755EF10309CD3AA1A1570AA1FF3FA492717F4C1E837CC355DF5A6A07043F3F1ED749BDE87752C9B562B98A9AAAAF819B8C00DC2B553"
+          "content": "E72DD9CBF21B555ECBFE4C2E74DAC3E683140A85E7D99737B5986B9E353C6F6E75CAE9EF6E053A257E131558E6A04C7015364304BB6487FB55F9ADD21EAE2EBC"
         }
       ],
       "licenses": [
@@ -1893,7 +1964,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.Memory.Data@10.0.3",
+      "purl": "pkg:nuget/System.Memory.Data@10.0.10",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -1907,20 +1978,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13",
+      "bom-ref": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.Security.Cryptography.Pkcs",
-      "version": "10.0.13",
+      "version": "10.0.16",
       "description": "Provides support for PKCS and CMS algorithms.\n\nCommonly Used Types:\nSystem.Security.Cryptography.Pkcs.EnvelopedCms",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "287EBDDA7D50947E352C62C28ADD71012C60F50124CBD558F0D383BFA83357F7941C55D54EF4432C9CACB0C19A3314BD59F217C899D22E0C5E23C3FCF9D74B8A"
+          "content": "B7FAAE6A8B63E737AC6F76C91A6D51903086884910F2C5986B9117F7ACE7AA1DCF4CC325C2E1C9726C65E9F5AFA13490C73318E3108BE82E860425B1165AE079"
         }
       ],
       "licenses": [
@@ -1931,7 +2002,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13",
+      "purl": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -1945,20 +2016,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.13",
+      "bom-ref": "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.Security.Cryptography.ProtectedData",
-      "version": "10.0.13",
+      "version": "10.0.16",
       "description": "Provides access to Windows Data Protection Api.\n\nCommonly Used Types:\nSystem.Security.Cryptography.DataProtectionScope\nSystem.Security.Cryptography.ProtectedData",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "16F139258E630487FCBFFE24C02A77C096346CEA1EFE667C9C7D068F5234B93EEE2BE593B4C48EB28251F13336372276EEE4CDF68D27A5D6F9484DD36EF67686"
+          "content": "3BCD197D027965552E756F2D4B4D69EFDC0CE0B5467356AFD452C38D6730DB25D9B54D18BF0875CF4133E77D9227F6458BDE8438887840E2B8416149289F6F7C"
         }
       ],
       "licenses": [
@@ -1969,7 +2040,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.13",
+      "purl": "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -1983,20 +2054,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.Security.Cryptography.Xml@10.0.13",
+      "bom-ref": "pkg:nuget/System.Security.Cryptography.Xml@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.Security.Cryptography.Xml",
-      "version": "10.0.13",
+      "version": "10.0.16",
       "description": "Provides classes to support the creation and validation of XML digital signatures. The classes in this namespace implement the World Wide Web Consortium Recommendation, \u0022XML-Signature Syntax and Processing\u0022, described at http://www.w3.org/TR/xmldsig-core/.\n\nCommonly Used Types:\nSystem.Security.Cryptography.Xml.CipherData\nSystem.Security.Cryptography.Xml.CipherReference\nSystem.Security.Cryptography.Xml.DataObject\nSystem.Security.Cryptography.Xml.DataReference\nSystem.Security.Cryptography.Xml.DSAKeyValue\nSystem.Security.Cryptography.Xml.EncryptedData\nSystem.Security.Cryptography.Xml.EncryptedKey\nSystem.Security.Cryptography.Xml.EncryptedReference\nSystem.Security.Cryptography.Xml.EncryptedType\nSystem.Security.Cryptography.Xml.EncryptedXml\nSystem.Security.Cryptography.Xml.EncryptionMethod\nSystem.Security.Cryptography.Xml.EncryptionProperty\nSystem.Security.Cryptography.Xml.EncryptionPropertyCollection\nSystem.Security.Cryptography.Xml.KeyInfo\nSystem.Security.Cryptography.Xml.KeyInfoClause\nSystem.Security.Cryptography.Xml.KeyInfoEncryptedKey\nSystem.Security.Cryptography.Xml.KeyInfoName\nSystem.Security.Cryptography.Xml.KeyInfoNode\nSystem.Security.Cryptography.Xml.KeyInfoRetrievalMethod\nSystem.Security.Cryptography.Xml.KeyInfoX509Data\nSystem.Security.Cryptography.Xml.KeyReference\nSystem.Security.Cryptography.Xml.Reference\nSystem.Security.Cryptography.Xml.ReferenceList\nSystem.Security.Cryptography.Xml.RSAKeyValue\nSystem.Security.Cryptography.Xml.Signature\nSystem.Security.Cryptography.Xml.SignedInfo\nSystem.Security.Cryptography.Xml.SignedXml\nSystem.Security.Cryptography.Xml.Transform\nSystem.Security.Cryptography.Xml.TransformChain\nSystem.Security.Cryptography.Xml.XmlDecryptionTransform\nSystem.Security.Cryptography.Xml.XmlDsigBase64Transform\nSystem.Security.Cryptography.Xml.XmlDsigC14NTransform\nSystem.Security.Cryptography.Xml.XmlDsigC14NWithCommentsTransform\nSystem.Security.Cryptography.Xml.XmlDsigEnvelopedSignatureTransform\nSystem.Security.Cryptography.Xml.XmlDsigExcC14NTransform\nSystem.Security.Cryptography.Xml.XmlDsigExcC14NWithCommentsTransform\nSystem.Security.Cryptography.Xml.XmlDsigXPathTransform\nSystem.Security.Cryptography.Xml.XmlDsigXsltTransform\nSystem.Security.Cryptography.Xml.XmlLicenseTransform",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "11BC9F42B385C9F35366412D912283FBE6C5EB02F0A0A4F8906AEB5D5F250876AA2D0AF03EEC66F5C18E9D7CD7C42039CFB9990FA0B9C2661224FFD67735E1E5"
+          "content": "48BF8E21573ED9AE2C31729613B5CA3D08524FF645ACED7B561745685740B2CD07B98307CC77AD6B29E8DEC1D0B23AD6195E5525FA919D5B85482C3D240D8F40"
         }
       ],
       "licenses": [
@@ -2007,7 +2078,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.Security.Cryptography.Xml@10.0.13",
+      "purl": "pkg:nuget/System.Security.Cryptography.Xml@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -2021,20 +2092,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.ServiceModel.Primitives@10.0.652802",
+      "bom-ref": "pkg:nuget/System.ServiceModel.Primitives@10.1.0",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.ServiceModel.Primitives",
-      "version": "10.0.652802",
+      "version": "10.1.0",
       "description": "System.ServiceModel.Primitives",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "6AA954A5F4B653B3EA3F48F8A5127E6454E80B3A3C4DA41E9BDB84C23BCDDC4D7C2208AF352F6201276A4A1805A136DAC5F5E5E31372A897A62224F0ECE3A8FD"
+          "content": "A1EA171033C4F4E4B9335297487F9F57664D721724B977A512E8F39E2F85D72AC0D9CAB79B9E9FC01A192FD29985CFD67E715CDA4ABF0CCF9EF065C977961A8C"
         }
       ],
       "licenses": [
@@ -2045,7 +2116,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.ServiceModel.Primitives@10.0.652802",
+      "purl": "pkg:nuget/System.ServiceModel.Primitives@10.1.0",
       "externalReferences": [
         {
           "url": "https://github.com/dotnet/wcf",
@@ -2062,55 +2133,63 @@
     {
       "ref": "BlueTrack.Api@1.5.5",
       "dependsOn": [
-        "pkg:nuget/AWSSDK.SecretsManager@4.0.100.11",
+        "pkg:nuget/AWSSDK.SecretsManager@4.1.100",
         "pkg:nuget/Azure.Identity@1.21.0",
-        "pkg:nuget/Azure.Security.KeyVault.Secrets@4.11.1",
+        "pkg:nuget/Azure.Security.KeyVault.Secrets@4.12.0",
         "pkg:nuget/ClosedXML@0.105.1",
         "pkg:nuget/CsvHelper@33.1.0",
-        "pkg:nuget/Dapper@2.1.79",
-        "pkg:nuget/DocumentFormat.OpenXml@3.1.1",
-        "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.20.1",
+        "pkg:nuget/Dapper@2.1.100",
+        "pkg:nuget/DocumentFormat.OpenXml@3.5.1",
+        "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.23.1",
         "pkg:nuget/MailKit@4.17.0",
-        "pkg:nuget/Microsoft.AspNetCore.Authentication.Negotiate@10.0.13",
-        "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.13",
-        "pkg:nuget/Microsoft.AspNetCore.OpenApi@10.0.13",
+        "pkg:nuget/Microsoft.AspNetCore.Authentication.Negotiate@10.0.16",
+        "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.16",
+        "pkg:nuget/Microsoft.AspNetCore.OpenApi@10.0.16",
+        "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16",
         "pkg:nuget/Microsoft.Data.SqlClient@7.0.2",
-        "pkg:nuget/Microsoft.Extensions.Caching.SqlServer@10.0.13",
-        "pkg:nuget/System.DirectoryServices.AccountManagement@10.0.13",
-        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13",
-        "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.13",
-        "pkg:nuget/System.Security.Cryptography.Xml@10.0.13"
+        "pkg:nuget/Microsoft.Extensions.Caching.SqlServer@10.0.16",
+        "pkg:nuget/System.DirectoryServices.AccountManagement@10.0.16",
+        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16",
+        "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.16",
+        "pkg:nuget/System.Security.Cryptography.Xml@10.0.16"
       ]
     },
     {
-      "ref": "pkg:nuget/AWSSDK.Core@4.0.102.1"
-    },
-    {
-      "ref": "pkg:nuget/AWSSDK.SecretsManager@4.0.100.11",
+      "ref": "pkg:nuget/AWSSDK.Core@4.1.100",
       "dependsOn": [
-        "pkg:nuget/AWSSDK.Core@4.0.102.1"
+        "pkg:nuget/AWSSDK.Extensions.Numerics@4.1.100",
+        "pkg:nuget/System.IO.Hashing@11.0.0"
       ]
     },
     {
-      "ref": "pkg:nuget/Azure.Core@1.54.0",
+      "ref": "pkg:nuget/AWSSDK.Extensions.Numerics@4.1.100"
+    },
+    {
+      "ref": "pkg:nuget/AWSSDK.SecretsManager@4.1.100",
       "dependsOn": [
-        "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.3",
-        "pkg:nuget/Microsoft.Identity.Client@4.83.1",
-        "pkg:nuget/Microsoft.Identity.Client.Extensions.Msal@4.83.1",
-        "pkg:nuget/System.ClientModel@1.10.0",
-        "pkg:nuget/System.Memory.Data@10.0.3"
+        "pkg:nuget/AWSSDK.Core@4.1.100"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/Azure.Core@1.64.0",
+      "dependsOn": [
+        "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.10",
+        "pkg:nuget/Microsoft.Identity.Client@4.90.0",
+        "pkg:nuget/Microsoft.Identity.Client.Extensions.Msal@4.90.0",
+        "pkg:nuget/System.ClientModel@1.16.0",
+        "pkg:nuget/System.Memory.Data@10.0.10"
       ]
     },
     {
       "ref": "pkg:nuget/Azure.Identity@1.21.0",
       "dependsOn": [
-        "pkg:nuget/Azure.Core@1.54.0"
+        "pkg:nuget/Azure.Core@1.64.0"
       ]
     },
     {
-      "ref": "pkg:nuget/Azure.Security.KeyVault.Secrets@4.11.1",
+      "ref": "pkg:nuget/Azure.Security.KeyVault.Secrets@4.12.0",
       "dependsOn": [
-        "pkg:nuget/Azure.Core@1.54.0"
+        "pkg:nuget/Azure.Core@1.64.0"
       ]
     },
     {
@@ -2123,7 +2202,7 @@
       "ref": "pkg:nuget/ClosedXML@0.105.1",
       "dependsOn": [
         "pkg:nuget/ClosedXML.Parser@2.0.0",
-        "pkg:nuget/DocumentFormat.OpenXml@3.1.1",
+        "pkg:nuget/DocumentFormat.OpenXml@3.5.1",
         "pkg:nuget/ExcelNumberFormat@1.1.0",
         "pkg:nuget/RBush.Signed@4.0.0",
         "pkg:nuget/SixLabors.Fonts@1.0.0"
@@ -2133,35 +2212,35 @@
       "ref": "pkg:nuget/CsvHelper@33.1.0"
     },
     {
-      "ref": "pkg:nuget/Dapper@2.1.79"
+      "ref": "pkg:nuget/Dapper@2.1.100"
     },
     {
-      "ref": "pkg:nuget/DocumentFormat.OpenXml.Framework@3.1.1",
+      "ref": "pkg:nuget/DocumentFormat.OpenXml.Framework@3.5.1",
       "dependsOn": [
-        "pkg:nuget/System.IO.Packaging@8.0.1"
+        "pkg:nuget/System.IO.Packaging@10.0.2"
       ]
     },
     {
-      "ref": "pkg:nuget/DocumentFormat.OpenXml@3.1.1",
+      "ref": "pkg:nuget/DocumentFormat.OpenXml@3.5.1",
       "dependsOn": [
-        "pkg:nuget/DocumentFormat.OpenXml.Framework@3.1.1"
+        "pkg:nuget/DocumentFormat.OpenXml.Framework@3.5.1"
       ]
     },
     {
       "ref": "pkg:nuget/ExcelNumberFormat@1.1.0"
     },
     {
-      "ref": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.20.1",
+      "ref": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.23.1",
       "dependsOn": [
-        "pkg:nuget/ITfoxtec.Identity.Saml2@4.20.1",
-        "pkg:nuget/Newtonsoft.Json@13.0.3"
+        "pkg:nuget/ITfoxtec.Identity.Saml2@4.23.1",
+        "pkg:nuget/Newtonsoft.Json@13.0.4"
       ]
     },
     {
-      "ref": "pkg:nuget/ITfoxtec.Identity.Saml2@4.20.1",
+      "ref": "pkg:nuget/ITfoxtec.Identity.Saml2@4.23.1",
       "dependsOn": [
-        "pkg:nuget/Microsoft.IdentityModel.Tokens.Saml@8.18.0",
-        "pkg:nuget/System.ServiceModel.Primitives@10.0.652802"
+        "pkg:nuget/Microsoft.IdentityModel.Tokens.Saml@8.23.0",
+        "pkg:nuget/System.ServiceModel.Primitives@10.1.0"
       ]
     },
     {
@@ -2171,28 +2250,28 @@
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.AspNetCore.Authentication.Negotiate@10.0.13",
+      "ref": "pkg:nuget/Microsoft.AspNetCore.Authentication.Negotiate@10.0.16",
       "dependsOn": [
-        "pkg:nuget/System.DirectoryServices.Protocols@10.0.13"
+        "pkg:nuget/System.DirectoryServices.Protocols@10.0.16"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.13",
+      "ref": "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.16",
       "dependsOn": [
         "pkg:nuget/Microsoft.IdentityModel.Protocols.OpenIdConnect@8.19.2"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.AspNetCore.OpenApi@10.0.13",
+      "ref": "pkg:nuget/Microsoft.AspNetCore.OpenApi@10.0.16",
       "dependsOn": [
-        "pkg:nuget/Microsoft.OpenApi@2.12.2"
+        "pkg:nuget/Microsoft.OpenApi@2.13.0"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.3"
+      "ref": "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.10"
     },
     {
-      "ref": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.2"
+      "ref": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16"
     },
     {
       "ref": "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@7.0.2",
@@ -2209,50 +2288,51 @@
     {
       "ref": "pkg:nuget/Microsoft.Data.SqlClient@7.0.2",
       "dependsOn": [
-        "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.2",
+        "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16",
         "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@7.0.2",
         "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@7.0.2",
         "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@6.0.2",
         "pkg:nuget/Microsoft.IdentityModel.JsonWebTokens@8.19.2",
         "pkg:nuget/Microsoft.IdentityModel.Protocols.OpenIdConnect@8.19.2",
         "pkg:nuget/Microsoft.SqlServer.Server@1.0.0",
-        "pkg:nuget/System.Configuration.ConfigurationManager@10.0.13",
-        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13"
+        "pkg:nuget/System.Configuration.ConfigurationManager@10.0.16",
+        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.Extensions.Caching.SqlServer@10.0.13",
+      "ref": "pkg:nuget/Microsoft.Extensions.Caching.SqlServer@10.0.16",
       "dependsOn": [
         "pkg:nuget/Azure.Identity@1.21.0",
-        "pkg:nuget/Microsoft.Data.SqlClient@7.0.2"
+        "pkg:nuget/Microsoft.Data.SqlClient@7.0.2",
+        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.Identity.Client.Extensions.Msal@4.83.1",
+      "ref": "pkg:nuget/Microsoft.Identity.Client.Extensions.Msal@4.90.0",
       "dependsOn": [
-        "pkg:nuget/Microsoft.Identity.Client@4.83.1",
-        "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.13"
+        "pkg:nuget/Microsoft.Identity.Client@4.90.0",
+        "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.16"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.Identity.Client@4.83.1",
+      "ref": "pkg:nuget/Microsoft.Identity.Client@4.90.0",
       "dependsOn": [
-        "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.19.2"
+        "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.23.0"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.19.2"
+      "ref": "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.23.0"
     },
     {
       "ref": "pkg:nuget/Microsoft.IdentityModel.JsonWebTokens@8.19.2",
       "dependsOn": [
-        "pkg:nuget/Microsoft.IdentityModel.Tokens@8.19.2"
+        "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.IdentityModel.Logging@8.19.2",
+      "ref": "pkg:nuget/Microsoft.IdentityModel.Logging@8.23.0",
       "dependsOn": [
-        "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.19.2"
+        "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.23.0"
       ]
     },
     {
@@ -2265,31 +2345,31 @@
     {
       "ref": "pkg:nuget/Microsoft.IdentityModel.Protocols@8.19.2",
       "dependsOn": [
-        "pkg:nuget/Microsoft.IdentityModel.Tokens@8.19.2"
+        "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.IdentityModel.Tokens.Saml@8.18.0",
+      "ref": "pkg:nuget/Microsoft.IdentityModel.Tokens.Saml@8.23.0",
       "dependsOn": [
-        "pkg:nuget/Microsoft.IdentityModel.Tokens@8.19.2",
-        "pkg:nuget/Microsoft.IdentityModel.Xml@8.18.0"
+        "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0",
+        "pkg:nuget/Microsoft.IdentityModel.Xml@8.23.0"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.IdentityModel.Tokens@8.19.2",
+      "ref": "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0",
       "dependsOn": [
-        "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.2",
-        "pkg:nuget/Microsoft.IdentityModel.Logging@8.19.2"
+        "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16",
+        "pkg:nuget/Microsoft.IdentityModel.Logging@8.23.0"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.IdentityModel.Xml@8.18.0",
+      "ref": "pkg:nuget/Microsoft.IdentityModel.Xml@8.23.0",
       "dependsOn": [
-        "pkg:nuget/Microsoft.IdentityModel.Tokens@8.19.2"
+        "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0"
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.OpenApi@2.12.2"
+      "ref": "pkg:nuget/Microsoft.OpenApi@2.13.0"
     },
     {
       "ref": "pkg:nuget/Microsoft.SqlServer.Server@1.0.0"
@@ -2298,11 +2378,11 @@
       "ref": "pkg:nuget/MimeKit@4.17.0",
       "dependsOn": [
         "pkg:nuget/BouncyCastle.Cryptography@2.6.2",
-        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13"
+        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
       ]
     },
     {
-      "ref": "pkg:nuget/Newtonsoft.Json@13.0.3"
+      "ref": "pkg:nuget/Newtonsoft.Json@13.0.4"
     },
     {
       "ref": "pkg:nuget/RBush.Signed@4.0.0"
@@ -2311,58 +2391,61 @@
       "ref": "pkg:nuget/SixLabors.Fonts@1.0.0"
     },
     {
-      "ref": "pkg:nuget/System.ClientModel@1.10.0",
+      "ref": "pkg:nuget/System.ClientModel@1.16.0",
       "dependsOn": [
-        "pkg:nuget/System.Memory.Data@10.0.3"
+        "pkg:nuget/System.Memory.Data@10.0.10"
       ]
     },
     {
-      "ref": "pkg:nuget/System.Configuration.ConfigurationManager@10.0.13",
+      "ref": "pkg:nuget/System.Configuration.ConfigurationManager@10.0.16",
       "dependsOn": [
-        "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.13"
+        "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.16"
       ]
     },
     {
-      "ref": "pkg:nuget/System.DirectoryServices.AccountManagement@10.0.13",
+      "ref": "pkg:nuget/System.DirectoryServices.AccountManagement@10.0.16",
       "dependsOn": [
-        "pkg:nuget/System.Configuration.ConfigurationManager@10.0.13",
-        "pkg:nuget/System.DirectoryServices@10.0.13",
-        "pkg:nuget/System.DirectoryServices.Protocols@10.0.13"
+        "pkg:nuget/System.Configuration.ConfigurationManager@10.0.16",
+        "pkg:nuget/System.DirectoryServices@10.0.16",
+        "pkg:nuget/System.DirectoryServices.Protocols@10.0.16"
       ]
     },
     {
-      "ref": "pkg:nuget/System.DirectoryServices.Protocols@10.0.13"
+      "ref": "pkg:nuget/System.DirectoryServices.Protocols@10.0.16"
     },
     {
-      "ref": "pkg:nuget/System.DirectoryServices@10.0.13"
+      "ref": "pkg:nuget/System.DirectoryServices@10.0.16"
     },
     {
       "ref": "pkg:nuget/System.IdentityModel.Tokens.Jwt@8.19.2",
       "dependsOn": [
         "pkg:nuget/Microsoft.IdentityModel.JsonWebTokens@8.19.2",
-        "pkg:nuget/Microsoft.IdentityModel.Tokens@8.19.2"
+        "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0"
       ]
     },
     {
-      "ref": "pkg:nuget/System.IO.Packaging@8.0.1"
+      "ref": "pkg:nuget/System.IO.Hashing@11.0.0"
     },
     {
-      "ref": "pkg:nuget/System.Memory.Data@10.0.3"
+      "ref": "pkg:nuget/System.IO.Packaging@10.0.2"
     },
     {
-      "ref": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13"
+      "ref": "pkg:nuget/System.Memory.Data@10.0.10"
     },
     {
-      "ref": "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.13"
+      "ref": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
     },
     {
-      "ref": "pkg:nuget/System.Security.Cryptography.Xml@10.0.13",
+      "ref": "pkg:nuget/System.Security.Cryptography.ProtectedData@10.0.16"
+    },
+    {
+      "ref": "pkg:nuget/System.Security.Cryptography.Xml@10.0.16",
       "dependsOn": [
-        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13"
+        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
       ]
     },
     {
-      "ref": "pkg:nuget/System.ServiceModel.Primitives@10.0.652802"
+      "ref": "pkg:nuget/System.ServiceModel.Primitives@10.1.0"
     }
   ]
 }

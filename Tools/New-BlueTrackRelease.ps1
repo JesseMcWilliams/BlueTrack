@@ -8,7 +8,10 @@
       Checks that you're on main, the working tree is clean, main matches
       origin/main, the version is x.y.z and greater than the latest v* tag,
       neither the tag nor the release branch exists yet, and Release Notes'
-      Unreleased section lists something. Then, on a new branch
+      Unreleased section lists something, and that no package has a known
+      vulnerability (Tools\Test-BlueTrackDependencies.ps1, D-394: dotnet and
+      npm; it also lists the available updates, which don't stop a release).
+      Then, on a new branch
       YYYY-MM-DD-release-v<Version>:
         - sets <Version> in App/Api/BlueTrack.Api.csproj, and the VERSION file
           at the repo root (D-311);
@@ -47,6 +50,10 @@
     create the GitHub release (step 2).
 .PARAMETER Tag
     Step 2: tag the merged release on origin/main.
+.PARAMETER AcceptAdvisory
+    Step 1: advisory IDs (GHSA-...) the dependency check may find without
+    stopping the release, for one with no fix yet. They're named in the pull
+    request; say there why each is accepted.
 .PARAMETER Remote
     The remote to check against and push to (default origin).
 .EXAMPLE
@@ -61,6 +68,7 @@ param(
     [Parameter(Mandatory)] [ValidatePattern('^\d+\.\d+\.\d+$')] [string]$Version,
     [Parameter(ParameterSetName = 'Prepare')] [ValidatePattern('^\d{4}-\d{2}-\d{2}$')] [string]$Date = (Get-Date -Format 'yyyy-MM-dd'),
     [Parameter(ParameterSetName = 'Tag', Mandatory)] [switch]$Tag,
+    [Parameter(ParameterSetName = 'Prepare')] [string[]]$AcceptAdvisory = @(),
     [switch]$Push,
     [string]$Remote = 'origin'
 )
@@ -336,6 +344,14 @@ $ErrorActionPreference = $previous
 if ($docxCode -ne 0) { Exit-Release "python ($($python.Source)) can't import docx; run: pip install python-docx" }
 Write-Step "python with python-docx: $($python.Source)"
 
+# D-394: every release checks its packages for known vulnerabilities and updates.
+$dependencyCheck = Join-Path $PSScriptRoot 'Test-BlueTrackDependencies.ps1'
+& $dependencyCheck -AcceptAdvisory $AcceptAdvisory
+if ($LASTEXITCODE -ne 0) {
+    Exit-Release 'a package has a known vulnerability (listed above). Update it first, or name its advisory in -AcceptAdvisory if it has no fix yet.'
+}
+Write-Step $(if ($AcceptAdvisory.Count -gt 0) { "dependency check passed, accepting $($AcceptAdvisory -join ', ')" } else { 'dependency check passed: no known vulnerabilities' })
+
 if ($Push) { Assert-GhReady }
 
 # Step 1: changes. Release Notes are written twice: the released section first
@@ -427,6 +443,8 @@ if ($Push) {
         try {
             $body = @(
                 "Release $tagName ($Date): sets <Version> to $Version, moves the Unreleased release notes to $Version, rebuilds Published_Docs and writes the SBOMs (Sbom/).",
+                '',
+                $(if ($AcceptAdvisory.Count -gt 0) { "Dependency check (Tools\Test-BlueTrackDependencies.ps1): passed, accepting $($AcceptAdvisory -join ', '); say why below." } else { 'Dependency check (Tools\Test-BlueTrackDependencies.ps1): no known vulnerabilities.' }),
                 '',
                 "After merging, tag and publish it: Tools\New-BlueTrackRelease.ps1 -Version $Version -Tag -Push"
             ) -join "`n"

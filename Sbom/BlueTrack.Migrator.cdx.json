@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-18T16:11:27Z",
+    "timestamp": "2026-12-18T00:08:17Z",
     "tools": {
       "components": [
         {
@@ -897,20 +897,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13",
+      "bom-ref": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "System.Security.Cryptography.Pkcs",
-      "version": "10.0.13",
+      "version": "10.0.16",
       "description": "Provides support for PKCS and CMS algorithms.\n\nCommonly Used Types:\nSystem.Security.Cryptography.Pkcs.EnvelopedCms",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "287EBDDA7D50947E352C62C28ADD71012C60F50124CBD558F0D383BFA83357F7941C55D54EF4432C9CACB0C19A3314BD59F217C899D22E0C5E23C3FCF9D74B8A"
+          "content": "B7FAAE6A8B63E737AC6F76C91A6D51903086884910F2C5986B9117F7ACE7AA1DCF4CC325C2E1C9726C65E9F5AFA13490C73318E3108BE82E860425B1165AE079"
         }
       ],
       "licenses": [
@@ -921,7 +921,7 @@
         }
       ],
       "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13",
+      "purl": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -978,7 +978,7 @@
       "dependsOn": [
         "pkg:nuget/dbup-sqlserver@7.2.0",
         "pkg:nuget/Microsoft.Data.SqlClient@7.0.2",
-        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13"
+        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
       ]
     },
     {
@@ -1021,7 +1021,7 @@
         "pkg:nuget/Microsoft.IdentityModel.Protocols.OpenIdConnect@8.16.0",
         "pkg:nuget/Microsoft.SqlServer.Server@1.0.0",
         "pkg:nuget/System.Configuration.ConfigurationManager@9.0.13",
-        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13"
+        "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
       ]
     },
     {
@@ -1115,7 +1115,7 @@
       ]
     },
     {
-      "ref": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13"
+      "ref": "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.16"
     },
     {
       "ref": "pkg:nuget/System.Security.Cryptography.ProtectedData@9.0.13"

@@ -29,6 +29,7 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Fixed
 
+- **Security updates.** .NET packages updated to 10.0.16 (a high-severity denial of service, CVE-2026-128145), and the web app's translation library (vue-i18n) to a version without its high-severity advisory. The build and test tools (Vite, Vitest) were moved to their current versions, which fixes their advisories; they aren't part of what's installed. Several other packages took minor updates.
 - **A restart or recycle no longer signs everyone out.** The keys that protect the sign-in cookie are now kept in the BlueTrack database (new table `web.data_protection_key`, encrypted for the server with Windows DPAPI) instead of only in memory. Updating to this version signs everyone out once. A database restored on a different server signs everyone out once too, because its keys can only be read on the original server.
 - **Fewer "CPM activity not read (302)" warnings after a pull.** When PVWA redirects one of these calls, BlueTrack now tries it once more before warning, and does the same for a CyberArk Application's authentication methods. A warning that remains now says where PVWA redirected the call to, which helps find a load balancer that sends calls to another PVWA.
 - **"Include CyberArk's built-in Safes" can now be turned on.** Saving the CyberArk sources page always stored it as off, so pulls never read the Vault's built-in Safes. Turn it on again if you had chosen it. (Admin > Data Sources)
@@ -37,6 +38,8 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Upgrading
 
+- **Install the .NET 10.0.16 Hosting Bundle on the server** before or with this upgrade. It fixes a denial-of-service vulnerability in .NET itself (CVE-2026-128145), so updating BlueTrack's packages alone isn't enough. The installer now counts an older runtime as missing and offers to install the current one; installing it restarts IIS. Check with `dotnet --list-runtimes` (`Microsoft.AspNetCore.App 10.0.16` or higher).
+- **Node.js 22.12 or later** is now needed where the installer builds the web app (its build tools were updated for security fixes). The installer counts an older Node.js as missing and offers to install the current LTS.
 - The upgrade adds database script 88 (the settings for removing old data, the date an account was first seen deleted in its source, and the record of each removal); the installer applies it. Accounts already deleted in their source count from the day of the upgrade. Nothing is removed until you set the new settings.
 
 ## 1.5.5 (2026-11-18)
