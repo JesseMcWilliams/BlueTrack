@@ -170,8 +170,9 @@ describe('Progress Rules and Blueprint Stages', () => {
     expect(boxes[2].element.checked).toBe(true)   // the value picked before is kept
     await boxes[1].setValue(true)
 
+    // D-410: a list doesn't fit Contains, so it starts afresh.
     await operatorSelect.setValue('Contains')
-    expect(wrapper.find('.condition input[list="progress-rule-sources"]').element.value).toBe('SELFHOSTED, PRIVCLOUD')
+    expect(wrapper.find('.condition input[list="progress-rule-sources"]').element.value).toBe('')
     expect(wrapper.findAll('#progress-rule-sources option').map(o => o.attributes('value'))).toEqual(['DISCOVERY', 'PRIVCLOUD', 'SELFHOSTED'])
   })
 
@@ -207,6 +208,44 @@ describe('Progress Rules and Blueprint Stages', () => {
     await flushPromises()
     const preview = JSON.parse(globalThis.fetch.mock.calls.find(([url]) => url === '/api/admin/progress-rules/preview')[1].body)
     expect(preview.conditions).toEqual([{ fieldName: 'LastVerified', operator: 'WithinDays', value: '7' }])
+  })
+
+  // D-410 (a customer's request): changing only the operator starts the value afresh when it no longer fits.
+  it('changing only the operator keeps a value that still fits, and starts one that does not afresh', async () => {
+    const textField = [{ fieldName: 'Folder', kind: 'Text', operators: ['Equals', 'NotEquals', 'In', 'IsEmpty'] }, { fieldName: 'Source', kind: 'Text', operators: ['Equals', 'In'] }, ...fields]
+    globalThis.fetch = vi.fn((url) => {
+      if (url === '/api/admin/blueprint-stages') return Promise.resolve(jsonResponse(stages))
+      if (url === '/api/admin/progress-rules/fields') return Promise.resolve(jsonResponse(textField))
+      if (url === '/api/admin/progress-rules/sources') return Promise.resolve(jsonResponse(sources))
+      return Promise.resolve(jsonResponse(null, { ok: false, status: 404 }))
+    })
+    const wrapper = mount(ProgressRuleEdit, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+
+    const [fieldSelect, operatorSelect] = wrapper.findAll('.condition select')
+    await fieldSelect.setValue('Folder')
+    const valueBox = () => wrapper.find('.condition input[type="text"]')
+    await valueBox().setValue('Root')
+    await operatorSelect.setValue('NotEquals')
+    expect(valueBox().element.value).toBe('Root')        // still one value
+    await operatorSelect.setValue('In')
+    expect(valueBox().element.value).toBe('Root')        // a list of one
+    await valueBox().setValue('Root, Apps')
+    await operatorSelect.setValue('Equals')
+    expect(valueBox().element.value).toBe('')            // a list doesn't fit Equals
+    await valueBox().setValue('Root')
+    await operatorSelect.setValue('IsEmpty')
+    expect(valueBox().exists()).toBe(false)
+    await operatorSelect.setValue('Equals')
+    expect(valueBox().element.value).toBe('')            // nothing is carried back from Is empty
+
+    // A Source condition back on Equals picks the first source system again.
+    await fieldSelect.setValue('Source')
+    await operatorSelect.setValue('In')
+    await wrapper.findAll('.source-values input[type="checkbox"]')[0].setValue(true)
+    await wrapper.findAll('.source-values input[type="checkbox"]')[1].setValue(true)
+    await operatorSelect.setValue('Equals')
+    expect(wrapper.find('.condition select.source-value').element.value).toBe('DISCOVERY')
   })
 
   // D-359: when the rules last ran, when each last applied, and what it applied to.
