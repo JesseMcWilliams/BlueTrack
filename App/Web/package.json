@@ -16,7 +16,7 @@
     "vue": "^3.5.48",
     "vue-chartjs": "^5.3.4",
     "vue-i18n": "^11.5.2",
-    "vue-router": "^5.7.5"
+    "vue-router": "^5.7.6"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.2",

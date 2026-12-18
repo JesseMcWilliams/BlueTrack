@@ -140,7 +140,7 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 | Project | Package | Version | Purpose |
 |---|---|---|---|
 | Web | vue | ^3.5.48 | UI framework (Composition API) |
-| Web | vue-router | ^5.7.5 | Client-side routing |
+| Web | vue-router | ^5.7.6 | Client-side routing |
 | Web | pinia | ^4.1.1 | State stores (rights, theme, page size) |
 | Web | @vue/devtools-api | ^8.2.1 | Required peer of Pinia 4 (D-396) |
 | Web | chart.js | ^4.5.1 | Canvas charts on Reports > Trends (D-221). MIT. Brings `@kurkle/color` (MIT) |
