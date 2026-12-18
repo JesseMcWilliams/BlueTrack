@@ -5,11 +5,11 @@
 ## 1. Where things stand
 
 - **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-405.
-- **`main`** is at `cd9c8ec` (PR #355) plus this handoff update's PR. CI green.
-- **Dev site** runs `1.5.5-dev.85+cd9c8ec` (PR #355, built with SDK 10.0.405 and Node.js 26.15.1). The health check passes 16 of 16; the six live checks pass. Notifications SMTP is not configured there.
+- **`main`** is at `217f20e` (PR #358) plus this handoff update's PR. CI green.
+- **Dev site** runs `1.5.5-dev.93+217f20e` (PR #358, built with SDK 10.0.405 and Node.js 26.15.1; includes AWSSDK.SecretsManager 4.1.100.1). The health check passes 16 of 16; the six live checks pass. Notifications SMTP is not configured there.
 - **Decision register:** last **D-405**; next **D-406**. **Database scripts:** last `88`; next `89`. Manual scripts: last `10`.
 - **No open PRs. `main` is the only branch**, locally and on GitHub: the user had every merged branch deleted (2026-12-18); merge with `gh pr merge N --merge --delete-branch` to keep it so. The worktree `C:\Code\BlueTrack-wt` is removed; make a new one for parallel work if needed.
-- **The dependency-upgrade loop is finished** (the user, 2026-12-17: upgrade each newer major the check lists, test, move on). **.NET 11: not taken** (D-402, the user, 2026-12-18): the ASP.NET Core 11.0.1 packages target only `net11.0`, and .NET 11 (STS) ends support on the same date as .NET 10 LTS (2028-11-14), so BlueTrack stays on .NET 10. The dependency check (extended by D-403) lists no vulnerabilities and no in-major updates; it still lists the twelve Microsoft packages at 11.0.1, `actions/checkout` v7 and `@cyclonedx/cyclonedx-npm` 7.
+- **The dependency-upgrade loop is finished** (the user, 2026-12-17: upgrade each newer major the check lists, test, move on). **.NET 11: not taken** (D-402, the user, 2026-12-18): the ASP.NET Core 11.0.1 packages target only `net11.0`, and .NET 11 (STS) ends support on the same date as .NET 10 LTS (2028-11-14), so BlueTrack stays on .NET 10. `Test-BlueTrackDependencies.ps1 -RequireLatest` (D-403, D-404) passes: no vulnerabilities, everything on its latest version, the twelve Microsoft 11.0.1 packages deferred (D-402). `actions/checkout` v7.0.1 and `@cyclonedx/cyclonedx-npm` 7.0.1 are taken (D-405); CI ran green on checkout v7.
 
 ## 2. What the 2026-12-18 session delivered
 
@@ -30,6 +30,7 @@
 | #356 | Handoff update for #353 to #355. | |
 | #357 | **Releases require every package on its latest version**: `-RequireLatest` (exit 2) and `Tools/dependency-deferrals.json` (.NET 11 deferred, D-402); the release tool runs `npm ci` and `dotnet restore` first. Tested in a scratch clone (stopped as it should, then passed with test deferrals). It found **AWSSDK.SecretsManager 4.1.100.1**, taken. | D-404 |
 | #358 | **`actions/checkout` v7.0.1** (runner v2.338.2 meets v5's minimum; no trigger or git use v6 or v7 changes) and **`@cyclonedx/cyclonedx-npm` 7.0.1** (`--sv 1.6` kept; Web SBOM components unchanged). API SBOM brought up to AWSSDK 4.1.100.1. | D-405 |
+| #359 | This handoff update (#357, #358, the dev deploy). | |
 
 **On the build server (not in the repo), with the user's approval:**
 
@@ -45,7 +46,7 @@
 
 Nothing is in progress. Candidates, for the user to choose:
 
-1. **Release 1.5.6** when the user asks (ask first). The release tool runs the dependency check (D-394).
+1. **Release 1.5.6** when the user asks (ask first). The release tool runs `npm ci`, `dotnet restore` and the dependency check with `-RequireLatest` (D-394, D-404), and stops on a vulnerability or an update not taken.
 2. Nothing blocks 1.5.6's dependency check: `actions/checkout` v7 and `@cyclonedx/cyclonedx-npm` 7 are taken (D-405); .NET 11 is deferred in `Tools/dependency-deferrals.json` (D-402; revisit with .NET 12 LTS). New releases may appear before then: the release tool says what to take.
 3. The customer's requests in the backlog (section 4, item 6).
 
