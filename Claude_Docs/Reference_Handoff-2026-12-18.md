@@ -4,10 +4,10 @@
 
 ## 1. Where things stand
 
-- **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-403.
+- **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-404.
 - **`main`** is at `cd9c8ec` (PR #355) plus this handoff update's PR. CI green.
 - **Dev site** runs `1.5.5-dev.85+cd9c8ec` (PR #355, built with SDK 10.0.405 and Node.js 26.15.1). The health check passes 16 of 16; the six live checks pass. Notifications SMTP is not configured there.
-- **Decision register:** last **D-403**; next **D-404**. **Database scripts:** last `88`; next `89`. Manual scripts: last `10`.
+- **Decision register:** last **D-404**; next **D-405**. **Database scripts:** last `88`; next `89`. Manual scripts: last `10`.
 - **No open PRs. `main` is the only branch**, locally and on GitHub: the user had every merged branch deleted (2026-12-18); merge with `gh pr merge N --merge --delete-branch` to keep it so. The worktree `C:\Code\BlueTrack-wt` is removed; make a new one for parallel work if needed.
 - **The dependency-upgrade loop is finished** (the user, 2026-12-17: upgrade each newer major the check lists, test, move on). **.NET 11: not taken** (D-402, the user, 2026-12-18): the ASP.NET Core 11.0.1 packages target only `net11.0`, and .NET 11 (STS) ends support on the same date as .NET 10 LTS (2028-11-14), so BlueTrack stays on .NET 10. The dependency check (extended by D-403) lists no vulnerabilities and no in-major updates; it still lists the twelve Microsoft packages at 11.0.1, `actions/checkout` v7 and `@cyclonedx/cyclonedx-npm` 7.
 
@@ -27,6 +27,8 @@
 | #353 | Handoff update for #352. | |
 | #354 | vue-router 5.7.6; `npm update` in `App/Web` (ten indirect packages behind their ranges: minimatch 11.0.18, ws 8.23.4 and others). | D-403 |
 | #355 | **The dependency check covers more**: indirect npm packages; this machine's Node.js, .NET SDK and ASP.NET Core runtime (a missed security release fails it, with an ID such as `Node.js-26.15.0` for `-AcceptAdvisory`); the tools in `dotnet-tools.json` and `New-BlueTrackSbom.ps1`; GitHub Actions pinned by commit. Tested on a copy pretending old versions. Also the @babel/parser patches. | D-403 |
+| #356 | Handoff update for #353 to #355. | |
+| #357 | **Releases require every package on its latest version**: `-RequireLatest` (exit 2) and `Tools/dependency-deferrals.json` (.NET 11 deferred, D-402); the release tool runs `npm ci` and `dotnet restore` first. Tested in a scratch clone (stopped as it should, then passed with test deferrals). It found **AWSSDK.SecretsManager 4.1.100.1**, taken. | D-404 |
 
 **On the build server (not in the repo), with the user's approval:**
 
@@ -43,7 +45,7 @@
 Nothing is in progress. Candidates, for the user to choose:
 
 1. **Release 1.5.6** when the user asks (ask first). The release tool runs the dependency check (D-394).
-2. The newer majors D-402 noted: `@cyclonedx/cyclonedx-npm` 7 and `actions/checkout` v7, when the user wants them. (.NET 11 is decided against; revisit with .NET 12 LTS.)
+2. **Decide `@cyclonedx/cyclonedx-npm` 7 and `actions/checkout` v7 before 1.5.6:** a release now stops on them (D-404) until each is taken or deferred in `Tools/dependency-deferrals.json` by the user's choice. (.NET 11 is deferred there, D-402; revisit with .NET 12 LTS.)
 3. The customer's requests in the backlog (section 4, item 6).
 
 ## 4. Open items
@@ -64,7 +66,7 @@ The backlog (`Planning_Backlog.md`) has the full list.
 All are in `CLAUDE.md` or the docs it links. The lists in the archived handoffs still apply.
 
 - **Working rule:** after each coding step, without asking: commit, run the full tests, push, open a PR into `main`, merge it once CI passes (`gh pr checks N --watch`, then `gh pr merge N --merge`), and move on. **Still ask** before a release or a message to a customer, and before anything outside the repo and the dev site (the lab Vault, deleting files on the server).
-- **Every release checks for security issues and updates** (D-394): `Tools/Test-BlueTrackDependencies.ps1`, run alone (alongside `dotnet test` it can't parse `dotnet list`). Its npm lists read the installed `node_modules`: run `npm ci` in `App/Web` and `App/E2E` first, or it shows updates already made.
+- **Every release checks for security issues and requires everything on its latest version** (D-394, D-404): the release tool runs `npm ci`, `dotnet restore` and `Tools/Test-BlueTrackDependencies.ps1 -RequireLatest` (exit 1 a vulnerability, 2 an update not taken and not deferred). A deferral in `Tools/dependency-deferrals.json` needs the user's decision. Run the check alone (alongside `dotnet test` it can't parse `dotnet list`); by hand, run `npm ci` in `App/Web` and `App/E2E` first, or it shows updates already made.
 - **`dotnet add package` reformats the `.csproj`** (it collapsed the multi-line `BlueTrackStampVersion` target): change the version line by hand instead.
 - **`New-BlueTrackSbom.ps1`** rewrites the timestamp of every SBOM; commit only the SBOMs whose components changed.
 - **A full C: drive** breaks builds, the dependency check, a test, and the lab Vault, with errors that don't say "disk full". Check free space first when several unrelated things fail.
