@@ -19,6 +19,8 @@ public sealed class TargetSummary
     /// <summary>D-229: the primary target this one is linked to, if it is.</summary>
     public int? LinkedToTargetKey { get; init; }
     public string? LinkedToTargetName { get; init; }
+    /// <summary>D-407: its accounts (not deleted), with those of the targets linked to it; what the Accounts list shows for ?target=.</summary>
+    public int AccountCount { get; init; }
     /// <summary>D-229: the targets linked to this one (filled on the single-target GET only).</summary>
     public IReadOnlyList<LinkedTargetSummary> LinkedTargets { get; init; } = [];
 }

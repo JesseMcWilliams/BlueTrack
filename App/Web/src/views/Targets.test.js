@@ -345,4 +345,24 @@ describe('Targets.vue', () => {
     expect(badge.attributes('href')).toBe('/targets/1')
     expect(badge.attributes('title')).toBe('Linked to target web01')
   })
+
+  // D-407: each target's accounts, opening them on Accounts.
+  it('shows each target\'s account count, linking to its accounts on Accounts', async () => {
+    mockInitialLoad({ targets: [{ ...sampleTarget, accountCount: 1234 }, { ...sampleTarget, targetKey: 2, targetName: 'web02', accountCount: 0 }] })
+    const router = makeRouter()
+    router.addRoute({ path: '/accounts', name: 'account-progress-list', component: { template: '<div />' } })
+    const wrapper = mount(Targets, { global: { plugins: [router] } })
+    await flushPromises()
+
+    const headers = wrapper.findAll('thead th').map(th => th.text())
+    const col = headers.findIndex(h => h.startsWith('Accounts'))
+    expect(col).toBeGreaterThan(-1)
+    const [first, second] = wrapper.findAll('tbody tr').map(tr => tr.findAll('td'))
+    const link = first[col].get('a')
+    expect(link.attributes('href')).toBe('/accounts?target=1')
+    expect(link.text()).toBe('1,234')
+    expect(link.attributes('aria-label')).toBe('1,234 accounts on web01')
+    expect(second[col].find('a').exists()).toBe(false)
+    expect(second[col].text()).toBe('0')
+  })
 })

@@ -20,6 +20,9 @@
 // D-229: a linked target shows the target it's linked to; a primary lists
 // its linked targets. Unlink (POST /api/admin/targets/{key}/unlink, asked
 // first) is offered on both; a pair is never linked again automatically.
+//
+// D-407: the target's accounts (web.account_target_map: from the account's address, an import or a feed), the first
+// ACCOUNTS_SHOWN of them, with a link to all of them on Accounts (?target=), as a Safe's page does (D-308).
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useListStateStore } from '../stores/listState'
@@ -29,6 +32,7 @@ import Combobox from '../components/Combobox.vue'
 import { confirmDelete } from '../composables/useConfirmDialog'
 import { formatShortDate } from '../utils/formatLocale'
 import { byLabel } from '../utils/sortOptions'
+import { formatCount } from '../utils/formatCount'
 
 const { t } = useI18n()
 
@@ -58,6 +62,11 @@ const links = ref({ linkedToTargetKey: null, linkedToTargetName: null, linkedTar
 const unlinkError = ref(null)
 const linkChoice = ref(null)
 const linkError = ref(null)
+
+const ACCOUNTS_SHOWN = 50
+const accounts = ref([])
+const accountCount = ref(0)
+const accountsError = ref(null)
 
 function addIdentifierRow() {
   editing.value.identifiers.push({ identifierType: identifierTypes.value[0]?.identifierType ?? '', identifierValue: '' })
@@ -111,8 +120,24 @@ async function fetchTarget(key) {
 async function loadTarget() {
   const target = await fetchTarget(props.targetKey)
   const { linkedToTargetKey, linkedToTargetName, linkedTargets, ...fields } = target
+  delete fields.accountCount   // D-407: shown, not saved
   editing.value = { ...fields, identifiers: target.identifiers.map(i => ({ ...i })) }
   links.value = { linkedToTargetKey, linkedToTargetName, linkedTargets: linkedTargets ?? [] }
+  await loadAccounts()
+}
+
+// D-407: the Accounts list's own query, filtered by this target. Non-fatal: the form still works without it.
+async function loadAccounts() {
+  accountsError.value = null
+  try {
+    const params = new URLSearchParams({ target: String(props.targetKey), sort: 'userName:asc', page: '1', pageSize: String(ACCOUNTS_SHOWN) })
+    const response = await fetch(`/api/account-progress?${params.toString()}`)
+    if (!response.ok) throw new Error(t('common.requestFailed', { status: response.status }))
+    accountCount.value = Number(response.headers.get('X-Filtered-Count') ?? 0)
+    accounts.value = await response.json()
+  } catch (err) {
+    accountsError.value = t('pages.targetEdit.accountsFailed', { error: err.message })
+  }
 }
 
 // D-245: the typeahead lists primaries only (linked targets are left out of it); this target is dropped from it here.
@@ -263,6 +288,37 @@ function cancel() {
           <router-link :to="{ name: 'target-edit', params: { targetKey: links.linkedToTargetKey } }">{{ links.linkedToTargetName }}</router-link>
         </p>
         <p><button type="button" @click="unlink(props.targetKey, editing.targetName, links.linkedToTargetName)">{{ t('pages.targetEdit.unlink') }}</button></p>
+      </section>
+      <section>
+        <h3>{{ t('pages.targetEdit.accountsHeading') }}</h3>
+        <p v-if="accountsError" role="alert">{{ accountsError }}</p>
+        <template v-else>
+          <p>{{ t(links.linkedTargets.length ? 'pages.targetEdit.accountsIntroLinked' : 'pages.targetEdit.accountsIntro') }}</p>
+          <p v-if="accounts.length === 0">{{ t('pages.targetEdit.noAccounts') }}</p>
+          <template v-else>
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ t('pages.targetEdit.colUsername') }}</th><th>{{ t('pages.targetEdit.colAddress') }}</th><th>{{ t('pages.targetEdit.colSafe') }}</th>
+                  <th>{{ t('pages.targetEdit.colStage') }}</th><th>{{ t('pages.targetEdit.colStatus') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="account in accounts" :key="account.accountKey">
+                  <td><router-link :to="{ name: 'account-progress-detail', params: { accountKey: account.accountKey } }">{{ account.userName || account.accountName }}</router-link></td>
+                  <td>{{ account.address }}</td>
+                  <td>{{ account.safeName }}</td>
+                  <td>{{ account.stageName }}</td>
+                  <td>{{ account.statusName }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              <template v-if="accountCount > accounts.length">{{ t('pages.targetEdit.accountsShowingFirst', { shown: formatCount(accounts.length), count: formatCount(accountCount) }) + ' ' }}</template>
+              <router-link :to="{ name: 'account-progress-list', query: { target: String(props.targetKey) } }">{{ t('pages.targetEdit.accountsShowAll') }}</router-link>
+            </p>
+          </template>
+        </template>
       </section>
       <section v-if="links.linkedTargets.length">
         <h3>{{ t('pages.targetEdit.linkedTargetsHeading') }}</h3>

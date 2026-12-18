@@ -309,4 +309,63 @@ describe('TargetEdit.vue', () => {
     await flushPromises()
     expect(createWrapper.text()).not.toContain('Link to another target')
   })
+
+  // D-407: the target's accounts, the first 50, with a link to all of them on Accounts.
+  describe('accounts on the target', () => {
+    function mockWithAccounts(accounts, filteredCount, { ok = true } = {}) {
+      globalThis.fetch = vi.fn((url) => {
+        if (url === '/api/applications') return Promise.resolve(jsonResponse([]))
+        if (url === '/api/admin/targets/identifier-types') return Promise.resolve(jsonResponse(identifierTypes))
+        if (url === '/api/admin/targets/target-types') return Promise.resolve(jsonResponse(targetTypes))
+        if (url === `/api/admin/targets/${sampleTarget.targetKey}`) return Promise.resolve(jsonResponse({ ...sampleTarget, accountCount: filteredCount }))
+        if (url.startsWith('/api/account-progress?')) {
+          return Promise.resolve({ ok, status: ok ? 200 : 403, headers: { get: (n) => (n === 'X-Filtered-Count' ? String(filteredCount) : null) }, json: () => Promise.resolve(accounts) })
+        }
+        return Promise.resolve(jsonResponse(null, { ok: false, status: 404 }))
+      })
+    }
+
+    async function mountEdit() {
+      const router = makeRouter()
+      router.addRoute({ path: '/accounts', name: 'account-progress-list', component: { template: '<div />' } })
+      router.addRoute({ path: '/accounts/:accountKey', name: 'account-progress-detail', component: { template: '<div />' } })
+      const wrapper = mount(TargetEdit, { props: { targetKey: '5' }, global: { plugins: [router] } })
+      await flushPromises()
+      return wrapper
+    }
+
+    const account = { accountKey: 9, userName: 'admin', accountName: 'acc-admin', address: 'web01.example.com', safeName: 'LIN_Web', stageName: 'Onboarded', statusName: 'In Progress' }
+
+    it('asks for this target\'s accounts and lists them, saying how many there are', async () => {
+      mockWithAccounts([account], 120)
+      const wrapper = await mountEdit()
+
+      const call = globalThis.fetch.mock.calls.map(c => c[0]).find(u => u.startsWith('/api/account-progress?'))
+      const params = new URLSearchParams(call.split('?')[1])
+      expect(params.get('target')).toBe('5')
+      expect(params.get('pageSize')).toBe('50')
+      const row = wrapper.get('a[href="/accounts/9"]')
+      expect(row.text()).toBe('admin')
+      expect(wrapper.text()).toContain('LIN_Web')
+      expect(wrapper.text()).toContain('Showing the first 1 of 120.')
+      expect(wrapper.get('a[href="/accounts?target=5"]').text()).toBe('Show all on Accounts')
+    })
+
+    it('says so when the target has no accounts', async () => {
+      mockWithAccounts([], 0)
+      const wrapper = await mountEdit()
+      expect(wrapper.text()).toContain('No tracked accounts are on this target.')
+      expect(wrapper.find('a[href="/accounts?target=5"]').exists()).toBe(false)
+    })
+
+    it('keeps the form when the accounts can\'t be read, and never saves the count', async () => {
+      mockWithAccounts([], 0, { ok: false })
+      const wrapper = await mountEdit()
+      expect(wrapper.text()).toContain("Couldn't load the target's accounts")
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      const put = globalThis.fetch.mock.calls.find(c => c[1]?.method === 'PUT')
+      expect(JSON.parse(put[1].body)).not.toHaveProperty('accountCount')
+    })
+  })
 })

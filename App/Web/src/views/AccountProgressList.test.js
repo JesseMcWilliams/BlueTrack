@@ -647,4 +647,54 @@ describe('AccountProgressList.vue', () => {
     expect(wrapper.findAll('a').some(a => a.text() === 'no-target.example.com')).toBe(false)
     expect(wrapper.text()).toContain('no-target.example.com')
   })
+
+  // D-407: the Targets list and a target's page link here with ?target=<key>.
+  describe('one target\'s accounts', () => {
+    function mockTarget() {
+      globalThis.fetch = vi.fn((url) => {
+        if (url === '/api/account-progress/reference-data') return Promise.resolve(jsonResponse({}))
+        if (url === '/api/admin/targets/42') return Promise.resolve(jsonResponse({ targetKey: 42, targetName: 'web01' }))
+        if (url.startsWith('/api/account-progress')) return Promise.resolve(jsonResponse([sampleAccount], { totalCount: 200, filteredCount: 1 }))
+        return Promise.resolve(jsonResponse(null, { ok: false, status: 404 }))
+      })
+    }
+    const listCalls = () => globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/account-progress?'))
+
+    async function mountAt(path) {
+      const router = makeRouter()
+      await router.push(path)
+      const wrapper = mount(AccountProgressList, { global: { plugins: [router] } })
+      await flushPromises()
+      return { wrapper, router }
+    }
+
+    it('filters by the target in the address, names it with ManageTargets, and Show every target removes it', async () => {
+      useRightsStore().permissionNames = ['ManageTargets']
+      mockTarget()
+      const { wrapper, router } = await mountAt('/accounts?target=42')
+
+      expect(listCalls().at(-1)).toContain('target=42')
+      expect(wrapper.text()).toContain('Showing the accounts on target web01.')
+      expect(wrapper.get('a[href="/targets/42"]').text()).toBe('Open the target')
+
+      await wrapper.findAll('button').find(b => b.text() === 'Show every target').trigger('click')
+      await flushPromises()
+      expect(listCalls().at(-1)).not.toContain('target=')
+      expect(router.currentRoute.value.query.target).toBeUndefined()
+    })
+
+    it('shows the key, and no link, without ManageTargets', async () => {
+      mockTarget()
+      const { wrapper } = await mountAt('/accounts?target=42')
+      expect(wrapper.text()).toContain('Showing the accounts on target #42.')
+      expect(wrapper.findAll('a').some(a => a.text() === 'Open the target')).toBe(false)
+      expect(globalThis.fetch.mock.calls.some(c => c[0] === '/api/admin/targets/42')).toBe(false)
+    })
+
+    it('ignores a target in the address that is not a number', async () => {
+      mockTarget()
+      await mountAt('/accounts?target=abc')
+      expect(listCalls().at(-1)).not.toContain('target=')
+    })
+  })
 })
