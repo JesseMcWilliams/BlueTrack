@@ -6,6 +6,10 @@
     Does what the CI steps do (.github/workflows/ci.yml), against another
     database: drops it if it exists, builds the schema from Database/ with
     App/Migrator, then adds the test-only seed from Database/Test/.
+    Then sets the SIMPLE recovery model (D-401): the migrator creates the
+    database as a copy of model (FULL), and the backup tests' full backup
+    would then make its log grow on every test run, with nothing taking
+    log backups (2.2 GB by 2026-12-17).
 
     The name must start with BlueTrackTest_ (default BlueTrackTest_Local).
     BlueTrack (the real database) and BlueTrackTest (CI's) are refused.
@@ -55,6 +59,10 @@ if ($PSCmdlet.ShouldProcess("$SqlServerInstance / $DatabaseName", 'Drop and rebu
     } finally {
         Pop-Location
     }
+
+    Write-Host "Setting $DatabaseName to the SIMPLE recovery model" -ForegroundColor Cyan
+    & sqlcmd -S $SqlServerInstance -C -b -Q "ALTER DATABASE [$DatabaseName] SET RECOVERY SIMPLE;" | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "sqlcmd failed setting the recovery model of $DatabaseName (exit code $LASTEXITCODE)." }
 
     Write-Host "Done. $DatabaseName is ready." -ForegroundColor Green
     if ($DatabaseName -ne 'BlueTrackTest_Local') {

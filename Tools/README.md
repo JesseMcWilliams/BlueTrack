@@ -12,7 +12,7 @@ Each prints one line per check, `PASS`, `FAIL`, `WARN` (worth a look) or `INFO` 
 | `Test-BlueTrackLdaps.ps1` | On the host that will bind, before setting up the domain in BlueTrack | DNS, the LDAPS port, the domain controller's certificate (trusted, right name, not expired), a bind made the way BlueTrack makes it, and reading a group. |
 | `Test-BlueTrackIntegrations.ps1` | As an Admin | BlueTrack's own Test buttons: the Secrets Store lookup, the CyberArk sources, every data feed; and the break-glass setup (accounts, alert recipients, recent BreakGlassLogon events). |
 
-`Reset-BlueTrackLocalTestDb.ps1` isn't a check: it drops and rebuilds a developer's own test database, `BlueTrackTest_Local` by default (D-240), so local test runs don't collide with CI's `BlueTrackTest`. It refuses any name that doesn't start with `BlueTrackTest_`.
+`Reset-BlueTrackLocalTestDb.ps1` isn't a check: it drops and rebuilds a developer's own test database, `BlueTrackTest_Local` by default (D-240), so local test runs don't collide with CI's `BlueTrackTest`. It refuses any name that doesn't start with `BlueTrackTest_`. It sets the rebuilt database to the SIMPLE recovery model, so its log doesn't grow with every test run (D-401).
 
 `Sql\SafeAccessPolicyCheck.sql` (D-356) is a read-only query to run in the BlueTrack database (SSMS or `sqlcmd -d BlueTrack`): set a Safe's name and it shows why the Safe passes or fails its Safe access policy, member by member and rule by rule, the way the check sees it (the name it compares, the role's permissions a member lacks, the ones it holds outside the role). Send its output back with a Safe access question.
 
