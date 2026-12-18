@@ -4,12 +4,12 @@
 
 ## 1. Where things stand
 
-- **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-402.
-- **`main`** is at `98cc3cd` (PR #352) plus this handoff update's PR. CI green.
-- **Dev site** runs `1.5.5-dev.79+98cc3cd` (PR #352, built with SDK 10.0.405). The health check passes 16 of 16; the six live checks pass. Notifications SMTP is not configured there.
-- **Decision register:** last **D-402**; next **D-403**. **Database scripts:** last `88`; next `89`. Manual scripts: last `10`.
+- **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-403.
+- **`main`** is at `cd9c8ec` (PR #355) plus this handoff update's PR. CI green.
+- **Dev site** runs `1.5.5-dev.85+cd9c8ec` (PR #355, built with SDK 10.0.405 and Node.js 26.15.1). The health check passes 16 of 16; the six live checks pass. Notifications SMTP is not configured there.
+- **Decision register:** last **D-403**; next **D-404**. **Database scripts:** last `88`; next `89`. Manual scripts: last `10`.
 - **No open PRs. `main` is the only branch**, locally and on GitHub: the user had every merged branch deleted (2026-12-18); merge with `gh pr merge N --merge --delete-branch` to keep it so. The worktree `C:\Code\BlueTrack-wt` is removed; make a new one for parallel work if needed.
-- **The dependency-upgrade loop is finished** (the user, 2026-12-17: upgrade each newer major the check lists, test, move on). **.NET 11: not taken** (D-402, the user, 2026-12-18): the ASP.NET Core 11.0.1 packages target only `net11.0`, and .NET 11 (STS) ends support on the same date as .NET 10 LTS (2028-11-14), so BlueTrack stays on .NET 10. The dependency check now lists no vulnerabilities and no in-major updates; it still lists the twelve Microsoft packages at 11.0.1.
+- **The dependency-upgrade loop is finished** (the user, 2026-12-17: upgrade each newer major the check lists, test, move on). **.NET 11: not taken** (D-402, the user, 2026-12-18): the ASP.NET Core 11.0.1 packages target only `net11.0`, and .NET 11 (STS) ends support on the same date as .NET 10 LTS (2028-11-14), so BlueTrack stays on .NET 10. The dependency check (extended by D-403) lists no vulnerabilities and no in-major updates; it still lists the twelve Microsoft packages at 11.0.1, `actions/checkout` v7 and `@cyclonedx/cyclonedx-npm` 7.
 
 ## 2. What the 2026-12-18 session delivered
 
@@ -24,6 +24,9 @@
 | #350 | `Reset-BlueTrackLocalTestDb.ps1` sets the **SIMPLE** recovery model: a reset recreated the database as FULL (a copy of `model`), and after the backup tests' full backup its log grew with every run. Checked after a reset and a full test run: SIMPLE, log 72 MB. | D-401 |
 | #351 | Handoff update for #349 and #350. | |
 | #352 | **Stay on .NET 10 LTS** (above). vue 3.5.48; the CycloneDX for .NET local tool 6.2.0 to 6.3.2 (the check doesn't cover it; SBOMs regenerated, components unchanged). Checked, not taken (newer majors): `@cyclonedx/cyclonedx-npm` 7.0.1, `actions/checkout` v7.0.1. Transitive NuGet updates (IdentityModel, Azure.Core) have no advisories; not pinned. | D-402 |
+| #353 | Handoff update for #352. | |
+| #354 | vue-router 5.7.6; `npm update` in `App/Web` (ten indirect packages behind their ranges: minimatch 11.0.18, ws 8.23.4 and others). | D-403 |
+| #355 | **The dependency check covers more**: indirect npm packages; this machine's Node.js, .NET SDK and ASP.NET Core runtime (a missed security release fails it, with an ID such as `Node.js-26.15.0` for `-AcceptAdvisory`); the tools in `dotnet-tools.json` and `New-BlueTrackSbom.ps1`; GitHub Actions pinned by commit. Tested on a copy pretending old versions. Also the @babel/parser patches. | D-403 |
 
 **On the build server (not in the repo), with the user's approval:**
 
@@ -32,6 +35,7 @@
 - Removed 5 obsolete Claude Code extension versions and an old C# Dev Kit from `%USERPROFILE%\.vscode\extensions`.
 - The CyberArk lab **Vault** (`PrivateArk Server` service) had stopped after the disk filled ("ITAPE268E ... Out of space"), so PVWA couldn't log on and the 01:30 scheduled pull failed. Restarted; a pull and the Import, Load and Snapshot after it succeeded.
 - **.NET SDK 10.0.402 to 10.0.405** (the user: "install the SDK"), from Microsoft's installer, its SHA-512 checked against the release metadata and its signature valid. It replaced 10.0.402 and the 10.0.13 runtime that came with it (same 10.0.4xx band); SDK 10.0.400 and runtime 10.0.11 stay (Visual Studio's). API tests pass with it (1,660); the CI runner on this host uses it too.
+- **Node.js 26.8.1 to 26.15.1** (the user, after D-403's check found it three security releases behind): the MSI from nodejs.org, SHA-256 matched `SHASUMS256.txt`, OpenJS Foundation signature valid. npm is 11.21.3. The CI runner uses it; all tests pass on it.
 - Not done: removing the .NET 10.0.11 runtime (item 34 in the session). It is the pack of SDK 10.0.400, installed by Visual Studio; removing it would break that SDK, and it can go only through the Visual Studio Installer. (10.0.13 went with SDK 10.0.402, above.)
 
 ## 3. Next
@@ -53,7 +57,7 @@ The backlog (`Planning_Backlog.md`) has the full list.
 5. **After 1.5.6 reaches the customer:** whether the "CPM activity not read (302)" warnings stop (D-380); their worker memory with D-376; what Database Usage (D-392) shows is taking their 17 GB, and which retention values they set (suggested: 365 days deleted accounts, 730 history, 180 run logs; D-393).
 6. **The customer's other requests** (backlog): Targets list each target's accounts, a Domain field, tags; Vault group drill-down; one place for risk settings; the CyberArk Applications report drill-down; searchable help; Progress Rules operator change clearing the value.
 7. "Built, but never proven" and the environment items (SMTP to a real server, SIEM, second PVWA, remote DC), as before.
-8. **Build server housekeeping:** Claude Code extension 2.1.340 goes after a VS Code restart. The Vault's `stats.log` is 215 MB. The lab Vault shares the C: drive: a full disk stops it.
+8. **Build server housekeeping:** Claude Code extension 2.1.340 goes after a VS Code restart. The Vault's `stats.log` is 215 MB. The lab Vault shares the C: drive: a full disk stops it. github.com (git push) was unreachable from this server for a few minutes on 2026-12-18 while api.github.com worked and GitHub reported no incident; it came back on its own.
 
 ## 5. Conventions that are easy to get wrong
 
