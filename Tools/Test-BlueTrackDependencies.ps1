@@ -5,15 +5,26 @@
 .DESCRIPTION
     For each .NET project under App/ (dotnet list package --vulnerable and
     --outdated, transitive packages included) and each npm project under App/
-    (npm audit and npm outdated), lists:
+    (npm audit, npm outdated, and npm outdated --all for indirect packages
+    behind the newest version their range allows), lists:
       - known vulnerabilities, with their severity and advisory;
       - updates within the same major version (usually safe to take);
       - newer major versions (a planned upgrade, not taken automatically).
+    It also checks what the package lists don't cover (D-403):
+      - this machine's Node.js and .NET SDK and ASP.NET Core runtime, against
+        nodejs.org and Microsoft's release metadata. A security release newer
+        than the installed version counts as a vulnerability, with the ID
+        Node.js-<version>, .NET-<version> or .NET-SDK-<version>;
+      - the .NET local tools in dotnet-tools.json and the npm tool pinned in
+        New-BlueTrackSbom.ps1 (updates only; no advisory source covers them);
+      - the GitHub Actions pinned by commit in .github/workflows (updates only).
     Exits 1 when any vulnerability is found that isn't accepted with
     -AcceptAdvisory, else 0. Updates are reported, never fail the check.
-    Needs dotnet and npm on PATH and network access to nuget.org and the npm
-    registry. npm outdated needs the project's node_modules (npm ci); without
-    them it reports that and skips the update list for that project.
+    Needs dotnet, npm and node on PATH and network access to nuget.org, the
+    npm registry, nodejs.org, Microsoft's release metadata and api.github.com;
+    a source it can't reach is reported as a warning. npm outdated needs the
+    project's node_modules (npm ci); without them it reports that and skips
+    the update list for that project.
 .PARAMETER AcceptAdvisory
     Advisory IDs (e.g. GHSA-xxxx-xxxx-xxxx) to accept for now: listed, but not
     failing the check. For one that has no fix yet; say why in the release PR.
@@ -65,6 +76,32 @@ function Invoke-Json {
     if (-not $text) { return $null }
     return $text | ConvertFrom-Json
 }
+
+function ConvertTo-Version {
+    <# The numeric part of a version ("v26.15.1", "10.0.0-rc.1") as [version], or $null. #>
+    param([string]$Text)
+    if ($Text -match '(\d+\.\d+(\.\d+){0,2})') { return [version]$Matches[1] }
+    return $null
+}
+
+function Get-WebJson {
+    <# GETs a JSON document; when the source can't be read, adds a note and returns $null. #>
+    param([Parameter(Mandatory)] [string]$Url, [Parameter(Mandatory)] [string]$What)
+    try {
+        return Invoke-RestMethod -Uri $Url -UseBasicParsing -TimeoutSec 60 -Headers @{ 'User-Agent' = 'BlueTrack-dependency-check' }
+    } catch {
+        $notes.Add("${What}: couldn't read $Url ($($_.Exception.Message)), so it was not checked.")
+        return $null
+    }
+}
+
+function Add-Update {
+    param([string]$Project, [string]$Ecosystem, [string]$Package, [string]$Current, [string]$Latest, [bool]$Major)
+    $updates.Add([pscustomobject]@{ Project = $Project; Ecosystem = $Ecosystem; Package = $Package; Current = $Current; Latest = $Latest; Major = $Major })
+}
+
+# Windows PowerShell 5.1 may not offer TLS 1.2 by default.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $vulnerabilities = New-Object System.Collections.Generic.List[object]
 $updates = New-Object System.Collections.Generic.List[object]
@@ -130,6 +167,170 @@ foreach ($manifest in $npmProjects) {
                 Major = (Get-MajorVersion $item.latest) -ne (Get-MajorVersion $item.current) })
         }
     }
+    # Indirect packages behind the newest version their range allows (D-403):
+    # npm update takes them. Newer majors of indirect packages are their
+    # parents' choice, so they're not listed.
+    $packageJson = Get-Content -Raw -Path $manifest.FullName | ConvertFrom-Json
+    $directNames = @(@($packageJson.dependencies, $packageJson.devDependencies) |
+        Where-Object { $null -ne $_ } | ForEach-Object { $_.PSObject.Properties.Name })
+    $everything = Invoke-Json -Folder $folder -Command 'npm' -Arguments @('outdated', '--all', '--json')
+    if ($null -ne $everything) {
+        $seen = @{}
+        foreach ($entry in $everything.PSObject.Properties) {
+            if ($directNames -contains $entry.Name) { continue }
+            foreach ($item in @($entry.Value)) {
+                if ($null -eq $item -or -not $item.current -or $item.current -eq $item.wanted) { continue }
+                $key = "$($entry.Name)|$($item.current)|$($item.wanted)"
+                if ($seen.ContainsKey($key)) { continue }
+                $seen[$key] = $true
+                Add-Update -Project $name -Ecosystem 'npm' -Package "$($entry.Name) (indirect; npm update)" -Current $item.current -Latest $item.wanted -Major $false
+            }
+        }
+    }
+}
+
+# --- Node.js and .NET on this machine (D-403) --------------------------------
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { $notes.Add('Node.js: node is not on PATH, so it was not checked.') }
+else {
+    $nodeInstalled = ConvertTo-Version (& node --version)
+    $nodeIndex = Get-WebJson -Url 'https://nodejs.org/dist/index.json' -What 'Node.js'
+    if ($null -ne $nodeIndex -and $null -ne $nodeInstalled) {
+        $nodeReleases = @(foreach ($r in $nodeIndex) {
+            [pscustomobject]@{ Version = ConvertTo-Version $r.version; Security = [bool]$r.security; Lts = [bool]$r.lts }
+        })
+        $sameMajor = @($nodeReleases | Where-Object { $_.Version.Major -eq $nodeInstalled.Major } | Sort-Object Version -Descending)
+        $missedSecurity = @($sameMajor | Where-Object { $_.Security -and $_.Version -gt $nodeInstalled })
+        if ($missedSecurity.Count -gt 0) {
+            $fix = $missedSecurity[0].Version
+            $vulnerabilities.Add([pscustomobject]@{
+                Project = 'This machine'; Ecosystem = 'Runtime'; Package = 'Node.js'; Version = "$nodeInstalled"
+                Severity = "$($missedSecurity.Count) security release(s) since"; Advisory = "Node.js-$fix"; Url = "https://nodejs.org/en/blog/release/v$fix" })
+        }
+        if ($sameMajor.Count -gt 0 -and $sameMajor[0].Version -gt $nodeInstalled) {
+            Add-Update -Project 'This machine' -Ecosystem 'Runtime' -Package 'Node.js' -Current "$nodeInstalled" -Latest "$($sameMajor[0].Version)" -Major $false
+        }
+        $newestLts = @($nodeReleases | Where-Object { $_.Lts } | Sort-Object Version -Descending) | Select-Object -First 1
+        if ($null -ne $newestLts -and $newestLts.Version.Major -gt $nodeInstalled.Major) {
+            Add-Update -Project 'This machine' -Ecosystem 'Runtime' -Package 'Node.js (LTS)' -Current "$nodeInstalled" -Latest "$($newestLts.Version)" -Major $true
+        }
+    }
+}
+
+# The .NET channel BlueTrack targets (net10.0 -> 10.0).
+$apiProject = Get-Content -Raw -Path (Join-Path $repoRoot 'App/Api/BlueTrack.Api.csproj')
+if ($apiProject -notmatch '<TargetFramework>net(\d+\.\d+)') { $notes.Add('.NET: no <TargetFramework> in App/Api/BlueTrack.Api.csproj, so the SDK and runtime were not checked.') }
+else {
+    $channel = $Matches[1]
+    $metadata = Get-WebJson -Url "https://builds.dotnet.microsoft.com/dotnet/release-metadata/$channel/releases.json" -What '.NET'
+    if ($null -ne $metadata) {
+        $dotnetReleases = @(foreach ($r in $metadata.releases) {
+            if ($r.'release-version' -match '-') { continue }   # previews and release candidates
+            [pscustomobject]@{
+                Version = ConvertTo-Version $r.'release-version'; Security = [bool]$r.security; Notes = $r.'release-notes'
+                AspNetCore = ConvertTo-Version $r.'aspnetcore-runtime'.version
+                Sdks = @(foreach ($s in @($r.sdks)) { if ($null -ne $s -and $s.version -notmatch '-') { ConvertTo-Version $s.version } })
+            }
+        })
+        $dotnetReleases = @($dotnetReleases | Where-Object { $null -ne $_.Version } | Sort-Object Version -Descending)
+        $channelVersion = [version]"$channel"
+        $inChannel = { param($v) $null -ne $v -and $v.Major -eq $channelVersion.Major -and $v.Minor -eq $channelVersion.Minor }
+
+        # ASP.NET Core runtime: the newest one installed in the channel is what BlueTrack runs on.
+        $runtimes = @(& dotnet --list-runtimes 2>$null | Where-Object { $_ -match '^Microsoft\.AspNetCore\.App (\S+)' } |
+            ForEach-Object { ConvertTo-Version (($_ -split ' ')[1]) } | Where-Object { & $inChannel $_ } | Sort-Object -Descending)
+        if ($runtimes.Count -eq 0) { $notes.Add(".NET: no ASP.NET Core $channel runtime installed here, so the runtime was not checked.") }
+        else {
+            $runtime = $runtimes[0]
+            $missed = @($dotnetReleases | Where-Object { $_.Security -and $null -ne $_.AspNetCore -and $_.AspNetCore -gt $runtime })
+            if ($missed.Count -gt 0) {
+                $vulnerabilities.Add([pscustomobject]@{
+                    Project = 'This machine'; Ecosystem = 'Runtime'; Package = 'ASP.NET Core runtime'; Version = "$runtime"
+                    Severity = "$($missed.Count) security release(s) since"; Advisory = ".NET-$($missed[0].Version)"
+                    Url = $missed[0].Notes })
+            }
+            $newestRuntime = @($dotnetReleases | Where-Object { $null -ne $_.AspNetCore } | ForEach-Object { $_.AspNetCore } | Sort-Object -Descending) | Select-Object -First 1
+            if ($null -ne $newestRuntime -and $newestRuntime -gt $runtime) {
+                Add-Update -Project 'This machine' -Ecosystem 'Runtime' -Package 'ASP.NET Core runtime' -Current "$runtime" -Latest "$newestRuntime" -Major $false
+            }
+        }
+
+        # SDK: compared within its feature band (10.0.4xx), the band an SDK update stays in.
+        $sdks = @(& dotnet --list-sdks 2>$null | ForEach-Object { ConvertTo-Version (($_ -split ' ')[0]) } |
+            Where-Object { & $inChannel $_ } | Sort-Object -Descending)
+        if ($sdks.Count -eq 0) { $notes.Add(".NET: no $channel SDK installed here, so the SDK was not checked.") }
+        else {
+            $sdk = $sdks[0]
+            $band = [math]::Floor($sdk.Build / 100)
+            $bandSdks = { param($release) @($release.Sdks | Where-Object { [math]::Floor($_.Build / 100) -eq $band }) }
+            $missed = @($dotnetReleases | Where-Object { $_.Security -and @(& $bandSdks $_ | Where-Object { $_ -gt $sdk }).Count -gt 0 })
+            if ($missed.Count -gt 0) {
+                $fix = @(& $bandSdks $missed[0] | Sort-Object -Descending)[0]
+                $vulnerabilities.Add([pscustomobject]@{
+                    Project = 'This machine'; Ecosystem = 'Runtime'; Package = '.NET SDK'; Version = "$sdk"
+                    Severity = "$($missed.Count) security release(s) since"; Advisory = ".NET-SDK-$fix"
+                    Url = $missed[0].Notes })
+            }
+            $newestSdk = @($dotnetReleases | ForEach-Object { & $bandSdks $_ } | Sort-Object -Descending) | Select-Object -First 1
+            if ($null -ne $newestSdk -and $newestSdk -gt $sdk) {
+                Add-Update -Project 'This machine' -Ecosystem 'Runtime' -Package '.NET SDK' -Current "$sdk" -Latest "$newestSdk" -Major $false
+            }
+        }
+    }
+}
+
+# --- Tools: dotnet-tools.json and the npm SBOM tool (D-403) ------------------
+$toolManifest = Join-Path $repoRoot 'dotnet-tools.json'
+if (Test-Path $toolManifest) {
+    $tools = (Get-Content -Raw -Path $toolManifest | ConvertFrom-Json).tools
+    foreach ($tool in @($tools.PSObject.Properties)) {
+        $id = $tool.Name.ToLowerInvariant()
+        $index = Get-WebJson -Url "https://api.nuget.org/v3-flatcontainer/$id/index.json" -What "Tool $($tool.Name)"
+        if ($null -eq $index) { continue }
+        $latest = @($index.versions | Where-Object { $_ -notmatch '-' } | Sort-Object { ConvertTo-Version $_ } -Descending) | Select-Object -First 1
+        $current = $tool.Value.version
+        if ($latest -and (ConvertTo-Version $latest) -gt (ConvertTo-Version $current)) {
+            Add-Update -Project 'Tools' -Ecosystem 'dotnet tool' -Package $tool.Name -Current $current -Latest $latest -Major ((Get-MajorVersion $latest) -ne (Get-MajorVersion $current))
+        }
+    }
+}
+$sbomScript = Get-Content -Raw -Path (Join-Path $PSScriptRoot 'New-BlueTrackSbom.ps1')
+if ($sbomScript -match "\`$NpmSbomTool\s*=\s*'(?<name>@?[^@']+)@(?<version>[^']+)'") {
+    $toolName = $Matches['name']; $current = $Matches['version']
+    $latest = Invoke-Json -Folder $repoRoot -Command 'npm' -Arguments @('view', $toolName, 'version', '--json')
+    if (-not $latest) { $notes.Add("Tool ${toolName}: npm view gave no version, so it was not checked.") }
+    elseif ((ConvertTo-Version $latest) -gt (ConvertTo-Version $current)) {
+        Add-Update -Project 'Tools' -Ecosystem 'npm (npx)' -Package $toolName -Current $current -Latest $latest -Major ((Get-MajorVersion $latest) -ne (Get-MajorVersion $current))
+    }
+}
+
+# --- GitHub Actions pinned by commit (D-403) --------------------------------
+$workflows = Get-ChildItem -Path (Join-Path $repoRoot '.github/workflows') -Filter *.yml -ErrorAction SilentlyContinue
+$actions = @{}
+foreach ($workflow in $workflows) {
+    foreach ($m in [regex]::Matches((Get-Content -Raw -Path $workflow.FullName), 'uses:\s*(?<repo>[\w.-]+/[\w.-]+)@(?<sha>[0-9a-f]{40})\s*#\s*(?<tag>v?\d[\w.]*)')) {
+        $actions["$($m.Groups['repo'].Value)@$($m.Groups['sha'].Value)"] = $m
+    }
+}
+foreach ($m in $actions.Values) {
+    $repo = $m.Groups['repo'].Value; $sha = $m.Groups['sha'].Value; $tag = $m.Groups['tag'].Value
+    $releases = Get-WebJson -Url "https://api.github.com/repos/$repo/releases?per_page=100" -What "Action $repo"
+    if ($null -eq $releases) { continue }
+    $stable = @(foreach ($r in $releases) { if (-not $r.prerelease -and -not $r.draft -and (ConvertTo-Version $r.tag_name)) { $r } }) |
+        Sort-Object { ConvertTo-Version $_.tag_name } -Descending
+    $stable = @($stable)
+    if ($stable.Count -eq 0) { continue }
+    $pinnedMajor = Get-MajorVersion ($tag -replace '^v', '')
+    $newest = $stable[0].tag_name
+    if ((Get-MajorVersion ($newest -replace '^v', '')) -ne $pinnedMajor) {
+        Add-Update -Project 'CI' -Ecosystem 'GitHub Action' -Package $repo -Current $tag -Latest $newest -Major $true
+    }
+    $newestInMajor = @($stable | Where-Object { (Get-MajorVersion ($_.tag_name -replace '^v', '')) -eq $pinnedMajor }) | Select-Object -First 1
+    if ($null -ne $newestInMajor) {
+        $commit = Get-WebJson -Url "https://api.github.com/repos/$repo/commits/$($newestInMajor.tag_name)" -What "Action $repo"
+        if ($null -ne $commit -and $commit.sha -ne $sha) {
+            Add-Update -Project 'CI' -Ecosystem 'GitHub Action' -Package $repo -Current "$tag ($($sha.Substring(0, 7)))" -Latest "$($newestInMajor.tag_name) ($($commit.sha.Substring(0, 7)))" -Major $false
+        }
+    }
 }
 
 # --- Report ----------------------------------------------------------------
@@ -142,6 +343,8 @@ Write-Host 'Known vulnerabilities' -ForegroundColor Cyan
 if ($unique.Count -eq 0) { Write-Host '  none' }
 foreach ($v in $unique) {
     $mark = if ($AcceptAdvisory -contains $v.Advisory) { ' (accepted)' } else { '' }
+    # Show the ID -AcceptAdvisory takes when the URL doesn't hold it (Node.js-, .NET- IDs).
+    if ($v.Url -notlike "*$($v.Advisory)*") { $mark = " [$($v.Advisory)]$mark" }
     Write-Host ("  {0} {1} {2} {3}: {4} {5}{6}" -f $v.Project, $v.Ecosystem, $v.Package, $v.Version, $v.Severity, $v.Url, $mark)
 }
 Write-Host ''
