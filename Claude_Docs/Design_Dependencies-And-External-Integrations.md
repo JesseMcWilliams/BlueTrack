@@ -93,7 +93,7 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 
 | Package | Version | Purpose |
 |---|---|---|
-| AWSSDK.SecretsManager | 4.1.100 | AWS Secrets Manager backend (2.3) |
+| AWSSDK.SecretsManager | 4.1.100.1 | AWS Secrets Manager backend (2.3) |
 | Azure.Identity | 1.21.0 | Azure AD credential flow for Key Vault access |
 | Azure.Security.KeyVault.Secrets | 4.12.0 | Azure Key Vault backend (2.3) |
 | ClosedXML | 0.105.1 | Report export as Excel `.xlsx` (D-220, `App/Api/Reports/XlsxReportWriter.cs`). MIT licence. CSV export is written by hand (`CsvReportWriter`), not CsvHelper |
