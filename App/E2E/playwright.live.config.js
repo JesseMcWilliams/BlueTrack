@@ -12,6 +12,10 @@ import { defineConfig, devices } from '@playwright/test'
 const liveUrl = process.env.BLUETRACK_LIVE_URL
 if (!liveUrl) throw new Error('Set BLUETRACK_LIVE_URL to the deployed site, for example https://bluetrack.example.com')
 const host = new URL(liveUrl).hostname
+// D-396: Playwright's own headless Chromium doesn't answer the site's Negotiate challenge with the current user, so
+// Windows sign-in falls through to the next method. Edge does; it's the default on Windows. BLUETRACK_LIVE_CHANNEL
+// picks another installed browser (chrome, msedge) or, set to an empty value, Playwright's own.
+const channel = process.env.BLUETRACK_LIVE_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : undefined)
 
 export default defineConfig({
   testDir: './live',
@@ -26,6 +30,6 @@ export default defineConfig({
     launchOptions: { args: [`--auth-server-allowlist=${host}`] }
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } }
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...(channel ? { channel } : {}) } }
   ]
 })
