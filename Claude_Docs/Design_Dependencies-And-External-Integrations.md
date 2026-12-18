@@ -120,6 +120,8 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 
 **ClosedXML (D-220, 2026-10-13):** version and licence confirmed from nuget.org (`dotnet package search ClosedXML --exact-match`, newest stable 0.105.1; its nuspec's licence expression is `MIT`). It brings, as resolved: `DocumentFormat.OpenXml` 3.1.1, `ClosedXML.Parser` 2.0.0, `ExcelNumberFormat` 1.1.0 and `RBush.Signed` 4.0.0 (all MIT), and `SixLabors.Fonts` 1.0.0 (Apache-2.0; ClosedXML allows up to 3.0, and later SixLabors.Fonts versions carry a different licence, so check it before letting it float up). The export never measures fonts (no `AdjustToContents`), so the server needs none installed. The API tests open the exported files with the same package; the E2E spec reads an `.xlsx` header row with a small zip/XML reader (`App/E2E/tests/xlsx.js`) instead of adding an npm package.
 
+**.NET 11 (D-402, 2026-12-18):** the dependency check lists 11.0.1 for every Microsoft package. The ASP.NET Core ones (Negotiate, OpenIdConnect, OpenApi, Mvc.Testing) target only `net11.0`, so taking them means moving the projects to .NET 11 and every server to Hosting Bundle 11. .NET 11 is STS with the same end of support as .NET 10 LTS (2028-11-14), so BlueTrack stays on .NET 10 and the 10.0.x packages.
+
 ## 4. NuGet packages — `App/Migrator` and `App/Api.Tests`
 
 | Project | Package | Version | Purpose |
@@ -137,7 +139,7 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 
 | Project | Package | Version | Purpose |
 |---|---|---|---|
-| Web | vue | ^3.5.0 | UI framework (Composition API) |
+| Web | vue | ^3.5.48 | UI framework (Composition API) |
 | Web | vue-router | ^5.7.5 | Client-side routing |
 | Web | pinia | ^4.1.1 | State stores (rights, theme, page size) |
 | Web | @vue/devtools-api | ^8.2.1 | Required peer of Pinia 4 (D-396) |
@@ -181,10 +183,10 @@ Not external dependencies, but the top-level internal modules a change is likely
 
 | Tool | Version | Licence | How it runs |
 |---|---|---|---|
-| CycloneDX (CycloneDX for .NET) | 6.2.0 (2026-04-27) | Apache-2.0 | .NET local tool, pinned in `dotnet-tools.json` (`dotnet tool restore`) |
+| CycloneDX (CycloneDX for .NET) | 6.3.2 (2026-11-20) | Apache-2.0 | .NET local tool, pinned in `dotnet-tools.json` (`dotnet tool restore`) |
 | @cyclonedx/cyclonedx-npm | 6.0.1 (2026-08-11) | Apache-2.0 | `npx --yes @cyclonedx/cyclonedx-npm@6.0.1`, pinned in the script; not a project dependency |
 
-Versions and licences from nuget.org's registration index and `npm view` on 2026-10-21. The newer CycloneDX for .NET releases (6.2.1 on 2026-10-11, 6.3.0 and 6.3.1 on 2026-10-12) were under two weeks old and not taken. The SBOMs don't cover the server prerequisites in section 1.
+Versions and licences from nuget.org's registration index and `npm view`, last checked 2026-12-18 (D-402). `@cyclonedx/cyclonedx-npm` 7.x (7.0.1, 2026-11-13) is a newer major, not taken; 6.0.1 is the newest 6.x. The SBOMs don't cover the server prerequisites in section 1.
 
 ## Maintenance
 
