@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-18 | AD discovery: an account found under an OU scores the higher of the OU's base risk score and its Access Groups' score, not a combination (D-406) | Admin_SettingsReference_Data.md (OUs to search), User_Guide.md (Discovered Accounts): done; release notes: done (the unreleased OU item) |
 | 2026-12-18 | Installer: no false keep-alive warning (D-399) | Release notes: done |
 | 2026-12-18 | CsvHelper 34; an empty CSV file is refused with "The file is empty" (D-397) | Release notes: done |
 | 2026-12-17 | Pinia 4 and Vue Router 5; live checks run in Edge on Windows (D-396) | Release notes: done; Design_Testing-Strategy.md: done |

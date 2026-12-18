@@ -145,8 +145,8 @@ public class AdAccountDiscoveryMultiDomainTests
 
             var merged = found[$"both_{id}"];
             Assert.Equal(("Both", (int?)includeKey, "Service"), (merged.FoundBy, merged.ScopeKey, merged.AccountClass));
-            Assert.Equal(await discovered.CalculateRiskScoreAsync(accessGroupKeys, 600), merged.ComputedRiskScore);
-            Assert.True(merged.ComputedRiskScore > 600);
+            // D-406: the higher of the group score and the scope's base score, not a combination.
+            Assert.Equal(Math.Max(await discovered.CalculateRiskScoreAsync(accessGroupKeys), 600), merged.ComputedRiskScore);
 
             var groupOnly = found[$"grp_{id}"];
             Assert.Equal(("Group", (int?)null), (groupOnly.FoundBy, groupOnly.ScopeKey));
