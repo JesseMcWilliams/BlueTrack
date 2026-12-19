@@ -44,6 +44,7 @@ public static class ReportExports
     public static readonly ReportExportInfo AccessGroups = new("access-groups", "AccessGroups", "Access Groups");   // D-420
     public static readonly ReportExportInfo RiskExceptions = new("risk-exceptions", "RiskExceptions", "Risk Exceptions");   // D-420
     public static readonly ReportExportInfo Applications = new("applications", "Applications", "Applications");   // D-420
+    public static readonly ReportExportInfo SafeList = new("safe-list", "Safes", "Safes");   // D-423
 
     // The pages show every date as yyyy-MM-dd (formatDate), so the exports do too.
     private static DateOnly? Day(DateTime? value) => value is { } v ? DateOnly.FromDateTime(v) : null;
@@ -350,6 +351,21 @@ public static class ReportExports
     }
 
     /// <summary>D-420: Access Groups as the Access Group Inventory import reads them, then columns only for reading.</summary>
+    /// <summary>D-423: the Safes list's columns, as on the page.</summary>
+    public static readonly IReadOnlyList<ExportColumn<SafeListRow>> SafeListColumns =
+    [
+        new("Safe", r => r.SafeName),
+        new("Source", r => r.Source),
+        new("Application", r => r.ApplicationCode is null ? null : $"{r.ApplicationCode} - {r.ApplicationName}"),
+        new("Accounts", r => r.AccountCount),
+        new("Highest risk score", r => r.HighestRiskScore),
+        new("Risk band", r => r.HighestRiskBandName),
+        new("CPM", r => r.ManagingCPM),
+        new("Members", r => r.MemberCount),
+        new("Safe Access Policy", r => r.PolicyName),
+        new("Policy result", r => r.PolicyResult switch { "NoPolicy" => "No policy applies", "NotChecked" => "Not checked", var v => v }),
+    ];
+
     public static readonly IReadOnlyList<ExportColumn<AccessGroupSummary>> AccessGroupsColumns =
     [
         new("GroupName", r => r.GroupName),

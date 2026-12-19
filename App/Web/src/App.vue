@@ -32,11 +32,12 @@ const hasAccess = computed(() => !!rights.error || (rights.authenticated === tru
 const signedIn = computed(() => rights.authenticated === true)
 
 // D-330: the top-nav entry for the area the current page belongs to, by path, so an account's page marks Accounts
-// and a Safe's page marks Accounts too (they are separate routes, so the router's own active class misses them).
+// and (D-423) a Safe's page marks Safes (they are separate routes, so the router's own active class misses them).
 const NAV_SECTIONS = [
   ['dashboard', /^\/dashboard(\/|$)/],
   ['access-groups', /^\/access-groups(\/|$)/],
-  ['accounts', /^\/(accounts|safes)(\/|$)/],
+  ['accounts', /^\/accounts(\/|$)/],
+  ['safes', /^\/safes(\/|$)/],   // D-423: the Safes list and a Safe's page
   ['exceptions', /^\/exceptions(\/|$)/],
   ['targets', /^\/targets(\/|$)/],
   ['reports', /^\/reports(\/|$)/],
@@ -140,6 +141,7 @@ onMounted(async () => {
            too, by the router's own map. D-330: Admin only when it has a section for the user, as on Home. -->
       <router-link v-if="rights.hasPermission('ManageAccessGroups')" :to="{ name: 'access-groups' }" :class="navClass('access-groups')">{{ t('shell.nav.accessGroups') }}</router-link>
       <router-link v-if="canOpen(rights, 'account-progress-list')" :to="{ name: 'account-progress-list' }" :class="navClass('accounts')">{{ t('shell.nav.accounts') }}</router-link>
+      <router-link v-if="canOpen(rights, 'safes')" :to="{ name: 'safes' }" :class="navClass('safes')">{{ t('shell.nav.safes') }}</router-link>
       <router-link v-if="canOpen(rights, 'risk-exceptions-list')" :to="{ name: 'risk-exceptions-list' }" :class="navClass('exceptions')">{{ t('shell.nav.exceptions') }}</router-link>
       <router-link v-if="rights.hasPermission('ManageTargets')" :to="{ name: 'targets' }" :class="navClass('targets')">{{ t('shell.nav.targets') }}</router-link>
       <router-link v-if="canOpenReports" :to="{ name: 'reports' }" :class="navClass('reports')">{{ t('shell.nav.reports') }}</router-link>

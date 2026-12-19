@@ -89,7 +89,7 @@ test.describe('Top navigation (D-213)', () => {
     await page.goto('/')
 
     // toHaveText retries: the permission-gated links appear once /api/me has answered.
-    await expect(page.locator('nav.top-nav > a')).toHaveText(['Home', 'Dashboard', 'Access Groups', 'Accounts', 'Exceptions', 'Targets', 'Reports', 'Admin', 'Help'])
+    await expect(page.locator('nav.top-nav > a')).toHaveText(['Home', 'Dashboard', 'Access Groups', 'Accounts', 'Safes', 'Exceptions', 'Targets', 'Reports', 'Admin', 'Help'])
 
     await page.locator('button.user-menu__button').click()
     await page.getByRole('button', { name: 'About' }).click()
