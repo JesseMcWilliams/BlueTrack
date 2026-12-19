@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
+import ReportExportButtons from '../../components/ReportExportButtons.vue'
 import CyberArkApplicationDetail from './CyberArkApplicationDetail.vue'
 
 // D-412: one CyberArk Application's page: its details, its methods, and the Safes it can retrieve from.
@@ -55,6 +56,8 @@ describe('CyberArkApplicationDetail.vue', () => {
     expect(rows).toEqual([['WIN_Prod', '3', '820', 'Direct'], ['LIN_Test', '2', '', 'Via Vault group: App Readers']])
     const links = wrapper.findAll('tbody tr')[0].findAll('a').map(a => a.attributes('href'))
     expect(links).toEqual(['/safes/7', '/accounts?safe=7'])
+    // D-419: its Safes export.
+    expect(wrapper.findComponent(ReportExportButtons).props('path')).toBe('/api/reports/cyberark-applications/1/safes/export')
   })
 
   it('says when no account it can reach is scored, and when it reaches no Safe', async () => {
@@ -66,6 +69,7 @@ describe('CyberArkApplicationDetail.vue', () => {
     expect(wrapper.find('.app-score').exists()).toBe(false)
     expect(wrapper.find('.no-methods').text()).toContain('CyberArk advises against')
     expect(wrapper.text()).toContain("It can't retrieve from any Safe.")
+    expect(wrapper.findComponent(ReportExportButtons).exists()).toBe(false)
   })
 
   it('says when there is no such application', async () => {

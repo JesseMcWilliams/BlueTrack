@@ -175,6 +175,17 @@ public class SafeAccessTests : IClassFixture<BlueTrackWebApplicationFactory>
             var safe = Assert.Single(detail.Safes);
             Assert.Equal(($"{token}_Safe", 1, (int?)640, "Direct"), (safe.SafeName, safe.AccountCount, safe.HighestRiskScore, safe.AccessPaths));
 
+            // D-419: the report and the application's Safes as CSV, with the page's columns.
+            var listCsv = (await Client("TestUser.Viewer").GetStringAsync("/api/reports/cyberark-applications/export?format=csv")).TrimStart('\uFEFF');
+            Assert.StartsWith("AppID,Description,Business owner,Status,Allowed hours,Authentication,Accounts it can retrieve,Safes,Highest risk score,Application risk score,Percent after its methods", listCsv);
+            Assert.Contains($"{token}_APP", listCsv);
+            Assert.Contains("machineAddress: 192.0.2.10", listCsv);
+            Assert.Contains(",640,544,85", listCsv);
+            var safesCsv = (await Client("TestUser.Viewer").GetStringAsync($"/api/reports/cyberark-applications/{key}/safes/export?format=csv")).TrimStart('\uFEFF');
+            Assert.Equal(["Safe,Accounts,Highest risk score,How", $"{token}_Safe,1,640,Direct"], safesCsv.Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries));
+            Assert.Equal(HttpStatusCode.NotFound, (await Client("TestUser.Viewer").GetAsync("/api/reports/cyberark-applications/999999999/safes/export?format=csv")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Client("TestUser.DoesNotExist").GetAsync("/api/reports/cyberark-applications/export?format=csv")).StatusCode);
+
             Assert.Equal(HttpStatusCode.NotFound, (await Client("TestUser.Viewer").GetAsync("/api/reports/cyberark-applications/999999999")).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await Client("TestUser.DoesNotExist").GetAsync($"/api/reports/cyberark-applications/{key}")).StatusCode);
         }

@@ -9,6 +9,7 @@ import { useRightsStore } from '../../stores/rights'
 import { formatUtcDateTime } from '../../utils/formatLocale'
 import { formatCount } from '../../utils/formatCount'
 import { flash } from '../../composables/useFlash'
+import ReportExportButtons from '../../components/ReportExportButtons.vue'
 
 const { t } = useI18n()
 const rights = useRightsStore()
@@ -72,6 +73,7 @@ async function reviewSafe(row) {
     <template v-else>
       <p v-if="checkedAt"><small>{{ t('reports.safeAccess.checkedAt', { time: formatUtcDateTime(checkedAt) }) }}</small></p>
       <p><label><input v-model="failingOnly" type="checkbox" /> {{ t('reports.safeAccess.failingOnly') }}</label></p>
+      <ReportExportButtons path="/api/reports/safe-access/export" :params="{ failingOnly: failingOnly || undefined }" />
       <p v-if="actionError" role="alert">{{ actionError }}</p>
       <table>
         <thead>

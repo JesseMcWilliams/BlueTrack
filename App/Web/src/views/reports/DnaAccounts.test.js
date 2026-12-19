@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import DnaAccounts from './DnaAccounts.vue'
+import ReportExportButtons from '../../components/ReportExportButtons.vue'
 import { useRightsStore } from '../../stores/rights'
 
 // D-325: the DNA accounts report: findings, tracked or not, and the tracked account linked.
@@ -46,6 +47,10 @@ describe('DnaAccounts.vue', () => {
     const last = globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/reports/dna-accounts?')).at(-1)
     expect(last).toContain('sheet=NC-LA')
     expect(last).toContain('tracked=false')
+    // D-419: the export gets the same filters.
+    const exportButtons = wrapper.findComponent(ReportExportButtons)
+    expect(exportButtons.props('path')).toBe('/api/reports/dna-accounts/export')
+    expect(exportButtons.props('params')).toMatchObject({ sheet: 'NC-LA', tracked: 'false' })
   })
 
   it('lists the findings alphabetically after All', async () => {

@@ -256,6 +256,16 @@ public class SafeAccessPoliciesTests : IClassFixture<BlueTrackWebApplicationFact
             Assert.Equal(
                 new[] { $"{token}_PC: doesn't hold {token} from only exact (exactly).", $"{token}_SH: doesn't hold {token} from only exact (exactly)." },
                 row.Problems.Order(StringComparer.Ordinal));
+
+            // D-419: the report as CSV, failing Safes only when asked, with what failed in one cell.
+            foreach (var query in new[] { "format=csv", "format=csv&failingOnly=true" })
+            {
+                var csv = (await Client("TestUser.Viewer").GetStringAsync($"/api/reports/safe-access/export?{query}")).TrimStart('\uFEFF');
+                Assert.StartsWith("Safe,Source,Policy,Result,What failed,Accounts reviewed,Accounts", csv);
+                var line = Assert.Single(csv.Split(["\r\n", "\n"], StringSplitOptions.None), l => l.StartsWith($"{row.SafeName},", StringComparison.Ordinal));
+                Assert.Contains($",{token} moves,Failed,", line);
+                Assert.Contains($"{token}_PC: doesn't hold {token} from only exact (exactly).; {token}_SH:", line);
+            }
         }
         finally
         {

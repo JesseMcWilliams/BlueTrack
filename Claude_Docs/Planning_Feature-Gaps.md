@@ -36,7 +36,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 
 | Step | Item | Piece | Depends on (items) | Status |
 |---|---|---|---|---|
-| 1 | 12 | Exports on every list and report that lacks one | | |
+| 1 | 12 | Exports on every list and report that lacks one | | Reports done (D-419); lists next |
 | 2 | 14 | Exception worklists: filter, sort, paging, export | 12 | |
 | 3 | 15 | Edit for Group Role Mapping, Break Glass Accounts, API Client Mappings | | |
 | 4 | 8 | Safes list page | 12 | |
