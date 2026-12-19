@@ -73,7 +73,7 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
             UPDATE web.app_config
             SET IdleTimeoutMinutes = @IdleTimeoutMinutes, BreadcrumbPosition = @BreadcrumbPosition,
                 ExceptionIdPattern = @ExceptionIdPattern, LockTimeoutMinutes = @LockTimeoutMinutes,
-                BackupFolder = @BackupFolder, ActiveRiskAlgorithm = @ActiveRiskAlgorithm,
+                BackupFolder = @BackupFolder,   -- D-414: ActiveRiskAlgorithm is saved by RiskDefaultsRepository.SetActiveRiskAlgorithmAsync
                 EnforceRiskExceptionSegregationOfDuties = @EnforceRiskExceptionSegregationOfDuties,
                 -- D-181: null = leave unchanged (older callers don't send these).
                 DataFeedRunTime = COALESCE(CAST(@DataFeedRunTime AS time(0)), DataFeedRunTime),
@@ -113,7 +113,6 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
             request.ExceptionIdPattern,
             request.LockTimeoutMinutes,
             request.BackupFolder,
-            request.ActiveRiskAlgorithm,
             request.EnforceRiskExceptionSegregationOfDuties,
             request.DataFeedRunTime,
             request.DataFeedRunRetentionDays,

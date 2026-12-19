@@ -29,6 +29,7 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Changed
 
+- **Admin > Risk Score is the one place for risk settings.** The risk score algorithm moved there from Admin > Configuration, to a new **Algorithm** tab: changing it now needs the `ManageRiskScoreBands` permission (Admins have it) instead of `ManageApplicationConfiguration`. A new **Scores** tab lists every target, access group and discovery OU with its base score, highest first, each opening the page where it's changed. Links below the tabs lead to the other pages about risk. (Admin > Risk Score)
 - **Risk Exceptions shows Active exceptions by default.** Revoked ones are out of the way; choose **All** in the Status filter to see every exception. **Expired (past review date)** now finds Active exceptions whose review date has passed; before, it found nothing. (Risk Exceptions)
 - **A pull uses less memory while it saves what it read.** A Self-Hosted Direct pull now prepares and saves its staging tables one at a time instead of preparing them all first, which roughly halves the memory that step needs on a large vault. Nothing else about the pull changes.
 

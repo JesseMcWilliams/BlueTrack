@@ -130,7 +130,7 @@ Every choice is remembered. A later import of the same row (the same name and di
 
 ### Risk Score
 
-**Admin > Risk Score** (permission `ManageRiskScoreBands`) has three tabs. **Bands** turn a risk score (0 to 1000) into a label.
+**Admin > Risk Score** (permission `ManageRiskScoreBands`) is the one place for risk settings: Bands, Defaults, Algorithm, Scores and Findings, with links to the other pages that set or review scores. **Bands** turn a risk score (0 to 1000) into a label.
 
 | Setting | What it does | Default | Recommended | Why |
 |---|---|---|---|---|
@@ -150,7 +150,17 @@ Every choice is remembered. A later import of the same row (the same name and di
 | CyberArk Applications: Allowed machines, OS user, Path, Hash, Certificate | How much each kind of authentication method an application has lowers its risk score on Reports > CyberArk Applications (the highest score among the accounts it can retrieve). The discounts add up; each kind counts once however many values it has. A path that is only folders counts half. Certificate covers both serial number and attributes. | 15%, 15%, 10%, 20%, 25% | Keep, or raise what your Credential Providers actually check | CyberArk advises configuring every method an application can use. |
 | CyberArk Applications: Never below | The least share of the highest score an application keeps, however many methods it has. | 40% | Keep | An application that can retrieve a critical account stays high-risk. |
 
-A finding counts like a target with that score in the risk algorithm (Admin > Configuration), so a high value raises a low score a lot and a high score little. Set a value to 0, or untick **Counts**, to leave it out. A changed value marks every score to recalculate: use **Recalculate Now** on Reports > Risk Score, or wait for the nightly load. The CyberArk Applications discounts need no recalculation: the report works the score out when it shows it.
+A finding counts like a target with that score in the risk algorithm (the Algorithm tab), so a high value raises a low score a lot and a high score little. Set a value to 0, or untick **Counts**, to leave it out. A changed value marks every score to recalculate: use **Recalculate Now** on Reports > Risk Score, or wait for the nightly load. The CyberArk Applications discounts need no recalculation: the report works the score out when it shows it.
+
+**Algorithm** (moved from Admin > Configuration; changes are in the Audit Log as a FieldEdit of ActiveRiskAlgorithm):
+
+| Setting | What it does | Default | Recommended | Why |
+|---|---|---|---|---|
+| Algorithm | How an account's risk score (0 to 1000) is combined from the targets, access groups and findings it can reach. Dominant Plus Tail: the highest reachable risk plus a shrinking amount for each additional one. Combined Exposure: the chance that at least one reachable item is exposed. | Dominant Plus Tail | Dominant Plus Tail | Easier to explain to analysts: the score is mostly the single riskiest thing an account can reach. Choose Combined Exposure if you prefer scores that rise more steeply as access accumulates. |
+
+A change marks every score to recalculate (Recalculate Now on Reports > Risk Score, or the nightly load); review the bands at the same time.
+
+**Scores** lists, read-only, every item that sets a base score, highest first: targets (their Risk Score), access groups (Base Risk Score) and the discovery OUs that search (Base risk score; Exclude OUs have none). Each name opens the page where it is changed, for someone who may change it. It shows the highest 500; narrow it by kind or name.
 
 **Findings** lists the findings now: each kind on its target or account, with how many DNA rows gave it. They are rebuilt after each DNA import and before each recalculation; **Refresh from DNA** rebuilds them at once. The file and line of a hard-coded credential are only on Reports > DNA Hard-Coded Credentials (`ViewDnaSensitiveColumns`).
 
