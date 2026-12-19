@@ -192,4 +192,13 @@ public class AdDiscoveryScopeTests
         Assert.Null(error);
         Assert.Equal("Service", rule!.AccountClass);
     }
+
+    [Theory]
+    [InlineData(0, 600, 600)]     // found only by OU: the scope's base score
+    [InlineData(450, 600, 600)]   // groups score lower: the base score
+    [InlineData(820, 600, 820)]   // groups score higher: the group score, never raised by the base
+    [InlineData(820, null, 820)]  // found only by group
+    [InlineData(0, null, 0)]
+    public void CombineScopeScore_IsTheHigherOfTheGroupScoreAndTheScopeBase_D406(int groupScore, int? scopeBase, int expected) =>
+        Assert.Equal(expected, AdAccountDiscoveryService.CombineScopeScore(groupScore, scopeBase));
 }

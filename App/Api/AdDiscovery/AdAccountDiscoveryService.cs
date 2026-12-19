@@ -342,6 +342,13 @@ public sealed class AdAccountDiscoveryService(
     }
 
     /// <summary>D-386: Server when the operating system says so, Desktop for any other, Other when AD doesn't say.</summary>
+    /// <summary>
+    /// D-406 (the user, 2026-12-18): an account found under a discovery scope scores the higher of its Access Groups' score
+    /// and the scope's base score. Being in both never raises it above either (D-385 had scored the base as one more value in the set).
+    /// </summary>
+    public static int CombineScopeScore(int groupScore, int? scopeBaseRiskScore) =>
+        scopeBaseRiskScore is { } baseScore ? Math.Max(groupScore, baseScore) : groupScore;
+
     public static string TargetTypeOf(string? operatingSystem) =>
         string.IsNullOrWhiteSpace(operatingSystem) ? "Other"
         : operatingSystem.Contains("Server", StringComparison.OrdinalIgnoreCase) ? "Server"
@@ -452,8 +459,9 @@ public sealed class AdAccountDiscoveryService(
             WhenCreated = user.WhenCreated
         };
 
-        // D-385 (decision 3): the scope's base score is one more value in the account's risk set.
-        var score = await discoveredAccountRepository.CalculateRiskScoreAsync(matchedAccessGroupKeys, scope?.BaseRiskScore);
+        // D-406: the higher of the Access Groups' score and the scope's base score.
+        var groupScore = matchedAccessGroupKeys.Count > 0 ? await discoveredAccountRepository.CalculateRiskScoreAsync(matchedAccessGroupKeys) : 0;
+        var score = CombineScopeScore(groupScore, scope?.BaseRiskScore);
         var discoveredAccountKey = await discoveredAccountRepository.UpsertCandidateAsync(candidate, score);
         await discoveredAccountRepository.ReplaceAccessGroupMappingsAsync(discoveredAccountKey, matchedAccessGroupKeys);
     }

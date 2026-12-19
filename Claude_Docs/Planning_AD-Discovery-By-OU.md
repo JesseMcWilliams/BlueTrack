@@ -57,7 +57,7 @@ A scope can also read **group** objects. Each group becomes or updates an Access
 
 1. **Scope shape:** Include and Exclude OUs per domain, each with a base risk score and an optional class. As proposed.
 2. **Service class:** yes, a fourth class, assignable by rules and by scopes.
-3. **Risk score:** "A combination of" the scope's base score and the group score. **Built as:** the scope's base score is one more risk value in the account's set, scored by the configured algorithm (`usp_CalculateRiskScoreForAccessGroupSet`; with Dominant plus tail, the highest value counts in full and each next one at 0.4 times the one before), so an account in a scope and in admin groups scores higher than either alone, capped at 1000. An account found only by OU scores its scope's base score. Confirm this reading with the user when step 1 is shown.
+3. **Risk score:** "A combination of" the scope's base score and the group score. **Built as:** the scope's base score is one more risk value in the account's set, scored by the configured algorithm (`usp_CalculateRiskScoreForAccessGroupSet`; with Dominant plus tail, the highest value counts in full and each next one at 0.4 times the one before), so an account in a scope and in admin groups scores higher than either alone, capped at 1000. An account found only by OU scores its scope's base score. **Changed by D-406 (the user, 2026-12-18: not one more value in the set):** the account scores the **higher** of its Access Groups' score and the scope's base score; being in both never raises it above either.
 4. **New-account notification:** yes, in step 1, off until recipients are set.
 5. **Order:** step 1, then step 2, then step 3.
 

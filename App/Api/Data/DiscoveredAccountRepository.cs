@@ -44,9 +44,10 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
 
     /// <summary>
     /// Database/32's usp_CalculateRiskScoreForAccessGroupSet, the AccessGroupSet variant of the existing engine (Database/23) that never needs an AccountKey/fact_account row.
-    /// D-385: <paramref name="extraRiskValue"/>, the base score of the discovery scope that found the account, is scored as one more value in the set (script 83).
+    /// D-406: a discovery scope's base score is not passed here (the procedure's @ExtraRiskValue from script 83 is no longer used);
+    /// see <see cref="AdDiscovery.AdAccountDiscoveryService.CombineScopeScore"/>.
     /// </summary>
-    public async Task<int> CalculateRiskScoreAsync(IReadOnlyList<int> accessGroupKeys, int? extraRiskValue = null)
+    public async Task<int> CalculateRiskScoreAsync(IReadOnlyList<int> accessGroupKeys)
     {
         using var connection = connectionFactory.Create();
         var table = new DataTable();
@@ -59,7 +60,6 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
         var parameters = new DynamicParameters();
         parameters.Add("AccessGroupKeys", table.AsTableValuedParameter("web.AccessGroupKeyList"));
         parameters.Add("Score", dbType: DbType.Int32, direction: ParameterDirection.Output);
-        parameters.Add("ExtraRiskValue", extraRiskValue, DbType.Int32);
         await connection.ExecuteAsync("usp_CalculateRiskScoreForAccessGroupSet", parameters, commandType: CommandType.StoredProcedure);
         return parameters.Get<int>("Score");
     }
