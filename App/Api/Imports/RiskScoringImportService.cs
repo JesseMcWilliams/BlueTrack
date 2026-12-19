@@ -14,6 +14,7 @@ namespace BlueTrack.Api.Imports;
 /// </summary>
 public sealed class RiskScoringImportService(
     TargetRepository targetRepository,
+    TagRepository tagRepository,
     RiskScoringImportRepository importRepository,
     TargetMatchingService targetMatchingService,
     ImportMappingService importMappingService,
@@ -48,6 +49,10 @@ public sealed class RiskScoringImportService(
                 {
                     throw new InvalidOperationException($"RiskScore '{riskScoreText}' is not a whole number.");
                 }
+                // D-416: Domain and Tags are checked before anything is saved, so a bad cell fails only its row.
+                var (domainError, domain) = TargetDomains.Normalize(ImportMappingService.ResolveField(row, mapping, "Domain"));
+                if (domainError is not null) throw new InvalidOperationException(domainError);
+                var tags = ReadTags(row, mapping);
 
                 var identifiers = identifierTypes
                     .Select(t => new TargetMatchIdentifier(t.IdentifierType, ImportMappingService.ResolveField(row, mapping, t.IdentifierType) ?? ""))
@@ -61,6 +66,12 @@ public sealed class RiskScoringImportService(
                     identifiers, importBatchId, fileName, userKey);
 
                 result.Record(matchResult.Outcome);
+                // A row sent to match review (or ignored) has no Target yet, so it gets neither.
+                if (matchResult.TargetKey is int targetKey)
+                {
+                    if (domain is not null) await targetRepository.SetDomainNameAsync(targetKey, domain, userKey);
+                    await AddTagsAsync(TagOwner.Target, targetKey, tags, "Target", result, rowNumber);
+                }
             }
             catch (Exception ex)
             {
@@ -91,10 +102,12 @@ public sealed class RiskScoringImportService(
                 {
                     throw new InvalidOperationException($"BaseRiskScore '{baseRiskScoreText}' is not a whole number.");
                 }
+                var tags = ReadTags(row, mapping);   // D-416
 
-                await importRepository.UpsertAccessGroupAsync(groupName, groupIdentifier, groupScope, baseRiskScore,
+                var accessGroupKey = await importRepository.UpsertAccessGroupAsync(groupName, groupIdentifier, groupScope, baseRiskScore,
                     ImportMappingService.ResolveField(row, mapping, "Description"), null, importBatchId, fileName);
                 result.Record(TargetMatchOutcome.Created); // upsert -- treated as "succeeded", not distinguishing create/update here
+                if (accessGroupKey is int key) await AddTagsAsync(TagOwner.AccessGroup, key, tags, "Access Group", result, i + 2);
             }
             catch (Exception ex)
             {
@@ -203,6 +216,36 @@ public sealed class RiskScoringImportService(
         }
 
         return result.ToResponse(rows.Count);
+    }
+
+    /// <summary>
+    /// D-416: the Tags cell, split on commas and checked as on the Target and
+    /// Access Group pages (TagRepository.Normalize). Blank: no tags.
+    /// </summary>
+    private static IReadOnlyList<string> ReadTags(IReadOnlyDictionary<string, string> row, IReadOnlyDictionary<string, ImportMappingService.FieldMapping> mapping)
+    {
+        var cell = ImportMappingService.ResolveField(row, mapping, "Tags");
+        if (cell is null) return [];
+        var (error, tags) = TagRepository.Normalize(cell.Split(','));
+        return error is null ? tags : throw new InvalidOperationException(error);
+    }
+
+    /// <summary>
+    /// Adds the row's tags to what the item already has (an import never
+    /// removes one). The item is already saved by then, so going over the
+    /// limit is reported for the row without undoing the rest of it.
+    /// </summary>
+    private async Task AddTagsAsync(TagOwner owner, int key, IReadOnlyList<string> tags, string what, ImportRunResult result, int rowNumber)
+    {
+        if (tags.Count == 0) return;
+        try
+        {
+            await tagRepository.ChangeAsync(owner, key, tags, []);
+        }
+        catch (InvalidOperationException ex)
+        {
+            result.Errors.Add(new ImportRowError { RowNumber = rowNumber, Error = $"The {what} was saved, but its tags weren't added: {ex.Message}" });
+        }
     }
 
     private sealed class ImportRunResult

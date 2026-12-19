@@ -13,6 +13,7 @@
 // Each synonym is compared after normalizeHeader, so "IP Address",
 // "ip_address" and "IP-Address" are all the same synonym.
 const DESCRIPTION = { name: 'Description', synonyms: ['Desc', 'Notes', 'Comment', 'Comments', 'Details'] }
+const TAGS = { name: 'Tags', synonyms: ['Tag', 'Labels', 'Label'] }   // D-416
 const GROUP_IDENTIFIER = {
   name: 'GroupIdentifier',
   synonyms: ['Group ID', 'Group Identifier', 'Identifier', 'objectGUID', 'objectSid', 'Group SID', 'Group GUID', 'distinguishedName', 'DN']
@@ -48,6 +49,8 @@ export const FEED_FIELDS = {
     { name: 'RiskScore', required: true, synonyms: ['Risk', 'Score', 'Risk Rating', 'Risk Value'] },
     DESCRIPTION,
     { name: 'DiscoverySource', synonyms: ['Source', 'Discovered By', 'Discovery Tool', 'Scanner'] },
+    { name: 'Domain', synonyms: ['Domain Name', 'DNS Domain', 'AD Domain'] },
+    TAGS,
     ...IDENTIFIER_FIELDS
   ],
   AccessGroupInventory: [
@@ -55,7 +58,8 @@ export const FEED_FIELDS = {
     { ...GROUP_IDENTIFIER, required: true },
     { name: 'GroupScope', synonyms: ['Scope', 'Group Scope'] },
     { name: 'BaseRiskScore', required: true, synonyms: ['Risk Score', 'Risk', 'Score', 'Base Score'] },
-    DESCRIPTION
+    DESCRIPTION,
+    TAGS
   ],
   AccessGroupTargetMap: [{ ...GROUP_IDENTIFIER, required: true }, TARGET_IDENTIFIER_TYPE, TARGET_IDENTIFIER_VALUE],
   // AccountName or AccountKey: either one is enough, so neither is required on its own.
