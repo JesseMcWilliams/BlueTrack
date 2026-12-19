@@ -122,6 +122,7 @@ function currentFilterParams() {
   if (linkedFilter.value !== 'Hide') params.set('linked', linkedFilter.value)
   if (kpiFilter.value) params.set('kpi', kpiFilter.value)
   if (safeFilter.value) params.set('safe', safeFilter.value)
+  if (targetFilter.value) params.set('target', targetFilter.value)
   if (usedAsFilter.value) params.set('usedAs', usedAsFilter.value)
   return params
 }
@@ -182,6 +183,20 @@ const kpiFilter = ref('')
 // D-308: one Safe's accounts, opened from the Safe's page; '' = every Safe. Its name comes with the rows.
 const safeFilter = ref('')
 const safeFilterName = computed(() => accounts.value[0]?.safeName ?? `#${safeFilter.value}`)
+// D-407: one target's accounts, opened from the Targets list or a target's page; '' = every target. Its name is read
+// from the target when the user may open Targets, otherwise its key is shown.
+const targetFilter = ref('')
+const targetFilterName = ref('')
+watch(targetFilter, async (key) => {
+  targetFilterName.value = key ? `#${key}` : ''
+  if (!key || !canOpenTargets.value) return
+  try {
+    const response = await fetch(`/api/admin/targets/${encodeURIComponent(key)}`)
+    if (response.ok && targetFilter.value === key) targetFilterName.value = (await response.json()).targetName
+  } catch {
+    // Non-fatal: the key stays as the name.
+  }
+}, { immediate: true })
 const kpiNames = computed(() => ({
   total: t('pages.accountProgressList.kpiTotal'),
   inScope: t('pages.accountProgressList.kpiInScope'),
@@ -257,7 +272,7 @@ const sortQueryParam = computed(() => formatSort(sortColumns.value))
 // report can link straight to a stage. Defaults are left out of the address.
 // UI review W2-7: Clear filters puts every filter back to its default (the sort stays); one change, so one reload.
 const filtersActive = computed(() => !!(stageFilter.value || statusFilter.value || riskLevelFilter.value || ownerFilter.value
-  || searchFilter.value.trim() || deletedFilter.value !== 'Hide' || linkedFilter.value !== 'Hide' || kpiFilter.value || safeFilter.value || usedAsFilter.value))
+  || searchFilter.value.trim() || deletedFilter.value !== 'Hide' || linkedFilter.value !== 'Hide' || kpiFilter.value || safeFilter.value || targetFilter.value || usedAsFilter.value))
 
 function clearFilters() {
   stageFilter.value = ''
@@ -269,6 +284,7 @@ function clearFilters() {
   linkedFilter.value = 'Hide'
   kpiFilter.value = ''
   safeFilter.value = ''
+  targetFilter.value = ''
   usedAsFilter.value = ''
 }
 
@@ -286,6 +302,7 @@ function applyAddress(query) {
   linkedFilter.value = readOneOf(query, 'linked', ['Hide', 'Show'], 'Hide')
   kpiFilter.value = readOneOf(query, 'kpi', KPI_FILTERS, '')
   safeFilter.value = /^\d+$/.test(readText(query, 'safe')) ? readText(query, 'safe') : ''
+  targetFilter.value = /^\d+$/.test(readText(query, 'target')) ? readText(query, 'target') : ''
   usedAsFilter.value = readOneOf(query, 'usedAs', USED_AS_FILTERS, '')
   sortColumns.value = parseSort(readText(query, 'sort'), columns.map(c => c.field))
   page.value = readPage(query)
@@ -294,7 +311,7 @@ function applyAddress(query) {
 function currentAddress() {
   return compactQuery({
     stage: stageFilter.value, status: statusFilter.value, riskLevel: riskLevelFilter.value, owner: ownerFilter.value,
-    search: searchFilter.value.trim(), deleted: deletedFilter.value, linked: linkedFilter.value, kpi: kpiFilter.value, safe: safeFilter.value, usedAs: usedAsFilter.value, sort: sortQueryParam.value, page: page.value
+    search: searchFilter.value.trim(), deleted: deletedFilter.value, linked: linkedFilter.value, kpi: kpiFilter.value, safe: safeFilter.value, target: targetFilter.value, usedAs: usedAsFilter.value, sort: sortQueryParam.value, page: page.value
   }, QUERY_DEFAULTS)
 }
 
@@ -357,7 +374,7 @@ let typingTimer = null
 
 // D-124 Phase 3: a filter/sort change resets to page 1 -- see Targets.vue's
 // identical comment for why page-size/Prev/Next changes are handled separately.
-watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, usedAsFilter, sortQueryParam], () => {
+watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, targetFilter, usedAsFilter, sortQueryParam], () => {
   if (applyingAddress) return
   clearTimeout(typingTimer)
   page.value = 1
@@ -384,7 +401,7 @@ function settleTyping() {
 onBeforeRouteLeave(settleTyping)
 onBeforeUnmount(settleTyping)
 
-watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, usedAsFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
+watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, targetFilter, usedAsFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
 
 // Back and Forward (or a link to this list while it is open) change the address under the page: show what it says.
 watch(() => route.query, async (query) => {
@@ -465,6 +482,11 @@ watch(() => route.query, async (query) => {
       {{ t('pages.accountProgressList.safeShowing', { name: safeFilterName }) }}
       <router-link :to="{ name: 'safe-detail', params: { safeKey: safeFilter } }">{{ t('pages.accountProgressList.safeOpen') }}</router-link>
       <button type="button" @click="safeFilter = ''">{{ t('pages.accountProgressList.safeRemove') }}</button>
+    </p>
+    <p v-if="targetFilter" class="kpi-filter">
+      {{ t('pages.accountProgressList.targetShowing', { name: targetFilterName }) }}
+      <router-link v-if="canOpenTargets" :to="{ name: 'target-edit', params: { targetKey: targetFilter } }">{{ t('pages.accountProgressList.targetOpen') }}</router-link>
+      <button type="button" @click="targetFilter = ''">{{ t('pages.accountProgressList.targetRemove') }}</button>
     </p>
     <SelectionBar v-if="canEdit || canDelete" :selection="selection" :page-keys="pageKeys" :filtered-count="filteredCount"
                   :keys-url="keysUrl" :toggle-label="t('pages.accountProgressList.selectToggle')">

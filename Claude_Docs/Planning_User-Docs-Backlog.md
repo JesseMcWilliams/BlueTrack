@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-18 | A target's accounts: Accounts column on Targets, Accounts section on a target's page, Accounts list `?target=` with its note (D-407) | User_Guide.md (Targets): done; release notes: done |
 | 2026-12-18 | AD discovery: an account found under an OU scores the higher of the OU's base risk score and its Access Groups' score, not a combination (D-406) | Admin_SettingsReference_Data.md (OUs to search), User_Guide.md (Discovered Accounts): done; release notes: done (the unreleased OU item) |
 | 2026-12-18 | Installer: no false keep-alive warning (D-399) | Release notes: done |
 | 2026-12-18 | CsvHelper 34; an empty CSV file is refused with "The file is empty" (D-397) | Release notes: done |

@@ -24,6 +24,7 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         ["targetType"] = "dtt.DisplayName",
         ["applicationName"] = "a.ApplicationName",
         ["riskScore"] = "t.RiskScore",
+        ["accountCount"] = "acc.AccountCount",   // D-407
         ["modifiedDate"] = "t.ModifiedDate"
     };
 
@@ -31,12 +32,21 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         SELECT t.TargetKey, t.TargetTypeKey, dtt.TypeCode AS TargetTypeCode, dtt.DisplayName AS TargetTypeDisplayName,
                t.TargetName, t.InternalGuid, t.ApplicationKey,
                a.ApplicationName, t.RiskScore, t.Description, t.DiscoverySource, t.ModifiedDate,
-               lt.PrimaryTargetKey AS LinkedToTargetKey, pt.TargetName AS LinkedToTargetName
+               lt.PrimaryTargetKey AS LinkedToTargetKey, pt.TargetName AS LinkedToTargetName, acc.AccountCount
         FROM web.dim_target t
         JOIN web.dim_target_type dtt ON dtt.TargetTypeKey = t.TargetTypeKey
         LEFT JOIN web.dim_application a ON a.ApplicationKey = t.ApplicationKey
         LEFT JOIN web.vw_linked_target lt ON lt.TargetKey = t.TargetKey
         LEFT JOIN web.dim_target pt ON pt.TargetKey = lt.PrimaryTargetKey
+        -- D-407: its accounts, as the Accounts list shows them by default with ?target= (not deleted, not a linked feed
+        -- account): those mapped to it, and to the targets linked to it (D-229).
+        OUTER APPLY (SELECT COUNT(DISTINCT tm.AccountKey) AS AccountCount
+                     FROM web.account_target_map tm
+                     JOIN dbo.fact_account fa ON fa.AccountKey = tm.AccountKey AND fa.IsDeleted = 0
+                     JOIN dbo.fact_account_progress fap ON fap.AccountKey = fa.AccountKey
+                     LEFT JOIN web.vw_linked_target tl ON tl.TargetKey = tm.TargetKey
+                     WHERE (tm.TargetKey = t.TargetKey OR tl.PrimaryTargetKey = t.TargetKey)
+                       AND NOT EXISTS (SELECT 1 FROM dbo.vw_linked_feed_account l WHERE l.AccountKey = fa.AccountKey)) acc
         """;
 
     // D-124 Phase 3: shared between GetAllAsync and GetFilteredCountAsync so
@@ -116,7 +126,8 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
             ModifiedDate = t.ModifiedDate,
             Identifiers = identifiersByTarget.GetValueOrDefault(t.TargetKey, []),
             LinkedToTargetKey = t.LinkedToTargetKey,
-            LinkedToTargetName = t.LinkedToTargetName
+            LinkedToTargetName = t.LinkedToTargetName,
+            AccountCount = t.AccountCount
         }).ToList();
     }
 
@@ -171,7 +182,8 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
             Identifiers = identifierRows.AsList(),
             LinkedToTargetKey = target.LinkedToTargetKey,
             LinkedToTargetName = target.LinkedToTargetName,
-            LinkedTargets = linkedTargets.AsList()
+            LinkedTargets = linkedTargets.AsList(),
+            AccountCount = target.AccountCount
         };
     }
 

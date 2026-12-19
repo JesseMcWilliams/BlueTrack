@@ -179,6 +179,8 @@ CREATE TABLE web.account_risk_score (
 2. **`ManualImport`** — an analyst directly links an account to a target, single-add or bulk CSV, via the Targets admin page (or a small dedicated section of it) — same upload/template pattern as Targets/Access Groups themselves.
 3. **`ETL`** — a separate external feed from Account→Group's own feed, exact file shape still undefined until that source is specified (`usp_Load_AccountTargetMap`).
 
+(D-193 adds a fourth, `AddressDerived`.) **D-407 (2026-12-18): seeing them.** The Accounts list takes `?target=<TargetKey>` (`AccountProgressRepository`'s shared filter: a map row for that target or, on a primary, for a target linked to it); `TargetSummary.AccountCount` (an `OUTER APPLY` in `TargetRepository.SelectSql`, sortable as `accountCount`) counts the same accounts under the list's defaults (not deleted, no linked feed account). The Targets list shows the count, linking to the list; a target's page lists the first 50 (`TargetEdit.vue`).
+
 ## Target Matching (import-time deduplication)
 
 **D-386 (2026-12-17): computers from AD discovery** use their own entry point, `TargetMatchingService.MatchOrCreateFromDirectoryAsync`: the same strongest-identifier match (ADGuid, ADSid, FQDN, Hostname; never an IP, so never a review), except that a candidate holding a *different* ADGuid or ADSid is another computer and is skipped (the same short hostname in two domains), and a match only adds missing identifiers and turns an `Other` type into AD's type. FQDN and Hostname values match across the two types, because address-derived Targets (D-123) hold full DNS names as Hostname. Name, risk score, description and discovery source are left alone, since the run repeats nightly. A new Target takes the scope's base score. See D-386.

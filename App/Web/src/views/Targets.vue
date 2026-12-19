@@ -152,7 +152,8 @@ const columns = [
   { field: 'targetName', labelKey: 'pages.targets.colName' },
   { field: 'targetType', labelKey: 'pages.targets.colType' },
   { field: 'applicationName', labelKey: 'pages.targets.colApplication' },
-  { field: 'riskScore', labelKey: 'pages.targets.colRiskScore' }
+  { field: 'riskScore', labelKey: 'pages.targets.colRiskScore' },
+  { field: 'accountCount', labelKey: 'pages.targets.colAccounts' }   // D-407
 ]
 
 function sortIndicator(field) {
@@ -439,6 +440,12 @@ async function remove(item) {
             <td>{{ item.targetTypeDisplayName }}</td>
             <td>{{ item.applicationName }}</td>
             <td>{{ formatCount(item.riskScore) }}</td>
+            <!-- D-407: its accounts, opening them on Accounts. -->
+            <td>
+              <router-link v-if="item.accountCount" :to="{ name: 'account-progress-list', query: { target: String(item.targetKey) } }"
+                :aria-label="t('pages.targets.accountsLink', { count: formatCount(item.accountCount), name: item.targetName })">{{ formatCount(item.accountCount) }}</router-link>
+              <template v-else>0</template>
+            </td>
             <td>{{ item.identifiers.map(i => `${i.identifierType}=${i.identifierValue}`).join(', ') }}</td>
             <td>
               <button @click="remove(item)" :aria-label="t('common.deleteNamed', { name: item.targetName })">{{ t('common.delete') }}</button>
