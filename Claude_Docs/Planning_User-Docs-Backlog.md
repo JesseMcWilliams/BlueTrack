@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-18 | Target Inventory import reads Domain and Tags columns; Access Group Inventory reads Tags (D-416) | User_Guide.md (Targets, Access Groups: Bulk Actions): done; release notes: done |
 | 2026-12-18 | Help in the top navigation: the user guides inside BlueTrack, searchable (D-415) | User_Guide.md (Getting Around), User_GettingStarted.md: done; release notes: done |
 | 2026-12-18 | Admin > Risk Score: Algorithm tab (moved from Global Application Configuration, now ManageRiskScoreBands), Scores tab, links to related pages (D-414) | User_Guide.md (Global Application Configuration, Risk Score, Admin Hub), Admin_SettingsReference.md, Admin_SettingsReference_Data.md (Risk Score): done; release notes: done |
 | 2026-12-18 | CyberArk Applications: an Application risk score lowered for its authentication methods; discounts and floor on Admin > Risk Score > Defaults (D-413) | User_Guide.md (Reports, CyberArk Applications), Admin_SettingsReference_Data.md (Risk Score Defaults): done; release notes: done |

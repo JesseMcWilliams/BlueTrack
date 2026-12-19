@@ -353,6 +353,21 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         transaction.Commit();
     }
 
+    /// <summary>
+    /// D-416: the Target Inventory import's Domain column (already normalised,
+    /// TargetDomains). Only a non-blank cell is written, so a blank one keeps
+    /// the domain set by hand.
+    /// </summary>
+    public async Task SetDomainNameAsync(int targetKey, string domainName, int? modifiedByUserKey)
+    {
+        using var connection = connectionFactory.Create();
+        await connection.ExecuteAsync("""
+            UPDATE web.dim_target
+            SET DomainName = @DomainName, ModifiedBy = @ModifiedBy, ModifiedDate = SYSUTCDATETIME()
+            WHERE TargetKey = @TargetKey AND (DomainName IS NULL OR DomainName <> @DomainName)
+            """, new { TargetKey = targetKey, DomainName = domainName, ModifiedBy = modifiedByUserKey });
+    }
+
     public async Task DeleteAsync(int targetKey)
     {
         using var connection = connectionFactory.Create();

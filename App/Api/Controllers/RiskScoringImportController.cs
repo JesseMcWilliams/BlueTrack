@@ -30,7 +30,7 @@ public sealed class RiskScoringImportController(
     RiskScoringImportService importService,
     CurrentUserResolver currentUserResolver) : ControllerBase
 {
-    private static readonly string[] FixedTargetColumns = ["TargetType", "TargetName", "RiskScore", "Description", "DiscoverySource"];
+    private static readonly string[] FixedTargetColumns = ["TargetType", "TargetName", "RiskScore", "Description", "DiscoverySource", "Domain", "Tags"];   // Domain, Tags: D-416
 
     [HttpGet("target-inventory/template")]
     [Authorize(Policy = Permissions.ManageTargets)]
@@ -56,7 +56,7 @@ public sealed class RiskScoringImportController(
     [HttpGet("access-group-inventory/template")]
     [Authorize(Policy = Permissions.ManageAccessGroups)]
     public IActionResult GetAccessGroupInventoryTemplate() =>
-        File(Encoding.UTF8.GetBytes("GroupName,GroupIdentifier,GroupScope,BaseRiskScore,Description\r\n"), "text/csv", "access-group-inventory-template.csv");
+        File(Encoding.UTF8.GetBytes("GroupName,GroupIdentifier,GroupScope,BaseRiskScore,Description,Tags\r\n"), "text/csv", "access-group-inventory-template.csv");
 
     [HttpPost("access-group-inventory")]
     [Authorize(Policy = Permissions.ManageAccessGroups)]

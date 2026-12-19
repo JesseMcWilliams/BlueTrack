@@ -288,6 +288,101 @@ public class RiskScoringImportControllerTests : IClassFixture<BlueTrackWebApplic
         await client.DeleteAsync($"/api/admin/access-groups/{row.AccessGroupKey}");
     }
 
+    // D-416: the Domain and Tags columns. A blank Domain keeps the one set; tags are only ever added.
+    [Fact]
+    public async Task TargetInventoryImport_DomainAndTags_AreSet_AndAReimportAddsTagsAndKeepsTheDomain()
+    {
+        var client = AdminClient();
+        var adGuid = Guid.NewGuid().ToString();
+        var name = $"ContractTestImport_{Guid.NewGuid():N}";
+        var (tagA, tagB, tagC) = ($"A{Guid.NewGuid():N}", $"B{Guid.NewGuid():N}", $"C{Guid.NewGuid():N}");
+        const string header = "TargetType,TargetName,RiskScore,Description,DiscoverySource,Domain,Tags,ADGuid";
+        int? targetKey = null;
+        try
+        {
+            var first = await (await client.PostAsync("/api/admin/risk-scoring/import/target-inventory",
+                BuildCsvUpload($"{header}\nServer,{name},100,,, Corp.Example.COM. ,\"{tagA}, {tagB}\",{adGuid}\n"))).Content.ReadFromJsonAsync<ImportResultResponse>();
+            Assert.Equal(1, first!.CreatedCount);
+            Assert.Empty(first.Errors);
+            targetKey = Assert.Single((await client.GetFromJsonAsync<List<TargetResponse>>("/api/admin/targets"))!, t => t.TargetName == name).TargetKey;
+
+            var created = await client.GetFromJsonAsync<TargetResponse>($"/api/admin/targets/{targetKey}");
+            Assert.Equal("corp.example.com", created!.DomainName);
+            Assert.Equal(new[] { tagA, tagB }.Order(), created.Tags.Order());
+
+            var second = await (await client.PostAsync("/api/admin/risk-scoring/import/target-inventory",
+                BuildCsvUpload($"{header}\nServer,{name},100,,,,{tagC},{adGuid}\n"))).Content.ReadFromJsonAsync<ImportResultResponse>();
+            Assert.Equal(1, second!.MergedCount);
+            Assert.Empty(second.Errors);
+
+            var merged = await client.GetFromJsonAsync<TargetResponse>($"/api/admin/targets/{targetKey}");
+            Assert.Equal("corp.example.com", merged!.DomainName);
+            Assert.Equal(new[] { tagA, tagB, tagC }.Order(), merged.Tags.Order());
+        }
+        finally
+        {
+            if (targetKey is not null) await client.DeleteAsync($"/api/admin/targets/{targetKey}");
+        }
+    }
+
+    [Fact]
+    public async Task TargetInventoryImport_ABadDomainOrTag_FailsOnlyItsRow_AndSavesNothingForIt()
+    {
+        var client = AdminClient();
+        var (badDomain, badTag, good) = ($"ContractTestImport_{Guid.NewGuid():N}", $"ContractTestImport_{Guid.NewGuid():N}", $"ContractTestImport_{Guid.NewGuid():N}");
+        var csv = "TargetType,TargetName,RiskScore,Description,DiscoverySource,Domain,Tags\n"
+            + $"Server,{badDomain},100,,,corp example.com,\n"
+            + $"Server,{badTag},100,,,,{new string('x', 51)}\n"
+            + $"Server,{good},100,,,,\n";
+
+        var result = await (await client.PostAsync("/api/admin/risk-scoring/import/target-inventory", BuildCsvUpload(csv))).Content.ReadFromJsonAsync<ImportResultResponse>();
+
+        Assert.Equal(1, result!.CreatedCount);
+        Assert.Equal([2, 3], result.Errors.Select(e => e.RowNumber).Order());
+        Assert.Contains("domain", result.Errors.Single(e => e.RowNumber == 2).Error);
+        Assert.Contains("50 characters", result.Errors.Single(e => e.RowNumber == 3).Error);
+        var targets = await client.GetFromJsonAsync<List<TargetResponse>>("/api/admin/targets");
+        Assert.DoesNotContain(targets!, t => t.TargetName == badDomain || t.TargetName == badTag);
+        await client.DeleteAsync($"/api/admin/targets/{Assert.Single(targets!, t => t.TargetName == good).TargetKey}");
+    }
+
+    [Fact]
+    public async Task AccessGroupInventoryImport_Tags_AreAdded()
+    {
+        var client = AdminClient();
+        var identifier = $"ContractTestImport_{Guid.NewGuid():N}";
+        var (tagA, tagB) = ($"A{Guid.NewGuid():N}", $"B{Guid.NewGuid():N}");
+        const string header = "GroupName,GroupIdentifier,GroupScope,BaseRiskScore,Description,Tags";
+
+        await client.PostAsync("/api/admin/risk-scoring/import/access-group-inventory", BuildCsvUpload($"{header}\nG,{identifier},Domain,100,,{tagA}\n"));
+        var second = await (await client.PostAsync("/api/admin/risk-scoring/import/access-group-inventory",
+            BuildCsvUpload($"{header}\nG,{identifier},Domain,100,,\"{tagB},{tagA}\"\n"))).Content.ReadFromJsonAsync<ImportResultResponse>();
+        Assert.Empty(second!.Errors);
+
+        var row = Assert.Single((await client.GetFromJsonAsync<List<AccessGroupResponse>>("/api/admin/access-groups"))!, g => g.GroupIdentifier == identifier);
+        try
+        {
+            var group = await client.GetFromJsonAsync<AccessGroupResponse>($"/api/admin/access-groups/{row.AccessGroupKey}");
+            Assert.Equal(new[] { tagA, tagB }.Order(), group!.Tags.Order());
+        }
+        finally
+        {
+            await client.DeleteAsync($"/api/admin/access-groups/{row.AccessGroupKey}");
+        }
+    }
+
+    [Fact]
+    public async Task Templates_IncludeTheDomainAndTagsColumns()
+    {
+        var client = AdminClient();
+
+        var targets = await client.GetStringAsync("/api/admin/risk-scoring/import/target-inventory/template");
+        var groups = await client.GetStringAsync("/api/admin/risk-scoring/import/access-group-inventory/template");
+
+        Assert.StartsWith("TargetType,TargetName,RiskScore,Description,DiscoverySource,Domain,Tags,", targets);
+        Assert.Equal("GroupName,GroupIdentifier,GroupScope,BaseRiskScore,Description,Tags\r\n", groups);
+    }
+
     [Fact]
     public async Task GetTargetInventoryTemplate_IncludesFixedColumnsAndSeededIdentifierTypes()
     {
@@ -330,6 +425,8 @@ public class RiskScoringImportControllerTests : IClassFixture<BlueTrackWebApplic
         public int RiskScore { get; set; }
         public int TargetTypeKey { get; set; }
         public string? Description { get; set; }
+        public string? DomainName { get; set; }
+        public List<string> Tags { get; set; } = [];
     }
 
     private sealed class TargetTypeResponse
@@ -351,5 +448,6 @@ public class RiskScoringImportControllerTests : IClassFixture<BlueTrackWebApplic
         public string GroupName { get; set; } = "";
         public string GroupIdentifier { get; set; } = "";
         public int BaseRiskScore { get; set; }
+        public List<string> Tags { get; set; } = [];
     }
 }
