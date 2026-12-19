@@ -190,6 +190,37 @@ public class AdminControllersFunctionalTests : IClassFixture<BlueTrackWebApplica
         Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
     }
 
+    /// <summary>D-422: a mapping's role can be changed (audited); the provider and group can't, and a group can't hold a role twice.</summary>
+    [Fact]
+    public async Task GroupRoleMapping_Update_ChangesTheRole_RefusesADuplicate_AndIsAudited()
+    {
+        var client = AdminClient();
+        var providers = await client.GetFromJsonAsync<List<MappableProviderItem>>("/api/admin/group-role-mappings/providers");
+        var saml = Assert.Single(providers!, p => p.ProviderType == "SAML");
+        var groupName = $"ContractTest-{Guid.NewGuid():N}"[..30];
+        var first = (await (await client.PostAsJsonAsync("/api/admin/group-role-mappings", new { groupName, roleName = "Analyst", providerKey = saml.ProviderKey }))
+            .Content.ReadFromJsonAsync<MappingKeyResponse>())!.MappingKey;
+        var second = (await (await client.PostAsJsonAsync("/api/admin/group-role-mappings", new { groupName, roleName = "Approver", providerKey = saml.ProviderKey }))
+            .Content.ReadFromJsonAsync<MappingKeyResponse>())!.MappingKey;
+        try
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/admin/group-role-mappings/{first}", new { roleName = "Viewer" })).StatusCode);
+            var mappings = await client.GetFromJsonAsync<List<MappingListItemWithProvider>>("/api/admin/group-role-mappings");
+            Assert.Equal("Viewer", Assert.Single(mappings!, m => m.MappingKey == first).RoleName);
+            Assert.Equal(("Analyst", "Viewer"), await AuditFieldChanges.LatestAsync("identity_group_role_map", first.ToString(), "Role"));
+
+            Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync($"/api/admin/group-role-mappings/{first}", new { roleName = "Approver" })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/admin/group-role-mappings/{first}", new { roleName = "NoSuchRole" })).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.PutAsJsonAsync("/api/admin/group-role-mappings/0", new { roleName = "Viewer" })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await WithHeader(_factory.CreateClient(), "TestUser.Viewer").PutAsJsonAsync($"/api/admin/group-role-mappings/{first}", new { roleName = "Admin" })).StatusCode);
+        }
+        finally
+        {
+            await client.DeleteAsync($"/api/admin/group-role-mappings/{first}");
+            await client.DeleteAsync($"/api/admin/group-role-mappings/{second}");
+        }
+    }
+
     /// <summary>D-179: the list resolves each WindowsIntegrated SID to its group name for display.</summary>
     [Fact]
     public async Task GroupRoleMapping_GetAll_ResolvesWindowsSidsToGroupNames()

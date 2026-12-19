@@ -1,6 +1,6 @@
 # BlueTrack: API access for scripts and other systems
 
-> **Stage: Design.** Built as D-243, phases 1 to 5 (see the Decision Register row for what each phase built and the user's answers): API keys and identity-provider tokens exchanged for a short-lived BlueTrack JWT, Admin > API Keys and the client mappings page, expiry emails, rate limits, rotation and the purge of expired keys. User guide: `User_Docs/Admin_ApiAccess.md`. Not yet proven live: identity provider tokens. Renamed from `Planning_API-Access-For-Scripts.md` on 2026-11-03; the sections below are the original proposal, kept for the reasoning.
+> **Stage: Design.** Built as D-243, phases 1 to 5 (see the Decision Register row for what each phase built and the user's answers): API keys and identity-provider tokens exchanged for a short-lived BlueTrack JWT, Admin > API Keys and the client mappings page, expiry emails, rate limits, rotation and the purge of expired keys. User guide: `User_Docs/Admin_ApiAccess.md`. D-422 (2026-12-19) added editing a client mapping's role, order and name (not its provider, match type or value). Not yet proven live: identity provider tokens. Renamed from `Planning_API-Access-For-Scripts.md` on 2026-11-03; the sections below are the original proposal, kept for the reasoning.
 
 ## The need
 Scripts and other systems (a scheduler, a SIEM, a CMDB sync) should be able to call BlueTrack's API without a person signing in. Today sign-in is interactive: Windows, SAML and OIDC.

@@ -35,6 +35,26 @@ public sealed class BreakGlassAccountRepository(IDbConnectionFactory connectionF
             """, new { externalIdentifier, displayName, notes, userKey });
     }
 
+    public async Task<BreakGlassAccount?> GetAsync(int breakGlassAccountKey)
+    {
+        using var connection = connectionFactory.Create();
+        return await connection.QuerySingleOrDefaultAsync<BreakGlassAccount>("""
+            SELECT b.BreakGlassAccountKey, b.ExternalIdentifier, b.DisplayName, b.Notes, b.CreatedDate, u.DisplayName AS CreatedByName
+            FROM web.break_glass_account b
+            LEFT JOIN web.app_user u ON u.UserKey = b.CreatedBy
+            WHERE b.BreakGlassAccountKey = @breakGlassAccountKey
+            """, new { breakGlassAccountKey });
+    }
+
+    /// <summary>D-422: the display name and notes; false when the row is gone.</summary>
+    public async Task<bool> UpdateAsync(int breakGlassAccountKey, string displayName, string? notes)
+    {
+        using var connection = connectionFactory.Create();
+        return await connection.ExecuteAsync(
+            "UPDATE web.break_glass_account SET DisplayName = @displayName, Notes = @notes WHERE BreakGlassAccountKey = @breakGlassAccountKey",
+            new { breakGlassAccountKey, displayName, notes }) > 0;
+    }
+
     /// <summary>The removed row's display name, or null if there was none.</summary>
     public async Task<string?> DeleteAsync(int breakGlassAccountKey)
     {

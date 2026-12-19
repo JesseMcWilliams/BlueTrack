@@ -11,6 +11,7 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Changed
 
+- **Edit group mappings, break-glass accounts and API client mappings.** Each row now has **Edit**: change a Group → Role Mapping's role, a break-glass account's display name and notes, or an API client mapping's role, order and name, without deleting and adding it again. The group, the account and what an API mapping matches on stay as they are: for a different one, add it and delete the old one. A new role on an API client mapping stops the tokens it already gave; scripts sign in again and get the new role. Each change is in the Audit Log. (Admin > Group → Role Mapping, Identity Providers, API Keys)
 - **Filter, sort, page and export the exception worklists.** Exceptions > Approval Worklist and Overdue Reviews now have the Scope filter, sortable columns (shift-click a second column to add it), pages, and **Export CSV** and **Export Excel**, like the Exceptions list. Overdue Reviews starts with the oldest review date first. (Exceptions)
 
 ### Fixed

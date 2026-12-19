@@ -180,4 +180,27 @@ describe('GroupRoleMapping.vue', () => {
     expect(wrapper.text()).toContain('Current role(s): Admin')
     expect(wrapper.findAll('button').some(b => b.text() === 'Generate db_backupstatus_reader Script')).toBe(false)
   })
+
+  // D-422
+  it('Edit changes only the role, from the role list, and shows why a save was refused', async () => {
+    const mapping = { mappingKey: 9, providerKey: 4, providerType: 'SAML', providerDisplayName: 'Authentik (SAML)', identityGroupName: 'bt-analysts', roleName: 'Analyst' }
+    queueLoad([mapping], [samlProvider])
+    globalThis.fetch.mockResolvedValueOnce(jsonResponse([{ appRoleKey: 2, roleName: 'Analyst' }, { appRoleKey: 3, roleName: 'Approver' }]))
+    globalThis.fetch.mockResolvedValueOnce(jsonResponse({ detail: "This group is already mapped to role 'Approver'." }, false, 409))
+    const wrapper = mount(GroupRoleMapping, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+
+    await wrapper.find('button[aria-label="Edit bt-analysts"]').trigger('click')
+    await flushPromises()
+    expect(globalThis.fetch).toHaveBeenCalledWith('/api/admin/group-role-mappings/roles')
+    await wrapper.find('tbody select').setValue('Approver')
+    await wrapper.findAll('tbody button').find(b => b.text() === 'Save').trigger('click')
+    await flushPromises()
+
+    const put = globalThis.fetch.mock.calls.find(([, init]) => init?.method === 'PUT')
+    expect(put[0]).toBe('/api/admin/group-role-mappings/9')
+    expect(JSON.parse(put[1].body)).toEqual({ roleName: 'Approver' })
+    expect(wrapper.find('[role="alert"]').text()).toBe("This group is already mapped to role 'Approver'.")
+    expect(wrapper.find('tbody select').exists()).toBe(true)   // still editing, so it can be fixed
+  })
 })

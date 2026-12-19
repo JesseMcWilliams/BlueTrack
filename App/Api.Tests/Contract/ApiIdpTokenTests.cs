@@ -274,6 +274,38 @@ public class ApiIdpTokenTests : IClassFixture<BlueTrackWebApplicationFactory>, I
         Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/admin/api-client-mappings/{mapping}")).StatusCode);
     }
 
+    /// <summary>
+    /// D-422: a mapping's role, name and order can be changed (audited). A new role stops the tokens the old one
+    /// gave, as disabling does; the next exchange gets the new role.
+    /// </summary>
+    [Fact]
+    public async Task Updating_AMapping_ChangesItsRole_StopsTheOldTokens_AndIsValidated()
+    {
+        var admin = AdminClient();
+        var mapping = await CreateMappingAsync(admin, "ClientId", "client-abc", "Viewer");
+        var script = ScriptClient();
+        var token = await AccessTokenAsync(await ExchangeAsync(script, IdpToken()));
+        Assert.Equal(HttpStatusCode.OK, (await script.SendAsync(Get("/api/me", token))).StatusCode);
+        var url = $"/api/admin/api-client-mappings/{mapping}";
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync(url, new { appRoleKey = await RoleKeyAsync("Analyst"), displayName = "Nightly job", displayOrder = 20 })).StatusCode);
+        var row = (await admin.GetFromJsonAsync<JsonArray>("/api/admin/api-client-mappings"))!.Single(m => m!["apiClientMappingKey"]!.GetValue<int>() == mapping)!;
+        Assert.Equal("Analyst", row["roleName"]!.GetValue<string>());
+        Assert.Equal("Nightly job", row["displayName"]!.GetValue<string>());
+        Assert.Equal(20, row["displayOrder"]!.GetValue<int>());
+        Assert.Equal("client-abc", row["matchValue"]!.GetValue<string>());
+        Assert.Equal(("Viewer", "Analyst"), await AuditFieldChanges.LatestAsync("api_client_mapping", mapping.ToString(), "Role"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await script.SendAsync(Get("/api/me", token))).StatusCode);
+        var again = await AccessTokenAsync(await ExchangeAsync(script, IdpToken()));
+        Assert.Equal(HttpStatusCode.OK, (await script.SendAsync(Get("/api/me", again))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new { appRoleKey = await RoleKeyAsync("Admin") })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new { appRoleKey = 0 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new { appRoleKey = await RoleKeyAsync("Viewer"), displayOrder = 10001 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/admin/api-client-mappings/0", new { appRoleKey = await RoleKeyAsync("Viewer") })).StatusCode);
+    }
+
     [Fact]
     public async Task MappingManagement_ValidatesTheRequest_AndNeedsTheManageApiKeysPermission()
     {

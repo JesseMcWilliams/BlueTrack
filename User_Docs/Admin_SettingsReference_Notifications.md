@@ -268,6 +268,8 @@ A script can instead sign in with a token from an **OIDC identity provider** set
 | Order | When more than one mapping matches a token, the lowest order is used (a client match before a group match when the order is equal). | 100 | Leave at 100 unless two mappings can match | Makes the result predictable. |
 | Name | A label for the list. | Blank | What the caller is | For people reading the list. |
 
+**Edit** on a row changes its role, order and name. The identity provider, match and value can't change: for another client or group, add a mapping and delete the old one. A new role stops the tokens the mapping already gave; the script exchanges its identity provider token again and gets the new role.
+
 **Disable** or **Delete** a mapping to stop its callers: new exchanges are refused, and a token it already gave stops working within about a minute. A caller's actions in the Audit Log are attributed to "API client: <name>" (the token's `preferred_username`, else its client ID, else its subject). Each exchange (`ApiTokenIssued`) and each refusal (`ApiTokenRejected`) is audited, and each mapping change is `ApiClientMappingChanged`. The refusal throttle and the per-key rate limit apply to these callers too, the rate limit per caller. SAML identity providers can't be used for this.
 
 ### Audit and limits

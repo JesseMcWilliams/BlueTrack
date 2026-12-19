@@ -10,6 +10,7 @@
 // admin-group-role-mapping-create) -- this page no longer owns that inline
 // form or its own roles fetch (used only by that form). Delete-only per
 // row and the Lookup/Test Tool below are both untouched.
+// D-422: Edit changes a row's role in place; the provider and group can't change.
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { confirmDelete } from '../../composables/useConfirmDialog'
@@ -113,6 +114,46 @@ function groupLabel(mapping) {
   return mapping.groupDisplayName || mapping.identityGroupName
 }
 
+const roles = ref([])
+const editingKey = ref(null)
+const draftRoleName = ref('')
+const editError = ref(null)
+
+async function startEdit(mapping) {
+  editError.value = null
+  if (roles.value.length === 0) {
+    const response = await fetch('/api/admin/group-role-mappings/roles')
+    if (!response.ok) {
+      editError.value = t('common.requestFailed', { status: response.status })
+      return
+    }
+    roles.value = await response.json()
+  }
+  editingKey.value = mapping.mappingKey
+  draftRoleName.value = mapping.roleName
+}
+
+function cancelEdit() {
+  editingKey.value = null
+  editError.value = null
+}
+
+async function saveEdit(mapping) {
+  editError.value = null
+  const response = await fetch(`/api/admin/group-role-mappings/${mapping.mappingKey}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ roleName: draftRoleName.value })
+  })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    editError.value = problem?.detail ?? t('common.saveFailed', { status: response.status })
+    return
+  }
+  editingKey.value = null
+  await load()
+}
+
 async function remove(mapping) {
   if (!(await confirmDelete(t('admin.groupRoleMapping.confirmDelete', { group: groupLabel(mapping), role: mapping.roleName })))) return
   const response = await fetch(`/api/admin/group-role-mappings/${mapping.mappingKey}`, { method: 'DELETE' })
@@ -145,11 +186,25 @@ async function remove(mapping) {
               <span v-if="mapping.groupDisplayName" class="group-identifier">{{ mapping.identityGroupName }}</span>
               <span v-else-if="mapping.providerType === 'WindowsIntegrated'" class="group-identifier">{{ t('admin.groupRoleMapping.nameNotResolved') }}</span>
             </td>
-            <td>{{ mapping.roleName }}</td>
-            <td><button @click="remove(mapping)" :aria-label="t('common.deleteNamed', { name: groupLabel(mapping) })">{{ t('common.delete') }}</button></td>
+            <td v-if="editingKey === mapping.mappingKey">
+              <select v-model="draftRoleName" :aria-label="t('admin.groupRoleMapping.role')">
+                <option v-for="role in roles" :key="role.appRoleKey" :value="role.roleName">{{ role.roleName }}</option>
+              </select>
+            </td>
+            <td v-else>{{ mapping.roleName }}</td>
+            <td v-if="editingKey === mapping.mappingKey">
+              <button type="button" class="btn-primary" @click="saveEdit(mapping)">{{ t('common.save') }}</button>
+              <button type="button" @click="cancelEdit">{{ t('common.cancel') }}</button>
+            </td>
+            <td v-else>
+              <button type="button" :disabled="editingKey !== null" @click="startEdit(mapping)" :aria-label="t('common.editNamed', { name: groupLabel(mapping) })">{{ t('common.edit') }}</button>
+              <button @click="remove(mapping)" :aria-label="t('common.deleteNamed', { name: groupLabel(mapping) })">{{ t('common.delete') }}</button>
+            </td>
           </tr>
         </tbody>
       </table>
+      <p v-if="editError" role="alert">{{ editError }}</p>
+      <p v-if="editingKey !== null"><small>{{ t('admin.groupRoleMapping.editHint') }}</small></p>
       <EmptyListMessage :show="!loading && mappings.length === 0" :message="t('admin.groupRoleMapping.emptyNone')" />
 
       <h3>{{ t('admin.groupRoleMapping.lookupHeading') }}</h3>

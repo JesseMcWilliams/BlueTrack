@@ -38,7 +38,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 |---|---|---|---|---|
 | 1 | 12 | Exports on every list and report that lacks one | | **Done** (D-419, D-420) |
 | 2 | 14 | Exception worklists: filter, sort, paging, export | 12 | **Done** (D-421) |
-| 3 | 15 | Edit for Group Role Mapping, Break Glass Accounts, API Client Mappings | | |
+| 3 | 15 | Edit for Group Role Mapping, Break Glass Accounts, API Client Mappings | | **Done** (D-422) |
 | 4 | 8 | Safes list page | 12 | |
 | 5 | 17 | The analyst's flow: links, back to the filtered list, next and previous | 8 | |
 | 6 | 1, 15 | Exception approvals (0 to 3) and edit until approved | | |

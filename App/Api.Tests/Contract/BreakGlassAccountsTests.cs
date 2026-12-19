@@ -54,6 +54,36 @@ public class BreakGlassAccountsTests : IClassFixture<BlueTrackWebApplicationFact
         }
     }
 
+    /// <summary>D-422: the display name and notes can be changed (audited); the account itself can't.</summary>
+    [Fact]
+    public async Task Update_ChangesTheNameAndNotes_ValidatesThem_AndIsAudited()
+    {
+        var admin = Client("TestUser.Admin");
+        var identifier = $"ct-break-glass-{Guid.NewGuid():N}";
+        var created = (await (await admin.PostAsJsonAsync("/api/admin/break-glass-accounts", new { account = identifier, displayName = "Before", notes = "Old note" }))
+            .Content.ReadFromJsonAsync<Created>())!;
+        var url = $"/api/admin/break-glass-accounts/{created.BreakGlassAccountKey}";
+        try
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync(url, new { displayName = " After ", notes = "" })).StatusCode);
+            var row = (await admin.GetFromJsonAsync<JsonArray>("/api/admin/break-glass-accounts"))!.Single(a => a!["breakGlassAccountKey"]!.GetValue<int>() == created.BreakGlassAccountKey)!;
+            Assert.Equal("After", row["displayName"]!.GetValue<string>());
+            Assert.Null(row["notes"]);
+            Assert.Equal(identifier, row["externalIdentifier"]!.GetValue<string>());
+            Assert.Equal(("Before", "After"), await AuditFieldChanges.LatestAsync("break_glass_account", created.BreakGlassAccountKey.ToString(), "DisplayName"));
+            Assert.Equal(("Old note", (string?)null), await AuditFieldChanges.LatestAsync("break_glass_account", created.BreakGlassAccountKey.ToString(), "Notes"));
+
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new { displayName = " " })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new { displayName = "x", notes = new string('n', 1001) })).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/admin/break-glass-accounts/0", new { displayName = "x" })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Client("TestUser.Viewer").PutAsJsonAsync(url, new { displayName = "x" })).StatusCode);
+        }
+        finally
+        {
+            await admin.DeleteAsync(url);
+        }
+    }
+
     [Fact]
     public async Task SignIn_ByADesignatedAccount_WritesABreakGlassLogonEvent()
     {

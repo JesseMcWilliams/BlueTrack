@@ -3,6 +3,7 @@
 // one of these accounts writes a BreakGlassLogon audit event and emails the
 // BreakGlassLogon notification's recipients (set on the Notifications page).
 // There's no separate sign-in path: the account signs in like any other.
+// D-422: Edit changes a row's display name and notes in place; the account itself can't change.
 import { ref, onMounted } from 'vue'
 import { confirmDelete } from '../../composables/useConfirmDialog'
 import { formatDate } from '../../utils/formatDate'
@@ -52,6 +53,37 @@ async function add() {
   }
 }
 
+const editingKey = ref(null)
+const draft = ref({ displayName: '', notes: '' })
+const editError = ref(null)
+
+function startEdit(account) {
+  editingKey.value = account.breakGlassAccountKey
+  draft.value = { displayName: account.displayName, notes: account.notes ?? '' }
+  editError.value = null
+}
+
+function cancelEdit() {
+  editingKey.value = null
+  editError.value = null
+}
+
+async function saveEdit(account) {
+  editError.value = null
+  const response = await fetch(`/api/admin/break-glass-accounts/${account.breakGlassAccountKey}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(draft.value)
+  })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    editError.value = problem?.detail ?? t('common.saveFailed', { status: response.status })
+    return
+  }
+  editingKey.value = null
+  await load()
+}
+
 async function remove(account) {
   if (!(await confirmDelete(t('admin.breakGlassAccounts.confirmRemove', { name: account.displayName }), t('common.remove')))) return
   const response = await fetch(`/api/admin/break-glass-accounts/${account.breakGlassAccountKey}`, { method: 'DELETE' })
@@ -78,14 +110,31 @@ async function remove(account) {
       </thead>
       <tbody>
         <tr v-for="a in accounts" :key="a.breakGlassAccountKey">
-          <td>{{ a.displayName }}</td>
-          <td><code>{{ a.externalIdentifier }}</code></td>
-          <td>{{ a.notes }}</td>
-          <td>{{ formatDate(a.createdDate) }}<template v-if="a.createdByName">{{ ' ' + t('admin.breakGlassAccounts.addedBy', { name: a.createdByName }) }}</template></td>
-          <td><button type="button" @click="remove(a)">{{ t('common.remove') }}</button></td>
+          <template v-if="editingKey === a.breakGlassAccountKey">
+            <td><input v-model="draft.displayName" maxlength="300" required :aria-label="t('admin.breakGlassAccounts.account')" /></td>
+            <td><code>{{ a.externalIdentifier }}</code></td>
+            <td><input v-model="draft.notes" maxlength="1000" :aria-label="t('admin.breakGlassAccounts.notes')" /></td>
+            <td>{{ formatDate(a.createdDate) }}</td>
+            <td>
+              <button type="button" class="btn-primary" @click="saveEdit(a)">{{ t('common.save') }}</button>
+              <button type="button" @click="cancelEdit">{{ t('common.cancel') }}</button>
+            </td>
+          </template>
+          <template v-else>
+            <td>{{ a.displayName }}</td>
+            <td><code>{{ a.externalIdentifier }}</code></td>
+            <td>{{ a.notes }}</td>
+            <td>{{ formatDate(a.createdDate) }}<template v-if="a.createdByName">{{ ' ' + t('admin.breakGlassAccounts.addedBy', { name: a.createdByName }) }}</template></td>
+            <td>
+              <button type="button" :disabled="editingKey !== null" @click="startEdit(a)">{{ t('common.edit') }}</button>
+              <button type="button" @click="remove(a)">{{ t('common.remove') }}</button>
+            </td>
+          </template>
         </tr>
       </tbody>
     </table>
+    <p v-if="editError" role="alert">{{ editError }}</p>
+    <p v-if="editingKey !== null"><small>{{ t('admin.breakGlassAccounts.editHint') }}</small></p>
 
     <form @submit.prevent="add">
       <p>
