@@ -27,8 +27,8 @@ The 2026-12-18 review found 22 gaps (two code surveys; the main claims checked b
 
 1. Exports where missing (12); exception worklists (14); edit for the three admin lists without one (15); a Safes list (8); the analyst's links (17).
 2. Exception approvals 0 to 3, default 1, editable until approved (1, 15); reminders and the action at expiry (2).
-3. Notifications (13), monitoring (20), a schedule per feed (19).
-4. API-key limits (22) and scoping by Safe permissions with Auditor and admin roles (3): **options in the plan, awaiting the user's choice**; they move up as soon as the user chooses.
+3. API-key limits: **per-key permissions**, read-only by default (22); scoping by **Safe membership**, with the seeded Auditor role widened to read-only access to everything (3). Chosen by the user on 2026-12-19.
+4. Notifications (13), monitoring (20), a schedule per feed (19).
 5. Owners from the directory (4); dashboard filters (16); saved views (18); record history (9); goals and forecast (7); scheduled reports (5); the backlog's source pages, Privilege Cloud Direct and Bulk Onboarding (11); Safe Access Policy combining (21).
 
 **Decided against:** writing to CyberArk (BlueTrack is reporting-only). **Future:** ticketing (backlog).
@@ -37,7 +37,7 @@ The 2026-12-18 review found 22 gaps (two code surveys; the main claims checked b
 
 The backlog (`Planning_Backlog.md`) has the full list.
 
-1. **Waiting on the user:** the choices for items 22 and 3 (options and security effects in the plan).
+1. **Waiting on the customer:** Safe Access Policy combining (plan item 21) needs their example Safe.
 2. **Flaky test, cause unknown (D-400):** `NotificationChecksTests.AuditChainBroken_EmailsWhenAnAuditEventWasChanged_Once` failed once in CI (PR #346). If it fails again, its message lists what it found: read the CI log.
 3. **Questions for the customer, drafted 2026-12-16, not sent** (the user sends them): their BlueTrack version; an example Safe for the Safe Access Policy that doesn't show compliant, and whether every matching policy should apply (plan item 21); what "unlink from Application" means; what a Bulk Onboarding Template import should do; for discovery by OU, which OUs, object types and rough counts. **Still not sent from 2026-12-09:** reading Anonymous Authentication and SSL Settings on the `/BlueTrack` application.
 4. **After 1.5.6 reaches the customer:** whether the "CPM activity not read (302)" warnings stop (D-380); their worker memory with D-376; what Database Usage (D-392) shows is taking their 17 GB, and which retention values they set (suggested: 365 days deleted accounts, 730 history, 180 run logs; D-393).

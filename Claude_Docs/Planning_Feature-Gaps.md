@@ -8,7 +8,7 @@
 |---|---|---|
 | 1 | Two-step exception approval | Configurable number of approvals: 0, 1, 2 or 3; **default 1**. |
 | 2 | Exceptions that expire | A setting for when the reminder email goes out; the customer chooses what happens at expiry, e.g. status **Rejected** with reason **Expiration**. |
-| 3 | Limiting what a user can see | Scope by Safe permissions pulled from the PVWA; Auditors and admins need roles that see everything. Options below; **awaiting the user's choice**. |
+| 3 | Limiting what a user can see | Scope by Safe permissions pulled from the PVWA; Auditors and admins need roles that see everything. **Chosen (2026-12-19): option A, Safe membership; widen the seeded Auditor role** to read-only access to everything. |
 | 4 | Owners | Owners aren't necessarily BlueTrack users, but they are in the company directory (AD, Entra ID). |
 | 5 | Scheduled report delivery | Needed. |
 | 6 | Ticketing integration | Future use case; not planned now (backlog). |
@@ -27,14 +27,14 @@
 | 19 | A schedule per data feed | Needed. |
 | 20 | Monitoring | Needed. |
 | 21 | Safe Access Policies | May need to be expanded (proposal below). |
-| 22 | API-key limits (doc and code disagree) | Options below; **awaiting the user's choice**. |
+| 22 | API-key limits (doc and code disagree) | **Chosen (2026-12-19): option C, per-key permissions**, read-only by default. |
 | 23 | Backlog cleanup | Done with this plan. |
 
 ## Order
 
-Small, consistent changes first (they touch many pages but carry little risk), then the exception lifecycle (the biggest control gap), then notifications that build on it, then access and ownership, then the reporting features that build on saved views and scoping. Items 22 and 3 wait for the user's choice; if it comes earlier, they move up to right after step 7.
+Small, consistent changes first (they touch many pages but carry little risk), then the exception lifecycle (the biggest control gap), then notifications that build on it, then access and ownership, then the reporting features that build on saved views and scoping. Items 22 and 3 were chosen on 2026-12-19, so they come right after step 7, before notifications, so that steps 8 onwards (notifications by Application, exports, scheduled reports) are built with scoping in place.
 
-| Step | Item | Piece | Depends on | Status |
+| Step | Item | Piece | Depends on (items) | Status |
 |---|---|---|---|---|
 | 1 | 12 | Exports on every list and report that lacks one | | |
 | 2 | 14 | Exception worklists: filter, sort, paging, export | 12 | |
@@ -42,14 +42,14 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 4 | 8 | Safes list page | 12 | |
 | 5 | 17 | The analyst's flow: links, back to the filtered list, next and previous | 8 | |
 | 6 | 1, 15 | Exception approvals (0 to 3) and edit until approved | | |
-| 7 | 2 | Exception reminders and what happens at expiry | 6 | |
-| 8 | 13 | Notifications: failures, exception events, digests, a webhook channel | 6, 7 | |
-| 9 | 20 | Monitoring: status-only health endpoint, backup results | 8 | |
-| 10 | 19 | A schedule per data feed | | |
-| 11 | 22 | API-key limits | the user's choice | |
-| 12 | 3 | Scoping by Safe permissions; Auditor and admin roles | the user's choice | |
+| 7 | 2 | Exception reminders and what happens at expiry | 1 | |
+| 8 | 22 | API-key limits: per-key permissions | | |
+| 9 | 3 | Scoping by Safe membership; Auditor and admin roles | | |
+| 10 | 13 | Notifications: failures, exception events, digests, a webhook channel | 1, 2, 3 | |
+| 11 | 20 | Monitoring: status-only health endpoint, backup results | 13 | |
+| 12 | 19 | A schedule per data feed | | |
 | 13 | 4 | Owners from the directory | | |
-| 14 | 16 | Dashboard and KPI filters, period comparison | 12 (scope) | |
+| 14 | 16 | Dashboard and KPI filters, period comparison | 3 (scope) | |
 | 15 | 18 | Saved views and column chooser | | |
 | 16 | 9 | One record's change history | | |
 | 17 | 7 | Program goals and forecast | 16 | |
@@ -70,7 +70,7 @@ The approval and overdue worklists get the overdue report's filter, sort, paging
 
 ### 15. Correcting records (steps 3 and 6)
 - **Step 3:** edit pages for Group Role Mapping, Break Glass Accounts and API Client Mappings (today create and delete only), audited like the others.
-- **Step 6:** a Pending exception can be edited by its requester or anyone with ApproveExceptions; any edit clears its approvals (audited, and the approvers are told, step 8). An Active exception stays as today: extend review or revoke.
+- **Step 6:** a Pending exception can be edited by its requester or anyone with ApproveExceptions; any edit clears its approvals (audited, and the approvers are told, step 10). An Active exception stays as today: extend review or revoke.
 
 ### 8. Safes list (step 4)
 `/safes`: Safe name, Application, number of accounts, highest risk score, CPM, number of members, Safe Access Policy result; filter, sort, paging, export; each row opens the Safe's page.
@@ -94,22 +94,22 @@ Walk the flow first and write it into `Design_Application-Structure.md`: Dashboa
   - *Reject*: status Rejected, reason Expiration; each linked account's Risk Accepted or Excluded status changes to a status the customer chooses, and the link is removed. Audited and emailed.
 - The unused `Expired` status in `web.dim_exception_status` is retired in favour of Rejected with reason Expiration (old filters mapped).
 
-### 13. Notifications (step 8)
+### 13. Notifications (step 10)
 - **Failures:** a data feed, a scheduled backup, an AD discovery run or a DNA import that fails.
 - **Exceptions:** requested (to approvers), approved, rejected, edited (approvals cleared), expiring, expired.
 - **Digests:** accounts past their target remediation date; Safes newly failing their Safe Access Policy.
 - **Recipients by Application or Safe:** a recipient can be limited to chosen Applications.
 - **A webhook channel** beside email (a JSON POST to a URL kept in the Secrets Store). Teams and Slack message formats are checked against their current documentation when this is built.
 
-### 20. Monitoring (step 9)
+### 20. Monitoring (step 11)
 - A status-only health endpoint for load balancers and monitoring: `Healthy` or `Unhealthy`, no detail, with a setting to turn it off. The detailed checks stay on the signed-in Deployment page (D-96).
-- The backup check reports the last scheduled backup's result and age, not only the folder's permissions; a failed or missing backup is a warning and an email (step 8).
+- The backup check reports the last scheduled backup's result and age, not only the folder's permissions; a failed or missing backup is a warning and an email (step 10).
 - Optional: `RESTORE VERIFYONLY` on the newest backup after it's written.
 
-### 19. A schedule per data feed (step 10)
+### 19. A schedule per data feed (step 12)
 Each feed gets its own time (or times, or an interval); `DataFeedRunTime` stays as the default for feeds that don't set one.
 
-### 22. API-key limits (step 11): options
+### 22. API-key limits (step 8): option C chosen
 
 Today a key gets its role's permissions minus nine that are never granted (`ApiAccessRules.NeverGranted`) and can't be given the Admin role. `Design_API-Access.md` says keys can't reach Admin pages at all, which the code doesn't enforce: a key can, for example, start a pull or a data feed (`ManageDataSources`).
 
@@ -120,11 +120,11 @@ Today a key gets its role's permissions minus nine that are never granted (`ApiA
 | C. **Per-key permissions** (recommended) | Chosen when the key is made: a subset of its role's permissions (never the nine); read-only by default | Least privilege per caller; a leak exposes only what that caller needed. Small UI and table change; existing keys keep their current rights until edited. |
 | D. Read-only keys only | View permissions only | Safest; no writes by script at all. Rules out imports and starting pulls by script. |
 
-### 3. Scoping by Safe permissions (step 12): options
+### 3. Scoping by Safe permissions (step 9): option A chosen, Auditor widened
 
 **Roles (suggested).** The seeded roles are Admin, Viewer, Analyst, Approver and Auditor (today: the Audit Log only). Proposed:
 - **Admin:** every permission, sees everything (unscoped).
-- **Auditor:** read-only, sees everything (unscoped): every page, report and export, the Audit Log and the settings, no changes. Replaces today's Audit-Log-only Auditor (or a new role beside it).
+- **Auditor:** read-only, sees everything (unscoped): every page, report and export, the Audit Log and the settings, no changes. **The seeded Auditor role is widened to this** (the user, 2026-12-19); existing Auditor users gain read access.
 - **PAM Team:** today's Approver, unscoped: works across all Safes.
 - **Application Owner / Analyst:** scoped: sees and edits only what their Safe permissions reach.
 - A role gets a **Sees all data** switch; every other role is scoped.
@@ -142,7 +142,7 @@ Scoping applies everywhere data is read: lists, reports, exports, the dashboard,
 ### 4. Owners from the directory (step 13)
 - Owner picked from the directory: the LDAP domains already set up for AD discovery, and Entra ID through Microsoft Graph (a new integration: its app registration and permissions are checked against Microsoft's documentation when built).
 - Stored: display name, UPN, email, directory object ID and which directory. The free-text `OwnerName` stays for imports and is matched to the directory where it can be.
-- Uses: emails to the owner (step 8's recipients), a **My accounts** filter for a BlueTrack user whose UPN matches, owner columns in exports and imports.
+- Uses: emails to the owner (step 10's recipients), a **My accounts** filter for a BlueTrack user whose UPN matches, owner columns in exports and imports.
 
 ### 16. Dashboard and KPIs (step 14)
 Filters on the dashboard and KPI Summary: Application, business unit, Safe, tag, owner. KPI breakdown by Application or business unit. Comparison with 7 or 30 days earlier, from `fact_account_progress_history`. The Accounts list gets Application and business unit filters.
