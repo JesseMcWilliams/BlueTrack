@@ -56,10 +56,13 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
         string? scopeType = null,
         IReadOnlyList<(string Field, bool Descending)>? sortBy = null,
         int? page = null,
-        int? pageSize = null)
+        int? pageSize = null,
+        int? exportLimit = null)
     {
         using var connection = connectionFactory.Create();
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
+        // D-420: an export reads every matching row from the first, up to its row limit, not one page.
+        if (exportLimit is { } limit) (normalizedPage, normalizedPageSize) = (1, limit);
 
         var sql = ListSqlBase + ListFilterConditionsSql + $"""
             ORDER BY {BuildOrderByClause(sortBy)}

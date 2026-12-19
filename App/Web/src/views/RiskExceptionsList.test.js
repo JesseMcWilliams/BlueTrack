@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import RiskExceptionsList from './RiskExceptionsList.vue'
+import ReportExportButtons from '../components/ReportExportButtons.vue'
 import { useRightsStore } from '../stores/rights'
 
 // D-124 Phase 3: this page had no component-level Vitest coverage before
@@ -71,6 +72,7 @@ describe('RiskExceptionsList.vue', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('EXC-2026-0001')
+    expect(wrapper.findComponent(ReportExportButtons).props('path')).toBe('/api/risk-exceptions/export')   // D-420
   })
 
   // UI review W3-6

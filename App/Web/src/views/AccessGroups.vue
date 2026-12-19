@@ -34,6 +34,7 @@ import { useLatestRequest } from '../composables/useLatestRequest'
 import { confirmDelete } from '../composables/useConfirmDialog'
 import { usePageSizeStore } from '../stores/pageSize'
 import FilterCountSummary from '../components/FilterCountSummary.vue'
+import ReportExportButtons from '../components/ReportExportButtons.vue'
 import Pager from '../components/Pager.vue'
 import SelectionBar from '../components/SelectionBar.vue'
 import BulkFieldEditor from '../components/BulkFieldEditor.vue'
@@ -124,6 +125,13 @@ function toggleSort(field, event) {
   }
 }
 
+// D-420: the export gets the list's filters and sort, not its page.
+const exportParams = computed(() => ({
+  groupScope: scopeFilter.value || undefined,
+  sorTypeName: sorTypeFilter.value || undefined,
+  tag: tagFilter.value || undefined,
+  sort: sortQueryParam.value || undefined
+}))
 const sortQueryParam = computed(() =>
   sortColumns.value.map(s => `${s.field}:${s.descending ? 'desc' : 'asc'}`).join(','))
 
@@ -325,6 +333,7 @@ async function remove(item) {
     <BulkReasonForm v-if="bulkPanel === 'delete'" :action="t('pages.accessGroups.deleteAction', { count: formatCount(selection.count) })" :button-label="t('common.delete')" :saving="bulkSaving" @submit="bulkDelete" @cancel="bulkPanel = null" />
     <p v-if="bulkError" role="alert">{{ bulkError }}</p>
     <BulkResultSummary v-if="bulkResult" :result="bulkResult" />
+    <ReportExportButtons path="/api/admin/access-groups/export" :params="exportParams" />
     <FilterCountSummary :shown="items.length" :filtered-count="filteredCount" :total="totalCount" :page="page" :page-size="pageSizeStore.current" />
     <Pager :page="page" :page-count="pageCount" @update:page="onPageChange" @page-size-change="onPageSizeChange" />
 

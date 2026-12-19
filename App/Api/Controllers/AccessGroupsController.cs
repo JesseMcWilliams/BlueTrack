@@ -37,6 +37,22 @@ public sealed class AccessGroupsController(
         return Ok(results);
     }
 
+    /// <summary>D-420: every access group the list's filters match, in its sort, as CSV or Excel in the Access Group Inventory import's columns.</summary>
+    [HttpGet("export")]
+    public async Task<IActionResult> Export([FromServices] Reports.ReportExportService exportService, [FromQuery] string? format,
+        [FromQuery] string? groupScope = null, [FromQuery] string? sorTypeName = null, [FromQuery] string? sort = null, [FromQuery] string? tag = null)
+    {
+        var matching = await repository.GetFilteredCountAsync(groupScope, sorTypeName, tag);
+        var parameters = new Dictionary<string, string?> { ["groupScope"] = groupScope, ["sorTypeName"] = sorTypeName, ["sort"] = sort, ["tag"] = tag };
+        return await exportService.ExportAsync(this, Reports.ReportExports.AccessGroups, format, parameters, matching, async limit =>
+        {
+            var rows = await repository.GetAllAsync(groupScope, sorTypeName, SortParser.Parse(sort), null, null, tag, exportLimit: limit);
+            var tagsByKey = await tags.GetForAsync(TagOwner.AccessGroup, rows.Select(r => r.AccessGroupKey).ToList());
+            foreach (var row in rows) row.Tags = tagsByKey.GetValueOrDefault(row.AccessGroupKey) ?? [];
+            return Reports.ReportTable.From(Reports.ReportExports.AccessGroupsColumns, rows);
+        });
+    }
+
     /// <summary>D-409: every tag in use (shared with Targets), for the edit page's suggestions and the list's Tag filter.</summary>
     [HttpGet("tags")]
     public async Task<IActionResult> GetTags() => Ok(await tags.GetAllAsync());

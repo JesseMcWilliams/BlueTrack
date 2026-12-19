@@ -92,10 +92,13 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         int? pageSize = null,
         string? linked = null,
         string? search = null,
-        string? tag = null)
+        string? tag = null,
+        int? exportLimit = null)
     {
         using var connection = connectionFactory.Create();
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
+        // D-420: an export reads every matching target from the first, up to its row limit, not one page.
+        if (exportLimit is { } limit) (normalizedPage, normalizedPageSize) = (1, limit);
         var sql = $"""
             {SelectSql}
             {FilterWhereSql}
@@ -117,10 +120,15 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
             return targets;
         }
 
-        var identifierRows = await connection.QueryAsync<(int TargetKey, string IdentifierType, string IdentifierValue)>(
-            // D-383: the page's targets only (it read every target's identifiers for each page).
-            "SELECT TargetKey, IdentifierType, IdentifierValue FROM web.target_identifier WHERE TargetKey IN @Keys ORDER BY IdentifierType",
-            new { Keys = targets.Select(t => t.TargetKey).ToList() });
+        // D-383: the page's targets only (it read every target's identifiers for each page). D-420: in batches, since an
+        // export's thousands of keys would pass SQL Server's 2,100-parameter limit in one IN list.
+        var identifierRows = new List<(int TargetKey, string IdentifierType, string IdentifierValue)>();
+        foreach (var keys in targets.Select(t => t.TargetKey).Chunk(2000))
+        {
+            identifierRows.AddRange(await connection.QueryAsync<(int TargetKey, string IdentifierType, string IdentifierValue)>(
+                "SELECT TargetKey, IdentifierType, IdentifierValue FROM web.target_identifier WHERE TargetKey IN @Keys ORDER BY IdentifierType",
+                new { Keys = keys }));
+        }
         var identifiersByTarget = identifierRows
             .GroupBy(r => r.TargetKey)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<TargetIdentifier>)g.Select(r => new TargetIdentifier { IdentifierType = r.IdentifierType, IdentifierValue = r.IdentifierValue }).ToList());

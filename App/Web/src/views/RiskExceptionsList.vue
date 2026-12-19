@@ -13,6 +13,7 @@ import { useTotalCount } from '../composables/useTotalCount'
 import { useLatestRequest } from '../composables/useLatestRequest'
 import { usePageSizeStore } from '../stores/pageSize'
 import FilterCountSummary from '../components/FilterCountSummary.vue'
+import ReportExportButtons from '../components/ReportExportButtons.vue'
 import Pager from '../components/Pager.vue'
 import SelectionBar from '../components/SelectionBar.vue'
 import BulkFieldEditor from '../components/BulkFieldEditor.vue'
@@ -99,6 +100,12 @@ function toggleSort(field, event) {
   }
 }
 
+// D-420: the export gets the list's filters and sort, not its page.
+const exportParams = computed(() => ({
+  status: statusFilter.value !== 'All' ? statusFilter.value : undefined,
+  scopeType: scopeTypeFilter.value || undefined,
+  sort: sortQueryParam.value || undefined
+}))
 const sortQueryParam = computed(() =>
   sortColumns.value.map(s => `${s.field}:${s.descending ? 'desc' : 'asc'}`).join(','))
 
@@ -230,6 +237,7 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
       <p v-if="bulkError" role="alert">{{ bulkError }}</p>
       <BulkResultSummary v-if="bulkResult" :result="bulkResult" />
     </template>
+    <ReportExportButtons path="/api/risk-exceptions/export" :params="exportParams" />
     <FilterCountSummary :shown="exceptions.length" :filtered-count="filteredCount" :total="totalCount" :page="page" :page-size="pageSizeStore.current" />
     <Pager :page="page" :page-count="pageCount" @update:page="onPageChange" @page-size-change="onPageSizeChange" />
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>

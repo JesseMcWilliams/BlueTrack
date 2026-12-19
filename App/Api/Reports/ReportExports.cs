@@ -40,6 +40,10 @@ public static class ReportExports
     public static readonly ReportExportInfo CyberArkApplicationSafes = new("cyberark-application-safes", "CyberArkApplicationSafes", "CyberArk Application Safes");   // D-419
     public static readonly ReportExportInfo SafeAccess = new("safe-access", "SafeAccess", "Safe Access");   // D-419
     public static readonly ReportExportInfo DnaAccounts = new("dna-accounts", "DnaAccounts", "DNA Accounts");   // D-419
+    public static readonly ReportExportInfo Targets = new("targets", "Targets", "Targets");   // D-420
+    public static readonly ReportExportInfo AccessGroups = new("access-groups", "AccessGroups", "Access Groups");   // D-420
+    public static readonly ReportExportInfo RiskExceptions = new("risk-exceptions", "RiskExceptions", "Risk Exceptions");   // D-420
+    public static readonly ReportExportInfo Applications = new("applications", "Applications", "Applications");   // D-420
 
     // The pages show every date as yyyy-MM-dd (formatDate), so the exports do too.
     private static DateOnly? Day(DateTime? value) => value is { } v ? DateOnly.FromDateTime(v) : null;
@@ -322,6 +326,84 @@ public static class ReportExports
         new("In BlueTrack", r => r.TrackedAccountKey is null ? "No" : r.TrackedAccountName),
         new("Tracked by", r => r.TrackedBy)
     ];
+
+    /// <summary>
+    /// D-420: Targets as the Target Inventory import reads them (its template's columns, one per identifier type, in the
+    /// template's order), so the file can be changed and imported back; then columns only for reading, which the import
+    /// ignores. An identifier column holds the target's first value of that type; All identifiers lists every one.
+    /// </summary>
+    public static ReportTable TargetsTable(IReadOnlyList<TargetSummary> rows, IReadOnlyList<string> identifierTypes)
+    {
+        string[] fixedHeaders = ["TargetType", "TargetName", "RiskScore", "Description", "DiscoverySource", "Domain", "Tags"];
+        string[] readOnly = ["Domain shown", "Application", "Linked to", "Accounts", "All identifiers", "Modified"];
+        var headers = fixedHeaders.Concat(identifierTypes).Concat(readOnly).ToList();
+        var data = rows.Select(r => new object?[] { r.TargetTypeCode, r.TargetName, r.RiskScore, r.Description, r.DiscoverySource, r.DomainName, Tags(r.Tags) }
+            .Concat(identifierTypes.Select(type => (object?)r.Identifiers.FirstOrDefault(i => string.Equals(i.IdentifierType, type, StringComparison.OrdinalIgnoreCase))?.IdentifierValue))
+            .Concat(new object?[]
+            {
+                r.Domain, r.ApplicationName, r.LinkedToTargetName, r.AccountCount,
+                r.Identifiers.Count == 0 ? null : string.Join("; ", r.Identifiers.Select(i => $"{i.IdentifierType}: {i.IdentifierValue}")),
+                Day(r.ModifiedDate)
+            })
+            .ToArray()).ToList();
+        return new ReportTable(headers, data);
+    }
+
+    /// <summary>D-420: Access Groups as the Access Group Inventory import reads them, then columns only for reading.</summary>
+    public static readonly IReadOnlyList<ExportColumn<AccessGroupSummary>> AccessGroupsColumns =
+    [
+        new("GroupName", r => r.GroupName),
+        new("GroupIdentifier", r => r.GroupIdentifier),
+        new("GroupScope", r => r.GroupScope),
+        new("BaseRiskScore", r => r.BaseRiskScore),
+        new("Description", r => r.Description),
+        new("Tags", r => Tags(r.Tags)),
+        new("Computed risk score", r => r.ComputedRiskScore),
+        new("Found on target", r => r.FoundOnTargetName),
+        new("Source of record", r => r.SorTypeName),
+        new("Source of record address", r => r.SorAddress),
+        new("Discovery source", r => r.DiscoverySource),
+        new("Modified", r => Day(r.ModifiedDate))
+    ];
+
+    /// <summary>D-420: Applications as the Applications import reads them, then what uses each (only for reading).</summary>
+    public static readonly IReadOnlyList<ExportColumn<ApplicationDetail>> ApplicationsColumns =
+    [
+        new("ApplicationCode", r => r.ApplicationCode),
+        new("ApplicationName", r => r.ApplicationName),
+        new("Description", r => r.Description),
+        new("OwnerName", r => r.OwnerName),
+        new("OwnerEmail", r => r.OwnerEmail),
+        new("TechnicalName", r => r.TechnicalName),
+        new("TechnicalEmail", r => r.TechnicalEmail),
+        new("Notes", r => r.Notes),
+        new("Safes", r => r.SafeCount),
+        new("Accounts", r => r.AccountCount),
+        new("Targets", r => r.TargetCount),
+        new("Risk exceptions", r => r.ExceptionCount)
+    ];
+
+    /// <summary>
+    /// D-420: as RiskExceptionsList.vue's grid, with the justification, ticket and source. Not the import's columns: that
+    /// import brings in exceptions approved in another tool, and refuses one it has already imported.
+    /// </summary>
+    public static readonly IReadOnlyList<ExportColumn<RiskExceptionSummary>> RiskExceptionsColumns =
+    [
+        new("Exception ID", r => r.ExceptionID),
+        new("Scope", r => r.ScopeType),
+        new("Applies to", r => r.ScopeName),
+        new("Justification", r => r.Justification),
+        new("Approved by", r => r.ApprovedByName),
+        new("Approval date", r => DateOnly.FromDateTime(r.ApprovalDate)),
+        new("Review date", r => DateOnly.FromDateTime(r.ReviewDate)),
+        new("Status", r => r.StatusName),
+        new("Ticket", r => r.ExternalTicketReference),
+        new("Source tool", r => r.SourceTool),
+        new("Source ID", r => r.SourceExceptionId),
+        new("Source URL", r => r.SourceUrl)
+    ];
+
+    private static string? Tags(IReadOnlyList<string> tags) => tags.Count == 0 ? null : string.Join(", ", tags);
 
     // D-419: the same words as cyberArkApplicationFormat.js and the page's status cell.
     private static string ApplicationStatus(CyberArkApplicationSummary r)

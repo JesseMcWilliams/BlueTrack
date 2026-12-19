@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import AccessGroups from './AccessGroups.vue'
+import ReportExportButtons from '../components/ReportExportButtons.vue'
 import { formatDate } from '../utils/formatDate'
 
 // D-128/D-129: Delete now awaits the shared confirmDelete(...) dialog
@@ -112,6 +113,7 @@ describe('AccessGroups.vue', () => {
 
     const wrapper = mount(AccessGroups, { global: { plugins: [makeRouter()] } })
     await flushPromises()
+    expect(wrapper.findComponent(ReportExportButtons).props('path')).toBe('/api/admin/access-groups/export')   // D-420
 
     expect(wrapper.text()).toContain('Server Admins')
     expect(wrapper.text()).toContain('Domain') // SOR Type column

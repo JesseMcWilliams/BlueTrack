@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import Targets from './Targets.vue'
+import ReportExportButtons from '../components/ReportExportButtons.vue'
 
 // D-128/D-129: Delete now awaits the shared confirmDelete(...) dialog
 // (mounted separately in App.vue, not present in this isolated mount) --
@@ -117,6 +118,9 @@ describe('Targets.vue', () => {
 
     expect(wrapper.text()).toContain('web01')
     expect(wrapper.text()).toContain('Hostname=web01.example.com')
+    // D-420: the list exports, with its filters (none set here).
+    expect(wrapper.findComponent(ReportExportButtons).props('path')).toBe('/api/admin/targets/export')
+    expect(Object.values(wrapper.findComponent(ReportExportButtons).props('params')).filter(v => v !== undefined)).toEqual([])
   })
 
   it('shows the "Showing N of M matching (of total)" count summary once both headers are known', async () => {

@@ -53,6 +53,19 @@ public sealed class RiskExceptionsController(
         return Ok(results);
     }
 
+    /// <summary>D-420: every exception the list's filters match, in its sort, as CSV or Excel; audit-logged as a ReportExport.</summary>
+    [Authorize(Policy = Permissions.ViewDashboard)]
+    [HttpGet("export")]
+    public async Task<IActionResult> Export([FromServices] Reports.ReportExportService exportService, [FromQuery] string? format,
+        [FromQuery] string? status = null, [FromQuery] long? accountKey = null, [FromQuery] string? scopeType = null, [FromQuery] string? sort = null)
+    {
+        var matching = await repository.GetFilteredCountAsync(status, accountKey, scopeType);
+        var parameters = new Dictionary<string, string?> { ["status"] = status, ["accountKey"] = accountKey?.ToString(), ["scopeType"] = scopeType, ["sort"] = sort };
+        return await exportService.ExportAsync(this, Reports.ReportExports.RiskExceptions, format, parameters, matching, async limit =>
+            Reports.ReportTable.From(Reports.ReportExports.RiskExceptionsColumns,
+                await repository.GetListAsync(status, accountKey, scopeType, SortParser.Parse(sort), null, null, exportLimit: limit)));
+    }
+
     /// <summary>Approval worklist: every currently-Active exception (requires ApproveExceptions, D-07).</summary>
     [HttpGet("active")]
     [Authorize(Policy = Permissions.ApproveExceptions)]
