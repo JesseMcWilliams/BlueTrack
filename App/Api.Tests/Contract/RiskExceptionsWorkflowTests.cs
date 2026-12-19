@@ -293,6 +293,34 @@ public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplication
         Assert.Contains(pastReview, active);   // still Active: what it covers is unchanged
     }
 
+    [Fact]
+    public async Task GetList_Overdue_IsExactlyTheOverdueWorklist_AndItsExportMatches()
+    {
+        // D-421: the Overdue Review worklist reads GET /api/risk-exceptions?status=Overdue: Active and past review,
+        // the same set GET /api/risk-exceptions/overdue-review returns, and the export holds the same rows.
+        var accountKey = await TestAccounts.GetAccountKeyAsync("TestAccount03");
+        var client = CreateClientAs("TestUser.Approver");
+        var current = await CreateExceptionAsync(client, accountKey);
+        var pastReview = await CreateExceptionAsync(client, accountKey);
+        var revokedPastReview = await CreateExceptionAsync(client, accountKey);
+        await using (var connection = new SqlConnection(TestDatabase.ConnectionString))
+            await connection.ExecuteAsync("UPDATE web.risk_exception SET ReviewDate = DATEADD(DAY, -1, CAST(SYSUTCDATETIME() AS DATE)) WHERE ExceptionKey IN @keys",
+                new { keys = new[] { pastReview, revokedPastReview } });
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/risk-exceptions/{revokedPastReview}/revoke", new { reason = "D-421 test" })).StatusCode);
+
+        var keys = (await ListPages.GetAllAsync(client, "/api/risk-exceptions?status=Overdue")).Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
+        Assert.Contains(pastReview, keys);
+        Assert.DoesNotContain(current, keys);
+        Assert.DoesNotContain(revokedPastReview, keys);
+
+        var worklist = (await client.GetFromJsonAsync<JsonArray>("/api/risk-exceptions/overdue-review"))!.Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
+        Assert.Equal(worklist.OrderBy(k => k), keys.OrderBy(k => k));
+
+        var csv = await client.GetStringAsync("/api/risk-exceptions/export?format=csv&status=Overdue");
+        var rows = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1;
+        Assert.Equal(keys.Count, rows);
+    }
+
     private async Task<int> CreateExceptionAsync(HttpClient client, long accountKey)
     {
         var response = await client.PostAsJsonAsync("/api/risk-exceptions", new

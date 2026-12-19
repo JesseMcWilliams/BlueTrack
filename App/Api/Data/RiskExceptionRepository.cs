@@ -40,7 +40,9 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
     private const string StatusConditionSql = """
         (@StatusName IS NULL
              OR (@StatusName = 'Expired' AND (des.StatusName = 'Expired' OR (des.StatusName = 'Active' AND re.ReviewDate < CAST(SYSUTCDATETIME() AS DATE))))
-             OR (@StatusName <> 'Expired' AND des.StatusName = @StatusName))
+             -- D-421: the overdue worklist's exact set: Active and past review (as GetOverdueReviewAsync), not imported as Expired.
+             OR (@StatusName = 'Overdue' AND des.StatusName = 'Active' AND re.ReviewDate < CAST(SYSUTCDATETIME() AS DATE))
+             OR (@StatusName NOT IN ('Expired', 'Overdue') AND des.StatusName = @StatusName))
         """;
 
     private const string ListFilterConditionsSql = $"""

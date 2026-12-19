@@ -476,22 +476,12 @@
     "noPermission": "You do not have the ApproveExceptions permission.",
     "title": "Exception Approval Worklist",
     "intro": "Every currently-Active exception, for approvers to review, extend or revoke. There is no separate pending state: an exception is Active from the moment an approver creates it.",
-    "none": "No Active exceptions.",
-    "colExceptionId": "Exception ID",
-    "colScope": "Scope",
-    "colJustification": "Justification",
-    "colApprovedBy": "Approved By",
-    "colReviewDate": "Review Date"
+    "none": "No Active exceptions."
   },
   "riskExceptionsOverdueWorklist": {
     "title": "Overdue Exception Reviews",
     "intro": "Active exceptions past their review date -- re-approve (extend the review date) or revoke.",
-    "couldNotLoad": "Could not load exceptions: {error}",
-    "none": "No exceptions are past their review date.",
-    "colExceptionId": "Exception ID",
-    "colScope": "Scope",
-    "colJustification": "Justification",
-    "colReviewDate": "Review Date"
+    "none": "No exceptions are past their review date."
   },
   "riskExceptionsBulkImport": {
     "title": "Risk Exceptions: Bulk Actions",

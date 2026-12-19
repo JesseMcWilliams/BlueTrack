@@ -168,7 +168,9 @@ An exception that's no longer Active can't be re-approved or revoked; if someone
 ### Worklists
 
 - **Approval Worklist** (`Exceptions > Approval Worklist`, requires `ApproveExceptions`) — every currently-Active exception, click a row to open it.
-- **Overdue Reviews** (`Exceptions > Overdue Reviews`) — Active exceptions past their Review Date, needing re-approval or revocation.
+- **Overdue Reviews** (`Exceptions > Overdue Reviews`) — Active exceptions past their Review Date, needing re-approval or revocation. It opens with the oldest Review Date first.
+
+Both worklists have the list's **Scope** filter, sortable columns (click a heading; shift-click another to add it as a second sort), pages, and **Export CSV** / **Export Excel** for every row the filter matches.
 
 ## Reports
 
