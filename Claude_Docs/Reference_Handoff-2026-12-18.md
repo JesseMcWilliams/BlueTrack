@@ -6,7 +6,7 @@
 
 - **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-416.
 - **`main`** is at `f080e41` (PR #371) plus this handoff update's PR. CI green.
-- **Dev site** runs `1.5.5-dev.120+f080e41` (PR #371, deployed 2026-12-18 21:02 local; database scripts 89 to 92 applied, pre-deployment backup in `C:\Data\Backups`). The installer's smoke test passed (all reported health checks healthy, the SPA served); `/BlueTrack/api/me` answers 200. The live E2E checks were not run after this deploy. Notifications SMTP is not configured there.
+- **Dev site** runs `1.5.5-dev.120+f080e41` (PR #371, deployed 2026-12-18 21:02 local; database scripts 89 to 92 applied, pre-deployment backup in `C:\Data\Backups`). The installer's smoke test passed (all reported health checks healthy, the SPA served); `/BlueTrack/api/me` answers 200. The **11 live checks pass** (`npm run test:live`, 2026-12-18), five of them new for D-408 to D-416. Notifications SMTP is not configured there.
 - **Decision register:** last **D-416**; next **D-417**. **Database scripts:** last `92`; next `93`. Manual scripts: last `10`.
 - **No open PRs. `main` is the only branch**, locally and on GitHub: the user had every merged branch deleted (2026-12-18, again after #371); merge with `gh pr merge N --merge --delete-branch` to keep it so. The worktree `C:\Code\BlueTrack-wt` is removed; make a new one for parallel work if needed.
 - **The dependency-upgrade loop is finished** (the user, 2026-12-17: upgrade each newer major the check lists, test, move on). **.NET 11: not taken** (D-402, the user, 2026-12-18): the ASP.NET Core 11.0.1 packages target only `net11.0`, and .NET 11 (STS) ends support on the same date as .NET 10 LTS (2028-11-14), so BlueTrack stays on .NET 10. `Test-BlueTrackDependencies.ps1 -RequireLatest` (D-403, D-404) passes: no vulnerabilities, everything on its latest version, the twelve Microsoft 11.0.1 packages deferred (D-402). `actions/checkout` v7.0.1 and `@cyclonedx/cyclonedx-npm` 7.0.1 are taken (D-405); CI ran green on checkout v7. **markdown-it** ^15.1.1 was added for Help (D-415): npm audit clean, nothing outdated.
@@ -63,7 +63,6 @@ Nothing is in progress. Candidates, for the user to choose:
 1. **Release 1.5.6** when the user asks (ask first). The release tool runs `npm ci`, `dotnet restore` and the dependency check with `-RequireLatest` (D-394, D-404), and stops on a vulnerability or an update not taken.
 2. Nothing blocks 1.5.6's dependency check: `actions/checkout` v7 and `@cyclonedx/cyclonedx-npm` 7 are taken (D-405); .NET 11 is deferred in `Tools/dependency-deferrals.json` (D-402; revisit with .NET 12 LTS). New releases may appear before then: the release tool says what to take.
 3. The customer's open requests (section 4, item 6), most waiting on their answers.
-4. Check the dev site with the live E2E checks (`npm run test:live`), not run since the last deploy.
 
 ## 4. Open items
 
@@ -101,7 +100,7 @@ All are in `CLAUDE.md` or the docs it links. The lists in the archived handoffs 
 |---|---|
 | API tests | `dotnet test App/Api.Tests` (one class: `--filter "FullyQualifiedName~Name"`) against `BlueTrackTest_Local`; rebuild it with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tools/Reset-BlueTrackLocalTestDb.ps1` (from the repo root; allowed without a prompt) after a new or changed script. |
 | Web tests | `npx vitest run` in `App/Web`. E2E: `npx playwright test` in `App/E2E` (not while CI runs). |
-| Live checks of dev | In `App/E2E`, with `BLUETRACK_LIVE_URL` set to the dev site: `npm run test:live` (Edge on Windows). |
+| Live checks of dev | In `App/E2E`, with `BLUETRACK_LIVE_URL=https://bluetrack.company.com`: `npm run test:live` (Edge on Windows; 11 checks, read-only except Verify, which adds one audit entry). |
 | Dependency check | `powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Test-BlueTrackDependencies.ps1` |
 | Deploy to the dev site | From the main checkout on an up-to-date, clean `main`: `powershell -NoProfile -ExecutionPolicy Bypass -File Deploy/Install-BlueTrack.ps1 -ConfigFile Deploy/State/answers.BlueTrack.json`. |
 | Release (ask first) | `Tools/New-BlueTrackRelease.ps1 -Version X.Y.Z -Push` (runs the dependency check), merge the PR after CI, then `-Version X.Y.Z -Tag -Push`. |
