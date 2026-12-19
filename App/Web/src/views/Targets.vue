@@ -263,6 +263,7 @@ async function load() {
     if (!latestRequest.isCurrent(request)) return
     readTotalCount(targetsResponse)
     items.value = targetsBody
+    listState.rememberOrder(LIST_ROUTE, targetsBody.map(x => x.targetKey))   // D-425: Previous and Next on a record's page
     identifierTypes.value = typesBody
   } catch (err) {
     if (latestRequest.isCurrent(request)) {

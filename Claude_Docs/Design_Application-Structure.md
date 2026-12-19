@@ -155,6 +155,19 @@ The export holds every row the filters match (all pages). More than `app_config.
 
 **Resolved 2026-08-27 (D-45):** every page shows a breadcrumb trail (labels: i18n keys `shell.routes.<routeName>` in each route's `meta.breadcrumb`, D-227) so the user always knows where they are and can navigate back up the hierarchy quickly. Position defaults to the top-left of the page. **Resolved 2026-08-27 (D-57):** configurability is **admin-wide only**, via the Global Application Configuration page (alongside audit retention/idle timeout) — not a per-user preference, which would need user-settings infrastructure this app doesn't otherwise have yet. Fully resolves former Q-30. **D-330:** not shown on Home (its trail would be "Home" alone) or before sign-in.
 
+### The analyst's flow (D-424, D-425, 2026-12-19)
+
+How an analyst works through BlueTrack, and what each step offers to go on with:
+
+1. **Start from a number.** Home or the Dashboard: each KPI count and each "needs attention" card opens the list behind it, already filtered (the Accounts list, Overdue / At-Risk, the exception worklists).
+2. **Narrow the list.** The Accounts list (or Safes, Targets, Access Groups, Exceptions): filters, sort and page live in the address, so the view can be shared and reloaded; the list remembers it for the way back (`stores/listState.js`).
+3. **Open a record.** An account: its Safe, target(s), linked accounts, its exception (account-scoped, or the application-scoped ones that cover it), who can reach the Safe and the CyberArk Applications that can retrieve it. Each name opens its page (`RecordLink.vue`, by the router's own permission check; plain text when the user can't open it).
+4. **Follow the record outward.** Safe: its Application, accounts, members' count and policy result (Safes list) and accounts. Target: its accounts and their Safes. Access Group: its targets, tracked accounts and discovered AD accounts (D-425). Exception: its account or Application and the accounts it covers, with their Safes. Reports name the same records and link them too (Safe Access, SoD, CPM Health, Account Use, Decom, Unresolved members, Risk Score drill-down, Discovered Accounts).
+5. **Work through the list.** On a record opened from a list, **Previous** and **Next** step through the rows that list last showed (its current page, in its filter and sort; `RecordPager.vue`), for the Accounts, Safes, Exceptions, Targets and Access Groups lists.
+6. **Go back.** The breadcrumb (and Save or Cancel where a page has them) returns to the list as it was left.
+
+Gaps left on purpose: a BlueTrack Application's page is the Application Mapping edit page (CurateApplicationMapping), so others see its name only; Reconciliation Review's accounts and the Progress Rule preview's Safe aren't linked (D-424). Next and Previous stop at the edge of the list's page.
+
 ### Login Provider Display
 
 **Resolved 2026-08-27 (D-41, cross-referenced from `Design_Authentication-Architecture.md`):** displayed provider/module names are admin-configurable (`DisplayName` on `identity_provider_config`, already part of the Authentication Architecture data model) — this is reaffirmed here as a UI-structure requirement, not a new field.

@@ -2,6 +2,7 @@
 // Field-metadata-driven edit form (Design_Interface-Extensibility.md) with
 // pessimistic locking (D-50) and the two validation rules from D-51
 // (enforced server-side; this form just surfaces whatever error comes back).
+import RecordPager from '../components/RecordPager.vue'
 import RecordLink from '../components/RecordLink.vue'
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
@@ -557,6 +558,7 @@ onUnmounted(releaseLock)
 <template>
   <div>
     <h1>{{ t('pages.accountProgressDetail.title', { name: detail?.accountName ?? accountKey }) }}</h1>
+    <RecordPager list="account-progress-list" route-name="account-progress-detail" param="accountKey" :record-key="accountKey" />
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
 

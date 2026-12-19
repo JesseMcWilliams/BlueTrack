@@ -109,6 +109,7 @@ async function load() {
     if (!latestRequest.isCurrent(request)) return
     readTotalCount(response)
     safes.value = body
+    listState.rememberOrder('safes', body.map(s => s.safeKey))   // D-425: Previous and Next on a record's page
   } catch (err) {
     if (latestRequest.isCurrent(request)) {
       error.value = err.message

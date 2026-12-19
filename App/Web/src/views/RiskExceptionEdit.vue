@@ -8,6 +8,7 @@
 // built anywhere in this app yet. Account scope takes a raw AccountKey for
 // now; Application scope gets a real dropdown since dim_application is a
 // small curated list (ApplicationRepository.GetAllAsync loads it in full).
+import RecordPager from '../components/RecordPager.vue'
 import RecordLink from '../components/RecordLink.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -209,6 +210,7 @@ async function revoke() {
 <template>
   <div>
     <h1>{{ isEditMode ? t('pages.riskExceptionEdit.titleEdit', { id: detail?.exceptionID ?? exceptionKey }) : t('pages.riskExceptionEdit.titleNew') }}</h1>
+    <RecordPager v-if="isEditMode" list="risk-exceptions-list" route-name="risk-exception-edit" param="exceptionKey" :record-key="exceptionKey" />
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="loadError" role="alert">{{ loadError }}</p>
 

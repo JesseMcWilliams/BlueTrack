@@ -253,4 +253,37 @@ describe('AccessGroupEdit.vue', () => {
       vi.useRealTimers()
     }
   })
+
+  // D-425
+  it('edit mode: lists the group\'s targets, tracked accounts and discovered AD accounts, linking each it can', async () => {
+    const { useRightsStore } = await import('../stores/rights')
+    useRightsStore().permissionNames = ['ViewDashboard', 'ManageTargets', 'ManageAccessGroups']
+    mockReferenceData()
+    const base = globalThis.fetch
+    globalThis.fetch = vi.fn((url) => url === '/api/admin/access-groups/3/relations'
+      ? Promise.resolve(jsonResponse({
+        limit: 200,
+        targets: [{ targetKey: 9, targetName: 'host1', targetTypeName: 'Server' }], targetTotal: 1,
+        accounts: [{ accountKey: 41, accountName: 'svc_pay', userName: 'svc_pay', address: 'host1', safeKey: 7, safeName: 'APP-Pay' }], accountTotal: 250,
+        discoveredAccounts: [{ discoveredAccountKey: 1, domainName: 'CORP', samAccountName: 'jdoe', displayName: 'Jane Doe', resolvedAccountKey: null }], discoveredAccountTotal: 1
+      }))
+      : base(url))
+    const router = createRouter({ history: createMemoryHistory(), routes: [
+      { path: '/', name: 'home', component: { template: '<div />' } },
+      { path: '/access-groups', name: 'access-groups', component: { template: '<div />' } },
+      { path: '/targets/:targetKey', name: 'target-edit', component: { template: '<div />' } },
+      { path: '/accounts/:accountKey', name: 'account-progress-detail', component: { template: '<div />' } },
+      { path: '/safes/:safeKey', name: 'safe-detail', component: { template: '<div />' } }
+    ] })
+    const wrapper = mount(AccessGroupEdit, { props: { accessGroupKey: 3 }, global: { plugins: [router] } })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Targets (1)')
+    expect(wrapper.find('a[href="/targets/9"]').text()).toBe('host1')
+    expect(wrapper.text()).toContain('Tracked accounts (250)')
+    expect(wrapper.find('a[href="/accounts/41"]').text()).toBe('svc_pay')
+    expect(wrapper.find('a[href="/safes/7"]').text()).toBe('APP-Pay')
+    expect(wrapper.text()).toContain('Showing the first 1 of 250.')
+    expect(wrapper.text()).toContain('CORP\\jdoe (Jane Doe)')
+  })
 })

@@ -221,6 +221,51 @@ public sealed class AccessGroupRepository(IDbConnectionFactory connectionFactory
         return clauses.Count > 0 ? string.Join(", ", clauses) : "g.GroupName ASC";
     }
 
+    /// <summary>D-425: the group's targets, tracked accounts and discovered AD accounts, the first <paramref name="limit"/> of each with its total; null when there's no such group.</summary>
+    public async Task<AccessGroupRelations?> GetRelationsAsync(int accessGroupKey, int limit)
+    {
+        using var connection = connectionFactory.Create();
+        using var multi = await connection.QueryMultipleAsync("""
+            SELECT COUNT(*) FROM web.dim_access_group WHERE AccessGroupKey = @accessGroupKey;
+
+            SELECT TOP (@limit) t.TargetKey, t.TargetName, dtt.DisplayName AS TargetTypeName
+            FROM web.access_group_target_map m
+            JOIN web.dim_target t ON t.TargetKey = m.TargetKey
+            JOIN web.dim_target_type dtt ON dtt.TargetTypeKey = t.TargetTypeKey
+            WHERE m.AccessGroupKey = @accessGroupKey
+            ORDER BY t.TargetName, t.TargetKey;
+            SELECT COUNT(*) FROM web.access_group_target_map WHERE AccessGroupKey = @accessGroupKey;
+
+            SELECT TOP (@limit) fa.AccountKey, fa.AccountName, fa.UserName, fa.Address, ds.SafeKey, ds.SafeName
+            FROM web.account_access_group_map m
+            JOIN dbo.fact_account fa ON fa.AccountKey = m.AccountKey
+            LEFT JOIN dbo.dim_safe ds ON ds.SafeKey = fa.SafeKey
+            WHERE m.AccessGroupKey = @accessGroupKey AND fa.IsDeleted = 0
+            ORDER BY COALESCE(fa.UserName, fa.AccountName), fa.AccountKey;
+            SELECT COUNT(*) FROM web.account_access_group_map m JOIN dbo.fact_account fa ON fa.AccountKey = m.AccountKey
+            WHERE m.AccessGroupKey = @accessGroupKey AND fa.IsDeleted = 0;
+
+            SELECT TOP (@limit) d.DiscoveredAccountKey, d.DomainName, d.SamAccountName, d.DisplayName, d.ResolvedAccountKey
+            FROM web.discovered_account_access_group_map m
+            JOIN web.discovered_account d ON d.DiscoveredAccountKey = m.DiscoveredAccountKey
+            WHERE m.AccessGroupKey = @accessGroupKey
+            ORDER BY d.DomainName, d.SamAccountName;
+            SELECT COUNT(*) FROM web.discovered_account_access_group_map WHERE AccessGroupKey = @accessGroupKey;
+            """, new { accessGroupKey, limit });
+        if (await multi.ReadSingleAsync<int>() == 0) return null;
+        var targets = (await multi.ReadAsync<AccessGroupTarget>()).AsList();
+        var targetTotal = await multi.ReadSingleAsync<int>();
+        var accounts = (await multi.ReadAsync<AccessGroupAccount>()).AsList();
+        var accountTotal = await multi.ReadSingleAsync<int>();
+        var discovered = (await multi.ReadAsync<AccessGroupDiscoveredAccount>()).AsList();
+        var discoveredTotal = await multi.ReadSingleAsync<int>();
+        return new AccessGroupRelations
+        {
+            Limit = limit, Targets = targets, TargetTotal = targetTotal, Accounts = accounts, AccountTotal = accountTotal,
+            DiscoveredAccounts = discovered, DiscoveredAccountTotal = discoveredTotal
+        };
+    }
+
     /// <summary>D-121: web.dim_sor_type reference data for the SOR Type dropdown, mirroring TargetRepository.GetIdentifierTypesAsync()'s shape.</summary>
     public async Task<IReadOnlyList<SorTypeSummary>> GetSorTypesAsync()
     {

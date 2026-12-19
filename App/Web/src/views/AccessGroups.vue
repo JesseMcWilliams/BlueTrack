@@ -183,6 +183,7 @@ async function load() {
     if (!latestRequest.isCurrent(request)) return
     readTotalCount(groupsResponse)
     items.value = body
+    listState.rememberOrder(LIST_ROUTE, body.map(x => x.accessGroupKey))   // D-425: Previous and Next on a record's page
   } catch (err) {
     if (latestRequest.isCurrent(request)) {
       error.value = err.message

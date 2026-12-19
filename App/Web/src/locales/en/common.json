@@ -32,5 +32,9 @@
   "importFailed": "Import failed: {status}",
   "importNetworkFailed": "Import failed: the server couldn't be reached. Check your connection and try again.",
   "exportFailed": "Export failed: {status}",
-  "editNamed": "Edit {name}"
+  "editNamed": "Edit {name}",
+  "recordPager": "Records in the list",
+  "previousRecord": "‹ Previous",
+  "nextRecord": "Next ›",
+  "recordPosition": "{position} of {count} on the list's page"
 }

@@ -5,9 +5,9 @@
 ## 1. Where things stand
 
 - **Released: v1.5.6** (2026-12-18, PR #376): D-375 to D-416. Signed tag `v1.5.6`, GitHub verified the signature; the GitHub release **BlueTrack v1.5.6** has its notes. The release tool's dependency check passed (no vulnerabilities, everything on its latest version, the twelve Microsoft 11.0.1 packages deferred, D-402). Release numbers go up by 0.0.1 only; the next is 1.5.7.
-- **Unreleased on `main`:** D-417 (the installer's keep-alive check, PR #377) and the feature gaps plan's steps so far, D-419 to D-423 (PRs #379 to #383).
+- **Unreleased on `main`:** D-417 (the installer's keep-alive check, PR #377) and the feature gaps plan's steps so far, D-419 to D-425 (PRs #379 to #385).
 - **Dev site** runs **1.5.6** (built from `2ec338b`, deployed 2026-12-18 about 22:40 local; pre-deployment backup in `C:\Data\Backups`). Smoke test: all health checks healthy, the SPA served. **11 live checks pass.** #377 changed only the installer's check (the running keep-alive task already worked), so the site needs no redeploy for it. Notifications SMTP is not configured there.
-- **Decision register:** last **D-423**; next **D-424**. **Database scripts:** last `92`; next `93`. Manual scripts: last `10`.
+- **Decision register:** last **D-425**; next **D-426**. **Database scripts:** last `92`; next `93`. Manual scripts: last `10`.
 - **`main` is the only branch**, locally and on GitHub. On 2026-12-18 ten merged `2026-12-18-*` branches were still on GitHub (the earlier handoff said otherwise); all were checked as merged and deleted. Merge with `gh pr merge N --merge --delete-branch`.
 - **Dependencies:** `Test-BlueTrackDependencies.ps1 -RequireLatest` passes (after #375). Tests: API 1,720, Vitest 1,099, E2E 116.
 
@@ -23,12 +23,14 @@
 | #379 | Plan step 1: export on CyberArk Applications (and an application's Safes), Safe Access and DNA Accounts. | D-419 |
 | #380 | Plan step 1: export on Targets, Access Groups, Risk Exceptions and Applications; the first three in their import's columns, so a changed file imports back. `IN @Keys` lists are read in batches of 2,000 (SQL Server's 2,100-parameter limit). | D-420 |
 | #381 | Plan step 2: the two exception worklists share `ExceptionWorklist.vue` on the exception list (Scope filter, sort, paging, export); new status value `Overdue`. | D-421 |
+| #385 | Plan step 5, second part: an access group's targets and members; Previous and Next on a record opened from a list (`RecordPager.vue`, `listState.rememberOrder`); the analyst's flow in `Design_Application-Structure.md`. | D-425 |
+| #384 | Plan step 5, first part: `RecordLink.vue`; record names link to their pages in 28 places (the router's own permission check decides). | D-424 |
 | #383 | Plan step 4: the Safes list at `/safes` (top nav **Safes**): Application, accounts, highest risk, CPM, direct members, policy result; filter, sort, paging, export; this handoff's update. | D-423 |
 | #382 | Plan step 3: Edit on Group → Role Mapping (role), break-glass accounts (name, notes) and API client mappings (role, order, name); what identifies a record stays fixed. | D-422 |
 
 ## 3. Next: the feature gaps plan
 
-The 2026-12-18 review found 22 gaps (two code surveys; the main claims checked by hand). The user answered each on 2026-12-19 (D-418) and asked for them to be built **in the plan's order**: `Planning_Feature-Gaps.md` has the order table, each item's design and a Status column to mark as steps ship. **Steps 1 to 4 are done (D-419 to D-423); step 5, the analyst's flow, is next.** In short:
+The 2026-12-18 review found 22 gaps (two code surveys; the main claims checked by hand). The user answered each on 2026-12-19 (D-418) and asked for them to be built **in the plan's order**: `Planning_Feature-Gaps.md` has the order table, each item's design and a Status column to mark as steps ship. **Steps 1 to 5 are done (D-419 to D-425); step 6, exception approvals (0 to 3, default 1; Pending and Rejected; edits until approved), is next.** In short:
 
 1. Exports where missing (12); exception worklists (14); edit for the three admin lists without one (15); a Safes list (8); the analyst's links (17).
 2. Exception approvals 0 to 3, default 1, editable until approved (1, 15); reminders and the action at expiry (2).

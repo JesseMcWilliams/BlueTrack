@@ -130,6 +130,7 @@ async function load() {
     if (!latestRequest.isCurrent(request)) return
     readTotalCount(response)
     exceptions.value = body
+    listState.rememberOrder('risk-exceptions-list', body.map(e => e.exceptionKey))   // D-425: Previous and Next on a record's page
   } catch (err) {
     if (latestRequest.isCurrent(request)) error.value = err.message
   } finally {
