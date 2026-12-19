@@ -179,7 +179,7 @@ public class TargetsAndAccessGroupsControllerTests : IClassFixture<BlueTrackWebA
             var filteredFilteredCount = int.Parse(filteredResponse.Headers.GetValues("X-Filtered-Count").Single());
 
             Assert.Contains(filteredBody!, t => t.TargetKey == serverKey);
-            Assert.DoesNotContain(filteredBody, t => t.TargetKey == appKey);
+            Assert.DoesNotContain(filteredBody!, t => t.TargetKey == appKey);
             Assert.Equal(unfilteredTotal, filteredTotal); // total ignores the filter, per D-121's design
             // The just-created Application-type row is excluded by the
             // Server-type filter, so the filtered count must be strictly
@@ -407,7 +407,7 @@ public class TargetsAndAccessGroupsControllerTests : IClassFixture<BlueTrackWebA
             var filteredFilteredCount = int.Parse(filteredResponse.Headers.GetValues("X-Filtered-Count").Single());
 
             Assert.Contains(filteredBody!, g => g.AccessGroupKey == localKey);
-            Assert.DoesNotContain(filteredBody, g => g.AccessGroupKey == domainKey);
+            Assert.DoesNotContain(filteredBody!, g => g.AccessGroupKey == domainKey);
             Assert.Equal(unfilteredTotal, filteredTotal);
             // The just-created Domain-scoped row is excluded by the
             // Local-scope filter, so the filtered count must be strictly

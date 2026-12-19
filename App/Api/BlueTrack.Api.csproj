@@ -106,10 +106,13 @@
          denial of service), with Microsoft.Bcl.Cryptography, which comes via
          Microsoft.IdentityModel.Tokens at 10.0.2. The runtime itself is affected
          too, so the server needs the 10.0.16+ hosting bundle (the installer's
-         minimum, BlueTrack.Prereqs.psm1). -->
+         minimum, BlueTrack.Prereqs.psm1).
+         NoWarn on the Xml pin: NU1510 says the reference isn't needed, but it
+         is kept on purpose as the floor above (removing it would let NuGet
+         audit fall back to ITfoxtec's older transitive version). -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.16" NoWarn="NU1510" />
   </ItemGroup>
 
   <!--

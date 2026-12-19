@@ -337,7 +337,7 @@ public class PvwaClientTests
         var detail = snapshot.Accounts.Single(a => a.Id == "60_6");
         Assert.True(detail.DetailReadThisPull);
         Assert.Equal(new PvwaAccountDetail("60_6", rec, "Operating System", "PVWA", "Logon Safe", "Root\\Sub", "logon-acct", "Rec Safe", "Root", "rec-acct"), detail.Detail);
-        Assert.Equal([detail.Detail], options.FreshDetails);
+        Assert.Equal([detail.Detail!], options.FreshDetails);
 
         // 60_7 wasn't found by "u h", "u" or "h": what was read before is kept, with one warning, and it is tried again next time.
         Assert.Equal(3, calls.Count(c => c.Contains("Safe=My%20Safe") && !c.Contains("CyberArkSHRec")));
