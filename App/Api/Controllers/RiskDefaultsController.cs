@@ -46,6 +46,14 @@ public sealed class RiskDefaultsController(
         var unknown = request.FindingTypes.Select(f => f.FindingType).Where(f => !known.Contains(f)).Distinct().ToList();
         if (unknown.Count > 0) errors.Add($"Not a kind of finding: {string.Join(", ", unknown)}.");
         if (request.FindingTypes.GroupBy(f => f.FindingType).Any(g => g.Count() > 1)) errors.Add("Each kind of finding once.");
+        // D-413
+        var methods = request.AuthMethodDiscounts ?? [];
+        if (request.ApplicationRiskFloorPercent is < 0 or > 100 || methods.Any(m => m.DiscountPercent is < 0 or > 100))
+            errors.Add("Application discounts and the floor are 0 to 100 percent.");
+        var methodKinds = await repository.GetAuthMethodKindsAsync();
+        var unknownMethods = methods.Select(m => m.MethodKind).Where(m => !methodKinds.Contains(m)).Distinct().ToList();
+        if (unknownMethods.Count > 0) errors.Add($"Not a kind of authentication method: {string.Join(", ", unknownMethods)}.");
+        if (methods.GroupBy(m => m.MethodKind).Any(g => g.Count() > 1)) errors.Add("Each kind of authentication method once.");
         if (errors.Count > 0) return Problem(title: "Invalid risk defaults", detail: string.Join(" ", errors), statusCode: StatusCodes.Status400BadRequest);
 
         var before = await repository.GetAsync();
@@ -88,6 +96,13 @@ public sealed class RiskDefaultsController(
             if (b.RiskValue != a.RiskValue) parts.Add($"{a.DisplayName}: {b.RiskValue} -> {a.RiskValue}");
             if (b.IsEnabled != a.IsEnabled) parts.Add($"{a.DisplayName}: {(a.IsEnabled ? "now counts" : "no longer counts")}");
         }
+        foreach (var a in after.AuthMethodDiscounts)
+        {
+            var b = before.AuthMethodDiscounts.FirstOrDefault(m => m.MethodKind == a.MethodKind);
+            if (b is not null && b.DiscountPercent != a.DiscountPercent) parts.Add($"Application method {a.DisplayName}: {b.DiscountPercent}% -> {a.DiscountPercent}%");
+        }
+        if (before.ApplicationRiskFloorPercent != after.ApplicationRiskFloorPercent)
+            parts.Add($"Application score floor: {before.ApplicationRiskFloorPercent}% -> {after.ApplicationRiskFloorPercent}%");
         return parts.Count == 0 ? "Risk defaults saved; nothing changed." : "Risk defaults: " + string.Join("; ", parts) + ".";
     }
 }

@@ -165,7 +165,9 @@ public class SafeAccessTests : IClassFixture<BlueTrackWebApplicationFactory>
             var key = await connection.QuerySingleAsync<int>("SELECT CyberArkApplicationKey FROM dim_cyberark_application WHERE AppId = @appId", new { appId = token + "_APP" });
 
             var list = (await Client("TestUser.Viewer").GetFromJsonAsync<List<CyberArkApplicationSummary>>("/api/reports/cyberark-applications"))!;
-            Assert.Equal(640, Assert.Single(list, a => a.AppId == $"{token}_APP").HighestRiskScore);
+            var listed = Assert.Single(list, a => a.AppId == $"{token}_APP");
+            // D-413: its one method (allowed machines) takes the seeded 15% off.
+            Assert.Equal((640, 85, (int?)544), (listed.HighestRiskScore, listed.RiskFactorPercent, listed.ApplicationRiskScore));
 
             var detail = (await Client("TestUser.Viewer").GetFromJsonAsync<CyberArkApplicationDetail>($"/api/reports/cyberark-applications/{key}"))!;
             Assert.Equal(($"{token}_APP", "Payroll"), (detail.Application.AppId, detail.Application.Description));

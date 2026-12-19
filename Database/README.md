@@ -107,6 +107,7 @@ instead.
 | 89 | `89_BlueTrack_TargetDomain.sql` | D-408: `web.dim_target.DomainName`, a Target's domain set by hand; without it the domain is read from the Target's FQDN identifier. |
 | 90 | `90_BlueTrack_Tags.sql` | D-409: tags on Targets and Access Groups: `web.tag` (shared names) and `web.target_tag`, `web.access_group_tag` (cascade on delete). |
 | 91 | `91_BlueTrack_VaultGroupNestedPath.sql` | D-411: `bridge_group_membership.NestedPath` (the directory groups between a Self-Hosted Vault group and its member), filled by `usp_Load_GroupMembership`, and shown by `vw_safe_access_people` and `vw_cyberark_application_account_access` ("Via Vault group: X > Y"). |
+| 92 | `92_BlueTrack_ApplicationRiskScore.sql` | D-413: `web.app_auth_method_discount` (each kind of application authentication method and how much it lowers a CyberArk Application's risk score) and `web.app_config.ApplicationRiskFloorPercent`. |
 
 ## The baseline (D-195)
 
@@ -131,7 +132,7 @@ scripts but not up to `51` is refused; upgrade it first from the
 
 ## Adding a script
 
-1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`92` is next).
+1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`93` is next).
 2. Start with a header comment: the file name, `RUN THIS AFTER 01-NN.`, what
    it changes and why (with the `D-n` decision), and whether it's safe to
    re-run.

@@ -2,6 +2,7 @@
 // D-412: one CyberArk Application's page, opened from its AppID on Reports > CyberArk Applications.
 // GET /api/reports/cyberark-applications/{key} (ViewDashboard): its details, how it authenticates, and the Safes it can
 // retrieve from (as a Safe member with Retrieve accounts, or through a Vault group), highest risk score first.
+// D-413: its risk score, the highest it can reach lowered for its authentication methods (Admin > Risk Score > Defaults).
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '../../utils/formatDate'
@@ -65,13 +66,19 @@ watch(() => props.appKey, load, { immediate: true })
         </template>
         <dt>{{ t('reports.cyberArkApplications.colMethods') }}</dt>
         <dd>
-          <span v-if="detail.application.authentications.length === 0">{{ t('reports.cyberArkApplications.noMethods') }}</span>
+          <span v-if="detail.application.authentications.length === 0" class="no-methods">{{ t('reports.cyberArkApplicationDetail.noMethodsWarning') }}</span>
           <ul v-else class="methods">
             <li v-for="(a, i) in detail.application.authentications" :key="i">{{ authMethod(a) }}<template v-if="a.comment"> ({{ a.comment }})</template></li>
           </ul>
         </dd>
         <dt>{{ t('reports.cyberArkApplications.colHighestRisk') }}</dt>
         <dd class="app-risk">{{ detail.application.highestRiskScore ?? t('reports.cyberArkApplicationDetail.notScored') }}</dd>
+        <template v-if="detail.application.applicationRiskScore != null">
+          <dt>{{ t('reports.cyberArkApplications.colAppRisk') }}</dt>
+          <dd class="app-score">
+            {{ t('reports.cyberArkApplicationDetail.appRiskValue', { score: detail.application.applicationRiskScore, percent: detail.application.riskFactorPercent, highest: detail.application.highestRiskScore }) }}
+          </dd>
+        </template>
       </dl>
 
       <section>

@@ -80,6 +80,10 @@ public sealed class CyberArkApplicationSummary
     public int SafeCount { get; init; }
     /// <summary>D-412: the highest risk score (override or computed) among the accounts it can retrieve; null when none is scored.</summary>
     public int? HighestRiskScore { get; init; }
+    /// <summary>D-413: what its authentication methods leave of HighestRiskScore, in percent (Admin > Risk Score > Defaults).</summary>
+    public int RiskFactorPercent { get; set; } = 100;
+    /// <summary>D-413: HighestRiskScore times RiskFactorPercent; null when HighestRiskScore is.</summary>
+    public int? ApplicationRiskScore { get; set; }
     public IReadOnlyList<CyberArkApplicationAuthentication> Authentications { get; set; } = [];
 }
 

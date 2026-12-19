@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-18 | CyberArk Applications: an Application risk score lowered for its authentication methods; discounts and floor on Admin > Risk Score > Defaults (D-413) | User_Guide.md (Reports, CyberArk Applications), Admin_SettingsReference_Data.md (Risk Score Defaults): done; release notes: done |
 | 2026-12-18 | CyberArk Applications: an AppID's page (details, methods, Safes it can retrieve from) and the Highest risk score column (D-412) | User_Guide.md (Reports, CyberArk Applications): done; release notes: done |
 | 2026-12-18 | Who can use this account, Safe Administrators, CyberArk Applications: a Vault group's member reached through a directory group is shown through it ("Via Vault group: X > Y") (D-411) | User_Guide.md (Who can use this account): done; release notes: done |
 | 2026-12-18 | Rule conditions: an operator change clears a value that no longer fits (Progress Rules, DNA tracking rules) (D-410) | Release notes: done |
