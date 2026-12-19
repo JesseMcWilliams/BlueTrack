@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-18T20:44:45Z",
+    "timestamp": "2026-12-19T06:35:41Z",
     "tools": {
       "components": [
         {
@@ -26,9 +26,9 @@
     },
     "component": {
       "type": "application",
-      "bom-ref": "BlueTrack.Api@1.5.5",
+      "bom-ref": "BlueTrack.Api@1.5.6",
       "name": "BlueTrack.Api",
-      "version": "1.5.5"
+      "version": "1.5.6"
     }
   },
   "components": [
@@ -2093,7 +2093,7 @@
   ],
   "dependencies": [
     {
-      "ref": "BlueTrack.Api@1.5.5",
+      "ref": "BlueTrack.Api@1.5.6",
       "dependsOn": [
         "pkg:nuget/AWSSDK.SecretsManager@4.1.100.1",
         "pkg:nuget/Azure.Identity@1.21.0",

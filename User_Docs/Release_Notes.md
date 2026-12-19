@@ -6,6 +6,16 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### New
 
+### Changed
+
+### Fixed
+
+### Upgrading
+
+## 1.5.6 (2026-12-18)
+
+### New
+
 - **Help inside BlueTrack, searchable.** **Help** in the top navigation opens the user guides (and, for administrators, the administration guides). Search for words to find the sections that contain them, best first, and open a guide at that section. The guides are the ones installed with this version. (Help)
 - **A page for each CyberArk Application.** On Reports > CyberArk Applications, click an AppID to see its details, how it authenticates, and the Safes it can retrieve from: how many accounts each holds, their highest risk score, and whether the application is a member directly or through a Vault group. The report also shows the highest risk score each application can reach, and an **Application risk score**: that score lowered for each kind of authentication method the application has (allowed machines, OS user, path, hash, certificate). Set how much each lowers it, and the floor, on Admin > Risk Score > Defaults. (Reports > CyberArk Applications; Admin > Risk Score)
 - **See which directory group puts someone in a Vault group.** When a Vault group that is a Safe member holds a directory (LDAP) group, its people are shown through that group: "Via Vault group: Vault Admins > CyberArk Vault Admins", and under the group in **Who can use this account** as "through CyberArk Vault Admins". Nested groups are followed, and their people are counted even when CyberArk's list for the outer group leaves them out. Self-Hosted Direct pulls only; it shows after the next pull. (Account page, Who can use this account; Reports > Safe Administrators; CyberArk Applications)
