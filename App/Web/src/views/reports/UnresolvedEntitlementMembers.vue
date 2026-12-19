@@ -10,6 +10,7 @@
 // every safe row with that member ID changes together. D-279: Self-Hosted
 // members too; every call names the member's source, and a member links only
 // to a user or group of its own source.
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { formatDate } from '../../utils/formatDate'
 import { useRightsStore } from '../../stores/rights'
@@ -274,7 +275,7 @@ onMounted(load)
       </thead>
       <tbody>
         <tr v-for="item in items" :key="item.entitlementKey">
-          <td>{{ item.safeName }}</td>
+          <td><RecordLink kind="safe" :record-key="item.safeKey" :label="item.safeName" /></td>
           <td>{{ item.sourceSystemName }}</td>
           <td>{{ item.memberType }}</td>
           <td>{{ item.memberName }}</td>

@@ -3,6 +3,7 @@
 // first, with the Safe access policy that applied (the first enabled one whose Safe name pattern matches), what failed
 // and how many of its accounts have had their compliance reviewed. Review accounts marks every account in the Safe
 // not reviewed yet (one review each; ReviewAccountCompliance). The policies are on Admin > Safe Access Policies.
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRightsStore } from '../../stores/rights'
@@ -88,7 +89,7 @@ async function reviewSafe(row) {
         </thead>
         <tbody>
           <tr v-for="row in shown" :key="row.safeKey">
-            <td>{{ row.safeName }} <small>({{ row.source }})</small></td>
+            <td><RecordLink kind="safe" :record-key="row.safeKey" :label="row.safeName" /> <small>({{ row.source }})</small></td>
             <td>{{ row.policyName ?? '' }}</td>
             <td :class="{ 'safe-access-failed': row.isCompliant === false }">{{ result(row) }}</td>
             <td>

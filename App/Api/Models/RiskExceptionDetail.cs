@@ -47,6 +47,7 @@ public sealed class CoveredAccount
     public required string AccountName { get; init; }
     public string? UserName { get; init; }
     public string? Address { get; init; }
+    public int? SafeKey { get; init; }   // D-424: the link to the Safe
     public string? SafeName { get; init; }
 }
 

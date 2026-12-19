@@ -541,7 +541,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
     {
         using var connection = connectionFactory.Create();
         const string sql = """
-            SELECT ExceptionID, ApplicationKey, ApplicationName, ReviewDate
+            SELECT ExceptionKey, ExceptionID, ApplicationKey, ApplicationName, ReviewDate
             FROM web.vw_account_application_exception
             WHERE AccountKey = @AccountKey
             """;

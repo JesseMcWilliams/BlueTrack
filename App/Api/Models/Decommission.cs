@@ -28,6 +28,7 @@ public sealed class DecomAccountRow
     public string? UserName { get; init; }
     public string? Address { get; init; }
     public bool IsDeleted { get; init; }
+    public int? SafeKey { get; init; }   // D-424: the link to the Safe
     public string? SafeName { get; init; }
     public required string SourceSystemName { get; init; }
     public bool InFlaggedSafe { get; init; }

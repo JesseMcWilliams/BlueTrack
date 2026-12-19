@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
+import { createPinia, setActivePinia } from 'pinia'
+import { useRightsStore } from '../stores/rights'
 import SafeAccessSection from './SafeAccessSection.vue'
 
 // D-281/D-282: who can use an account, and the CyberArk Applications that can retrieve it.
@@ -13,12 +15,18 @@ function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'home', component: { template: '<div />' } },
-      { path: '/reports/cyberark-applications', name: 'reports-cyberark-applications', component: { template: '<div />' } }
+      { path: '/reports/cyberark-applications', name: 'reports-cyberark-applications', component: { template: '<div />' } },
+      { path: '/reports/cyberark-applications/:appKey', name: 'cyberark-application-detail', component: { template: '<div />' } }
     ]
   })
 }
 
-const mountSection = () => mount(SafeAccessSection, { props: { accountKey: 42 }, global: { plugins: [makeRouter()] } })
+// D-424: the application links to its page, for a user who may open it.
+const mountSection = () => {
+  setActivePinia(createPinia())
+  useRightsStore().permissionNames = ['ViewDashboard']
+  return mount(SafeAccessSection, { props: { accountKey: 42 }, global: { plugins: [makeRouter()] } })
+}
 
 describe('SafeAccessSection.vue', () => {
   afterEach(() => {
@@ -62,7 +70,7 @@ describe('SafeAccessSection.vue', () => {
     expect(wrapper.text()).toContain('AD group members as read by the Self-Hosted Direct pull at')
     const app = wrapper.find('li')
     expect(app.text()).toContain('APP_Pay (Payroll) — Direct')
-    expect(app.find('a').attributes('href')).toBe('/reports/cyberark-applications')
+    expect(app.find('a').attributes('href')).toBe('/reports/cyberark-applications/5')
   })
 
   it('still lists a group whose AD members were not read, saying why, and a Vault group', async () => {

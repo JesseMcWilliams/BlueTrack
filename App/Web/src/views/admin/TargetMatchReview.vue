@@ -8,6 +8,7 @@
 // separate target; Ignore is remembered, so the same row isn't queued again.
 // The reviewed identifier stays where it is. A row queued before D-229 has
 // no stored name, so it asks for one (blank = the identifier value).
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, onMounted } from 'vue'
 import Combobox from '../../components/Combobox.vue'
 import { confirmDelete } from '../../composables/useConfirmDialog'
@@ -130,7 +131,7 @@ async function resolve(item, resolution) {
                        :placeholder="item.identifierValue" />
               </label>
             </td>
-            <td>{{ item.candidateTargetName ?? item.candidateTargetKey }}</td>
+            <td><RecordLink kind="target" :record-key="item.candidateTargetKey" :label="item.candidateTargetName ?? item.candidateTargetKey" /></td>
             <td>{{ item.sourceFileName }}</td>
             <td>
               <Combobox

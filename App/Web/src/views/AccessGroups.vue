@@ -25,6 +25,7 @@
 // their importState/onFileChange/importFile script logic) moved off this
 // page onto AccessGroupsBulkImport.vue, reached via the "Bulk Actions"
 // header link below.
+import RecordLink from '../components/RecordLink.vue'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useListStateStore } from '../stores/listState'
@@ -360,7 +361,7 @@ async function remove(item) {
             <td v-if="selection.enabled"><input type="checkbox" :checked="selection.isSelected(item.accessGroupKey)" :aria-label="t('pages.accessGroups.selectRow', { name: item.groupName })" @change="selection.toggle(item.accessGroupKey)" /></td>
             <td><router-link :to="{ name: 'access-group-edit', params: { accessGroupKey: item.accessGroupKey } }">{{ item.groupName }}</router-link></td>
             <td>{{ item.groupIdentifier }}</td>
-            <td>{{ item.groupScope }}<span v-if="item.foundOnTargetName"> ({{ item.foundOnTargetName }})</span></td>
+            <td>{{ item.groupScope }}<span v-if="item.foundOnTargetName"> (<RecordLink kind="target" :record-key="item.foundOnTargetKey" :label="item.foundOnTargetName" />)</span></td>
             <td>{{ item.sorTypeName ?? '—' }}</td>
             <td>{{ formatCount(item.baseRiskScore) }}</td>
             <td>{{ formatCount(item.computedRiskScore) || t('pages.accessGroups.notYetCalculated') }}<span v-if="item.isRiskScoreStale">{{ ' ' + t('pages.accessGroups.stale') }}</span></td>

@@ -5,6 +5,7 @@
 // the same account (username + address) is also in another, unflagged
 // safe, the note names it -- it has probably moved there. Read-only, no
 // permission gate.
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, onMounted, watch } from 'vue'
 import { useClientTable } from '../../composables/useClientTable'
 import { useAddressState } from '../../composables/useAddressState'
@@ -126,7 +127,7 @@ onMounted(async () => {
             <td><router-link :to="{ name: 'account-progress-detail', params: { accountKey: item.accountKey } }">{{ item.userName || item.accountName }}</router-link><span v-if="!item.userName" class="no-username">{{ ' ' + t('reports.decomAccounts.noUsername') }}</span></td>
             <td>{{ item.address }}</td>
             <td>{{ item.accountName }}</td>
-            <td>{{ item.safeName }}</td>
+            <td><RecordLink kind="safe" :record-key="item.safeKey" :label="item.safeName ?? ''" /></td>
             <td>{{ item.sourceSystemName }}</td>
             <td>{{ why(item) }}</td>
             <td>

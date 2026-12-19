@@ -24,6 +24,7 @@
 // D-385: accounts found under an OU set on Data Sources as well as by group: Found by and Created in AD columns,
 // and Found by, New in AD (in the last N days, by whenCreated) and Not seen in the last run filters; the Service
 // class; and "Discovery OU" in Matched by when the OU's class set the account's.
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useAddressState } from '../../composables/useAddressState'
 import { readOneOf, readText, readPage, parseSort, compactQuery } from '../../utils/listQuery'
@@ -491,7 +492,7 @@ onMounted(load)
               <p v-else-if="accessGroupsError" role="alert">{{ accessGroupsError }}</p>
               <p v-else-if="accessGroups.length === 0">{{ t('reports.discoveredAccounts.noAccessGroups') }}</p>
               <ul v-else class="drilldown-list">
-                <li v-for="g in accessGroups" :key="g.accessGroupKey">{{ g.groupName }}</li>
+                <li v-for="g in accessGroups" :key="g.accessGroupKey"><RecordLink kind="accessGroup" :record-key="g.accessGroupKey" :label="g.groupName" /></li>
               </ul>
             </td>
           </tr>

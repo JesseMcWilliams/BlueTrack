@@ -210,7 +210,7 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
             """;
         var total = await connection.QuerySingleAsync<int>("SELECT COUNT(*) " + from, new { ApplicationKey = applicationKey });
         var rows = await connection.QueryAsync<CoveredAccount>(
-            "SELECT TOP (@Limit) fa.AccountKey, fa.AccountName, fa.UserName, fa.Address, ds.SafeName " + from + " ORDER BY fa.AccountName, fa.AccountKey",
+            "SELECT TOP (@Limit) fa.AccountKey, fa.AccountName, fa.UserName, fa.Address, ds.SafeKey, ds.SafeName " + from + " ORDER BY fa.AccountName, fa.AccountKey",
             new { ApplicationKey = applicationKey, Limit = limit });
         return (rows.AsList(), total);
     }

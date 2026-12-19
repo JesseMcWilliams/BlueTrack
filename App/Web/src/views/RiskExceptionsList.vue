@@ -2,6 +2,7 @@
 // Calls GET /api/risk-exceptions (RiskExceptionsController) -- D-42:
 // stacked filters (status/scope type) plus multi-column sort, same pattern
 // as AccountProgressList.vue.
+import RecordLink from '../components/RecordLink.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAddressState } from '../composables/useAddressState'
@@ -262,9 +263,9 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
           <td><router-link :to="{ name: 'risk-exception-edit', params: { exceptionKey: exception.exceptionKey } }">{{ exception.exceptionID }}</router-link></td>
           <td>
             {{ exception.scopeType }}:
-            <!-- UI review W3-6: the account is one click away; an application has no page of its own here. -->
+            <!-- UI review W3-6: the account is one click away; D-424: so is the application, for those who may open it. -->
             <router-link v-if="exception.accountKey" :to="{ name: 'account-progress-detail', params: { accountKey: exception.accountKey } }" @click.stop>{{ exception.scopeName }}</router-link>
-            <template v-else>{{ exception.scopeName }}</template>
+            <RecordLink v-else kind="application" :record-key="exception.applicationKey ?? null" :label="exception.scopeName" @click.stop />
           </td>
           <td>{{ exception.approvedByName }}</td>
           <td>{{ formatDate(exception.approvalDate) }}</td>

@@ -8,6 +8,7 @@
 // built anywhere in this app yet. Account scope takes a raw AccountKey for
 // now; Application scope gets a real dropdown since dim_application is a
 // small curated list (ApplicationRepository.GetAllAsync loads it in full).
+import RecordLink from '../components/RecordLink.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { formatDate } from '../utils/formatDate'
@@ -221,7 +222,12 @@ async function revoke() {
           <router-link v-if="detail.accountName" :to="{ name: 'account-progress-detail', params: { accountKey: detail.accountKey } }">{{ detail.accountAddress ? `${detail.accountName} (${detail.accountAddress})` : detail.accountName }}</router-link>
           <template v-else>{{ t('pages.riskExceptionEdit.scopeAccount', { key: detail.accountKey }) }}</template>
         </dd>
-        <dd v-else>{{ detail.applicationName ? t('pages.riskExceptionEdit.scopeApplicationNamed', { name: detail.applicationName }) : t('pages.riskExceptionEdit.scopeApplication', { key: detail.applicationKey }) }}</dd>
+        <dd v-else-if="detail.applicationName">
+          <i18n-t keypath="pages.riskExceptionEdit.scopeApplicationNamed" tag="span" scope="global">
+            <template #name><RecordLink kind="application" :record-key="detail.applicationKey" :label="detail.applicationName" /></template>
+          </i18n-t>
+        </dd>
+        <dd v-else>{{ t('pages.riskExceptionEdit.scopeApplication', { key: detail.applicationKey }) }}</dd>
         <template v-if="detail.applicationKey">
           <dt>{{ t('pages.riskExceptionEdit.coveredHeading') }}</dt>
           <dd>
@@ -233,7 +239,9 @@ async function revoke() {
                 <li v-for="account in covered.accounts" :key="account.accountKey">
                   <router-link :to="{ name: 'account-progress-detail', params: { accountKey: account.accountKey } }">{{ account.userName || account.accountName }}</router-link>
                   <span v-if="account.address">{{ ' (' + account.address + ')' }}</span>
-                  <span v-if="account.safeName">{{ ' ' + t('pages.riskExceptionEdit.coveredSafe', { safe: account.safeName }) }}</span>
+                  <template v-if="account.safeName">{{ ' ' }}<i18n-t keypath="pages.riskExceptionEdit.coveredSafe" tag="span" scope="global">
+                    <template #safe><RecordLink kind="safe" :record-key="account.safeKey" :label="account.safeName" /></template>
+                  </i18n-t></template>
                 </li>
               </ul>
             </template>

@@ -2,6 +2,7 @@
 // D-288: Reports > CPM Health. GET /api/reports/cpm-health (ViewDashboard): the accounts whose CPM status is
 // failure (the CPM couldn't verify, change or reconcile them at its last try), longest failing first, with what the
 // CPM last did. The CpmHealth notification emails the newly failing ones each day.
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '../../utils/formatDate'
@@ -53,7 +54,7 @@ const managed = row => row.autoManaged == null ? '' : (row.autoManaged ? t('comm
       <tbody>
         <tr v-for="row in items" :key="row.accountKey">
           <td><router-link :to="{ name: 'account-progress-detail', params: { accountKey: row.accountKey } }">{{ row.accountName }}</router-link></td>
-          <td>{{ row.safeName ?? '' }}</td>
+          <td><RecordLink kind="safe" :record-key="row.safeKey" :label="row.safeName ?? ''" /></td>
           <td>{{ row.platformId ?? '' }}</td>
           <td>{{ row.sourceSystemName ?? '' }}</td>
           <td>{{ formatDate(row.cpmFailureSince) }}</td>

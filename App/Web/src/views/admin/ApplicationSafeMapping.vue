@@ -11,6 +11,7 @@
 // D-213: both tables page server-side, like Accounts, at the user's page
 // size (the shared pageSize store). The Safes rows' <select> still lists
 // every application, so the full list is loaded once for it.
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTotalCount } from '../../composables/useTotalCount'
@@ -212,7 +213,7 @@ async function assignSafe(safe, applicationKeyRaw) {
         </thead>
         <tbody>
           <tr v-for="safe in safes" :key="safe.safeKey">
-            <td>{{ safe.safeName }}</td>
+            <td><RecordLink kind="safe" :record-key="safe.safeKey" :label="safe.safeName" /></td>
             <td>
               <select :value="safe.applicationKey ?? ''" :aria-label="t('admin.applicationSafeMapping.applicationForSafe', { name: safe.safeName })" @change="assignSafe(safe, $event.target.value)">
                 <option value="">{{ t('common.none') }}</option>

@@ -2,6 +2,7 @@
 // D-308: one Safe's page, opened from the Safe on an account or on the Accounts list. It shows the BlueTrack
 // application mapped to the Safe (D-31), whether the decommission or ignore patterns name it (D-186), and its first
 // accounts, with a link to all of them on Accounts (the list's own query, filtered by Safe).
+import RecordLink from '../components/RecordLink.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRightsStore } from '../stores/rights'
@@ -65,7 +66,7 @@ watch(() => props.safeKey, load, { immediate: true })
       <dl class="safe-facts">
         <dt>{{ t('pages.safeDetail.application') }}</dt>
         <dd v-if="safe.applicationKey">
-          {{ t('pages.safeDetail.applicationValue', { name: safe.applicationName, code: safe.applicationCode }) }}
+          <RecordLink kind="application" :record-key="safe.applicationKey" :label="t('pages.safeDetail.applicationValue', { name: safe.applicationName, code: safe.applicationCode })" />
           <template v-if="safe.applicationOwnerName"><br />{{ t('pages.safeDetail.applicationOwner', { owner: safe.applicationOwnerName }) }}</template>
         </dd>
         <dd v-else>

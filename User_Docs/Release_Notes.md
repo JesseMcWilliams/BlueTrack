@@ -12,6 +12,7 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Changed
 
+- **Names link to their records.** Wherever a page or report names an account, Safe, exception, target, access group or application, the name now opens that record's page, if you may open it: for example a Safe on Reports > Safe Access, CPM Health or Account Use, the exception and account on Risk Exception SoD, an account's exceptions on its page, and a CyberArk Application on an account's Safe access (its own page now, not the list). Names you can't open stay plain text. (Everywhere)
 - **Edit group mappings, break-glass accounts and API client mappings.** Each row now has **Edit**: change a Group → Role Mapping's role, a break-glass account's display name and notes, or an API client mapping's role, order and name, without deleting and adding it again. The group, the account and what an API mapping matches on stay as they are: for a different one, add it and delete the old one. A new role on an API client mapping stops the tokens it already gave; scripts sign in again and get the new role. Each change is in the Audit Log. (Admin > Group → Role Mapping, Identity Providers, API Keys)
 - **Filter, sort, page and export the exception worklists.** Exceptions > Approval Worklist and Overdue Reviews now have the Scope filter, sortable columns (shift-click a second column to add it), pages, and **Export CSV** and **Export Excel**, like the Exceptions list. Overdue Reviews starts with the oldest review date first. (Exceptions)
 

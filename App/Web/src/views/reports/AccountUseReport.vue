@@ -3,6 +3,7 @@
 // current accounts use as their logon or reconcile account (PVWA's classic account details, Self-Hosted Direct),
 // with how many use it and in which Safes, and its CPM health. Failing or deleted ones come first: each stops the
 // accounts that depend on it. One BlueTrack doesn't track is named as PVWA gives it.
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '../../utils/formatDate'
@@ -61,7 +62,7 @@ const accountLabel = row => row.accountKey ? (row.userName || row.cyberArkName) 
             <span v-else-if="row.isDeleted" class="deleted-badge">{{ ' ' + t('reports.accountUse.deleted') }}</span>
           </td>
           <td>{{ row.address ?? '' }}</td>
-          <td>{{ row.safeName ?? '' }}</td>
+          <td><RecordLink kind="safe" :record-key="row.safeKey" :label="row.safeName ?? ''" /></td>
           <td>{{ formatCount(row.logonUses) }}</td>
           <td>{{ formatCount(row.reconcileUses) }}</td>
           <td>{{ row.usingSafes ?? '' }}</td>

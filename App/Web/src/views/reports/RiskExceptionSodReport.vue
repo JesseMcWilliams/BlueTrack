@@ -5,6 +5,7 @@
 // linking it to an account, built entirely from the existing audit trail --
 // reported regardless of whether the enforcement toggle on the Global
 // Application Configuration page is (or ever was) on.
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, onMounted } from 'vue'
 import { formatDate } from '../../utils/formatDate'
 import ReportExportButtons from '../../components/ReportExportButtons.vue'
@@ -50,8 +51,8 @@ onMounted(async () => {
       </thead>
       <tbody>
         <tr v-for="item in items" :key="`${item.exceptionKey}-${item.occurredAt}`">
-          <td>{{ item.exceptionID }}</td>
-          <td>{{ item.accountName }}</td>
+          <td><RecordLink kind="exception" :record-key="item.exceptionKey" :label="item.exceptionID" /></td>
+          <td><RecordLink kind="account" :record-key="item.accountKey" :label="item.accountName" /></td>
           <td>{{ item.userDisplayName }}</td>
           <td>{{ formatDate(item.occurredAt) }}</td>
         </tr>

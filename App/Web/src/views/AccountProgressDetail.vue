@@ -2,6 +2,7 @@
 // Field-metadata-driven edit form (Design_Interface-Extensibility.md) with
 // pessimistic locking (D-50) and the two validation rules from D-51
 // (enforced server-side; this form just surfaces whatever error comes back).
+import RecordLink from '../components/RecordLink.vue'
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useListStateStore } from '../stores/listState'
@@ -573,8 +574,8 @@ onUnmounted(releaseLock)
       </div>
       <div v-if="applicationExceptions.length > 0">
         <i18n-t v-for="ex in applicationExceptions" :key="ex.exceptionID" keypath="pages.accountProgressDetail.coveredByAppException" tag="p" scope="global">
-          <template #id><strong>{{ ex.exceptionID }}</strong></template>
-          <template #application>{{ ex.applicationName }}</template>
+          <template #id><strong><RecordLink kind="exception" :record-key="ex.exceptionKey" :label="ex.exceptionID" /></strong></template>
+          <template #application><RecordLink kind="application" :record-key="ex.applicationKey" :label="ex.applicationName" /></template>
           <template #date>{{ formatDate(ex.reviewDate) }}</template>
         </i18n-t>
       </div>
@@ -629,7 +630,9 @@ onUnmounted(releaseLock)
                 <router-link v-if="use.hasPage" :to="{ name: 'account-progress-detail', params: { accountKey: use.accountKey } }">{{ use.userName || use.accountName }}</router-link>
                 <template v-else>{{ use.userName || use.accountName }}</template>
                 <template v-if="use.address">{{ ' ' + t('pages.accountProgressDetail.usedByOn', { address: use.address }) }}</template>
-                <template v-if="use.safeName">{{ ' ' + t('pages.accountProgressDetail.usedByInSafe', { safe: use.safeName }) }}</template>
+                <template v-if="use.safeName">{{ ' ' }}<i18n-t keypath="pages.accountProgressDetail.usedByInSafe" tag="span" scope="global">
+                  <template #safe><RecordLink kind="safe" :record-key="use.safeKey" :label="use.safeName" /></template>
+                </i18n-t></template>
               </li>
             </ul>
           </template>
@@ -782,7 +785,12 @@ onUnmounted(releaseLock)
         </template>
         <template v-if="linkedException">
           <dt>{{ t('pages.accountProgressDetail.riskException') }}</dt>
-          <dd>{{ t('pages.accountProgressDetail.linkedExceptionValue', { id: linkedException.exceptionID, status: linkedException.statusName, justification: linkedException.justification, date: formatDate(linkedException.reviewDate) }) }}</dd>
+          <i18n-t keypath="pages.accountProgressDetail.linkedExceptionValue" tag="dd" scope="global">
+            <template #id><RecordLink kind="exception" :record-key="linkedException.exceptionKey" :label="linkedException.exceptionID" /></template>
+            <template #status>{{ linkedException.statusName }}</template>
+            <template #justification>{{ linkedException.justification }}</template>
+            <template #date>{{ formatDate(linkedException.reviewDate) }}</template>
+          </i18n-t>
         </template>
       </dl>
 

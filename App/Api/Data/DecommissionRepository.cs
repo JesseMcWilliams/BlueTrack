@@ -26,7 +26,7 @@ public sealed class DecommissionRepository(IDbConnectionFactory connectionFactor
     {
         using var connection = connectionFactory.Create();
         return (await connection.QueryAsync<DecomAccountRow>(
-            "SELECT * FROM web.vw_decom_account ORDER BY SafeName, UserName, AccountName")).AsList();
+            "SELECT v.*, fa.SafeKey FROM web.vw_decom_account v JOIN dbo.fact_account fa ON fa.AccountKey = v.AccountKey ORDER BY v.SafeName, v.UserName, v.AccountName")).AsList();
     }
 
     /// <summary>Whether this database's matching function was built with regex (SQL Server 2025, compatibility level 170).</summary>

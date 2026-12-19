@@ -5,6 +5,7 @@
 // point of this report. Clicking a row expands a drill-down showing the
 // real Targets/Access Groups contributing to that Account's score
 // (GET /api/reports/risk-score/{accountKey}/contributors).
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useAddressState } from '../../composables/useAddressState'
 import { readText, readPage, parseSort, compactQuery } from '../../utils/listQuery'
@@ -303,7 +304,7 @@ onMounted(load)
                 <tbody>
                   <tr v-for="c in contributors" :key="`${c.entityType}-${c.entityKey}`">
                     <td>{{ entityTypeLabels[c.entityType] ?? c.entityType }}</td>
-                    <td>{{ c.entityName }}</td>
+                    <td><RecordLink v-if="c.entityType === 'Target' || c.entityType === 'AccessGroup'" :kind="c.entityType === 'Target' ? 'target' : 'accessGroup'" :record-key="c.entityKey" :label="c.entityName" /><template v-else>{{ c.entityName }}</template></td>
                     <td>{{ formatCount(c.riskValue) }}</td>
                   </tr>
                 </tbody>
