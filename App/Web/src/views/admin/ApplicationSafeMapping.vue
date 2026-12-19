@@ -16,6 +16,7 @@ import { useRouter } from 'vue-router'
 import { useTotalCount } from '../../composables/useTotalCount'
 import { usePageSizeStore } from '../../stores/pageSize'
 import FilterCountSummary from '../../components/FilterCountSummary.vue'
+import ReportExportButtons from '../../components/ReportExportButtons.vue'
 import Pager from '../../components/Pager.vue'
 import { useI18n } from 'vue-i18n'
 import { confirmDelete } from '../../composables/useConfirmDialog'
@@ -179,6 +180,7 @@ async function assignSafe(safe, applicationKeyRaw) {
         <button type="button" class="btn-primary" @click="router.push({ name: 'admin-application-create' })">{{ t('admin.applicationSafeMapping.newApplication') }}</button>
         <button type="button" @click="router.push({ name: 'admin-application-mapping-bulk-import' })">{{ t('admin.applicationSafeMapping.bulkActions') }}</button>
       </p>
+      <ReportExportButtons path="/api/applications/export" />
       <FilterCountSummary :shown="applications.length" :filtered-count="appCounts.filteredCount.value" :total="appCounts.totalCount.value" :page="appPage" :page-size="pageSizeStore.current" />
       <table class="applications-table">
         <thead>

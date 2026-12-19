@@ -4,6 +4,7 @@ using BlueTrack.Api.Audit;
 using BlueTrack.Api.Auth;
 using BlueTrack.Api.Data;
 using BlueTrack.Api.Models;
+using BlueTrack.Api.Reports;
 
 namespace BlueTrack.Api.Controllers;
 
@@ -37,6 +38,28 @@ public sealed class TargetsController(
         Response.Headers["X-Total-Count"] = (await repository.GetTotalCountAsync()).ToString();
         Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(targetTypeKey, applicationKey, linked, search, tag)).ToString();
         return Ok(results);
+    }
+
+    /// <summary>D-420: every target the list's filters match, in its sort, as CSV or Excel in the Target Inventory import's columns.</summary>
+    [HttpGet("export")]
+    public async Task<IActionResult> Export([FromServices] ReportExportService exportService, [FromQuery] string? format,
+        [FromQuery] int? targetTypeKey = null, [FromQuery] int? applicationKey = null, [FromQuery] string? sort = null,
+        [FromQuery] string? linked = null, [FromQuery] string? search = null, [FromQuery] string? tag = null)
+    {
+        var matching = await repository.GetFilteredCountAsync(targetTypeKey, applicationKey, linked, search, tag);
+        var parameters = new Dictionary<string, string?>
+        {
+            ["targetTypeKey"] = targetTypeKey?.ToString(), ["applicationKey"] = applicationKey?.ToString(), ["sort"] = sort,
+            ["linked"] = linked, ["search"] = search, ["tag"] = tag
+        };
+        return await exportService.ExportAsync(this, ReportExports.Targets, format, parameters, matching, async limit =>
+        {
+            var rows = await repository.GetAllAsync(targetTypeKey, applicationKey, SortParser.Parse(sort), null, null, linked, search, tag, exportLimit: limit);
+            var tagsByKey = await tags.GetForAsync(TagOwner.Target, rows.Select(r => r.TargetKey).ToList());
+            foreach (var row in rows) row.Tags = tagsByKey.GetValueOrDefault(row.TargetKey) ?? [];
+            var identifierTypes = (await repository.GetIdentifierTypesAsync()).Select(t => t.IdentifierType).ToList();
+            return ReportExports.TargetsTable(rows, identifierTypes);
+        });
     }
 
     /// <summary>D-190: "Select all matching" for the list's bulk actions -- no keys if more match than the bulk limit.</summary>

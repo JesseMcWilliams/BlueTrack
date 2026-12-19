@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import ApplicationSafeMapping from './ApplicationSafeMapping.vue'
+import ReportExportButtons from '../../components/ReportExportButtons.vue'
 
 vi.mock('../../composables/useConfirmDialog', () => ({ confirmDelete: vi.fn().mockResolvedValue(true) }))
 import { confirmDelete } from '../../composables/useConfirmDialog'
@@ -58,6 +59,7 @@ describe('ApplicationSafeMapping.vue', () => {
     expect(urls).toContain('/api/safes?page=1&pageSize=50')
     expect(urls).toContain('/api/applications/detailed')
     expect(wrapper.findAll('.applications-table tbody tr')).toHaveLength(1)
+    expect(wrapper.findComponent(ReportExportButtons).props('path')).toBe('/api/applications/export')   // D-420
     expect(wrapper.get('select[aria-label="Application for safe Safe1"]').findAll('option')).toHaveLength(4)
   })
 

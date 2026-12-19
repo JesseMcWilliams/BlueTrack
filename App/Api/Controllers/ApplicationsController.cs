@@ -38,6 +38,13 @@ public sealed class ApplicationsController(
         return Ok(await repository.GetAllDetailedAsync(page, pageSize));
     }
 
+    /// <summary>D-420: every application, as CSV or Excel in the Applications import's columns, with what uses each.</summary>
+    [HttpGet("export")]
+    [Authorize(Policy = Permissions.CurateApplicationMapping)]
+    public async Task<IActionResult> Export([FromServices] Reports.ReportExportService exportService, [FromQuery] string? format) =>
+        await exportService.ExportAsync(this, Reports.ReportExports.Applications, format, new Dictionary<string, string?>(),
+            await repository.GetAllDetailedAsync(), Reports.ReportExports.ApplicationsColumns);
+
     [HttpPost]
     [Authorize(Policy = Permissions.CurateApplicationMapping)]
     public async Task<IActionResult> Create([FromBody] SaveApplicationRequest request)

@@ -65,12 +65,17 @@ public sealed class TagRepository(IDbConnectionFactory connectionFactory)
         if (keys.Count == 0) return new Dictionary<int, IReadOnlyList<string>>();
         var (table, keyColumn) = LinkTable(owner);
         using var connection = connectionFactory.Create();
-        var rows = await connection.QueryAsync<(int Key, string TagName)>($"""
-            SELECT l.{keyColumn}, tg.TagName
-            FROM {table} l JOIN web.tag tg ON tg.TagKey = l.TagKey
-            WHERE l.{keyColumn} IN @Keys
-            ORDER BY tg.TagName
-            """, new { Keys = keys.Distinct().ToList() });
+        // D-420: in batches, so an export's thousands of keys stay under SQL Server's 2,100-parameter limit.
+        var rows = new List<(int Key, string TagName)>();
+        foreach (var batch in keys.Distinct().Chunk(2000))
+        {
+            rows.AddRange(await connection.QueryAsync<(int Key, string TagName)>($"""
+                SELECT l.{keyColumn}, tg.TagName
+                FROM {table} l JOIN web.tag tg ON tg.TagKey = l.TagKey
+                WHERE l.{keyColumn} IN @Keys
+                ORDER BY tg.TagName
+                """, new { Keys = batch }));
+        }
         return rows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(r => r.TagName).ToList());
     }
 
