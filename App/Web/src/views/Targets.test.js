@@ -379,4 +379,31 @@ describe('Targets.vue', () => {
     expect(cells.map(c => c.replace(/\s+/g, ' '))).toEqual(['corp.local', 'example.com(FQDN)', ''])
     expect(wrapper.findAll('.domain-derived').map(m => m.attributes('title'))).toEqual(['Read from the FQDN identifier'])
   })
+
+  // D-409: tags, a column and a filter (from the tags in use) that goes into the request, Select all and the address.
+  it('shows each target\'s tags, and filters by one from the tags in use', async () => {
+    globalThis.fetch = vi.fn((url) => {
+      if (url === '/api/admin/targets/tags') return Promise.resolve(jsonResponse([{ tagName: 'DC', targetCount: 1, accessGroupCount: 0 }, { tagName: 'ESX', targetCount: 2, accessGroupCount: 1 }]))
+      if (url === '/api/applications') return Promise.resolve(jsonResponse([]))
+      if (url === '/api/admin/targets/target-types') return Promise.resolve(jsonResponse(targetTypes))
+      if (url.startsWith('/api/admin/targets/identifier-types')) return Promise.resolve(jsonResponse([]))
+      if (url.startsWith('/api/admin/targets')) return Promise.resolve(jsonResponse([{ ...sampleTarget, tags: ['DC', 'Prod'] }], { totalCount: 1 }))
+      return Promise.resolve(jsonResponse(null, { ok: false, status: 404 }))
+    })
+    const router = makeRouter()
+    await router.push('/targets')
+    const wrapper = mount(Targets, { global: { plugins: [router] } })
+    await flushPromises()
+
+    const headers = wrapper.findAll('thead th').map(th => th.text())
+    expect(wrapper.findAll('tbody tr')[0].findAll('td')[headers.indexOf('Tags')].text()).toBe('DC, Prod')
+    const select = wrapper.findAll('select').find(s => s.findAll('option').some(o => o.text() === 'ESX'))
+    expect(select.findAll('option').map(o => o.text())).toEqual(['All', 'DC', 'ESX'])
+
+    await select.setValue('ESX')
+    await flushPromises()
+    const lastList = globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/admin/targets?')).at(-1)
+    expect(new URLSearchParams(lastList.split('?')[1]).get('tag')).toBe('ESX')
+    expect(router.currentRoute.value.query.tag).toBe('ESX')
+  })
 })

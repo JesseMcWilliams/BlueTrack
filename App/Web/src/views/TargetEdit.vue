@@ -29,6 +29,7 @@ import { useListStateStore } from '../stores/listState'
 import { flash, savedMessage } from '../composables/useFlash'
 import { useI18n } from 'vue-i18n'
 import Combobox from '../components/Combobox.vue'
+import TagInput from '../components/TagInput.vue'
 import { confirmDelete } from '../composables/useConfirmDialog'
 import { formatShortDate } from '../utils/formatLocale'
 import { byLabel } from '../utils/sortOptions'
@@ -57,7 +58,9 @@ const sortedIdentifierTypes = computed(() => byLabel(identifierTypes.value, type
 // via this Add form (confirmed directly) -- edit mode overwrites this
 // whole object with the real fetched row below, so this default only ever
 // takes effect on create.
-const editing = ref({ targetTypeKey: null, targetName: '', riskScore: 0, description: '', discoverySource: 'Manual', domainName: '', identifiers: [] })
+const editing = ref({ targetTypeKey: null, targetName: '', riskScore: 0, description: '', discoverySource: 'Manual', domainName: '', tags: [], identifiers: [] })
+// D-409: the tags in use (shared with Access Groups), suggested while typing one.
+const tagsInUse = ref([])
 
 // D-408: what the domain is when none is typed: after the first dot of the first FQDN identifier (as the API reads it).
 const derivedDomain = computed(() => {
@@ -102,6 +105,9 @@ onMounted(async () => {
     }),
     fetch('/api/admin/targets/target-types').then(r => (r.ok ? r.json() : [])).then(data => { targetTypes.value = data }).catch(() => {
       // Non-fatal -- the Type dropdown just won't have options if this fails.
+    }),
+    fetch('/api/admin/targets/tags').then(r => (r.ok ? r.json() : [])).then(data => { tagsInUse.value = data.map(tag => tag?.tagName).filter(Boolean) }).catch(() => {
+      // Non-fatal -- no suggestions while typing a tag.
     })
   ])
 
@@ -132,6 +138,7 @@ async function loadTarget() {
   delete fields.accountCount   // D-407: shown, not saved
   delete fields.domain         // D-408: shown (the placeholder); domainName is what is saved
   fields.domainName = fields.domainName ?? ''
+  fields.tags = fields.tags ?? []
   editing.value = { ...fields, identifiers: target.identifiers.map(i => ({ ...i })) }
   links.value = { linkedToTargetKey, linkedToTargetName, linkedTargets: linkedTargets ?? [] }
   await loadAccounts()
@@ -256,6 +263,7 @@ function cancel() {
           <input v-model="editing.domainName" :placeholder="derivedDomain" maxlength="255" aria-describedby="target-domain-hint" /></label>
         <small id="target-domain-hint">{{ t('pages.targetEdit.domainHint') }}</small>
       </p>
+      <TagInput v-model="editing.tags" :suggestions="tagsInUse" :label="t('pages.targetEdit.tags')" />
       <p><label class="field-label"><span class="field-label-text">{{ t('pages.targetEdit.discoverySource') }}</span> <input v-model="editing.discoverySource" :placeholder="t('pages.targetEdit.discoverySourcePlaceholder')" /></label></p>
 
       <h3>{{ t('pages.targetEdit.identifiers') }}</h3>

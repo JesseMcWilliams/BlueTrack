@@ -45,6 +45,9 @@ public sealed class BulkEditTargetsRequest
     public string? Description { get; init; }
     /// <summary>D-408: blank clears it (the domain is then read from the FQDN).</summary>
     public string? DomainName { get; init; }
+    /// <summary>D-409: tags to add and to remove, comma-separated.</summary>
+    public string? AddTags { get; init; }
+    public string? RemoveTags { get; init; }
 }
 
 /// <summary>Bulk edit of Access Groups: only the fields named in Fields change.</summary>
@@ -55,6 +58,9 @@ public sealed class BulkEditAccessGroupsRequest
     public string? GroupScope { get; init; }
     public int? BaseRiskScore { get; init; }
     public string? Description { get; init; }
+    /// <summary>D-409: tags to add and to remove, comma-separated.</summary>
+    public string? AddTags { get; init; }
+    public string? RemoveTags { get; init; }
 }
 
 /// <summary>Bulk re-approval of Risk Exceptions: a new review date for each selected Active exception.</summary>

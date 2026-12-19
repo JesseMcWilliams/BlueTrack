@@ -69,10 +69,15 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
           -- D-383: text in the name or any identifier (hostname, FQDN, IP, ...), as the typeahead (SearchAsync) matches.
           AND (@SearchPattern IS NULL OR t.TargetName LIKE @SearchPattern OR t.DomainName LIKE @SearchPattern
                OR EXISTS (SELECT 1 FROM web.target_identifier sti WHERE sti.TargetKey = t.TargetKey AND sti.IdentifierValue LIKE @SearchPattern))
+          -- D-409: one tag.
+          AND (@Tag IS NULL OR EXISTS (SELECT 1 FROM web.target_tag ftt JOIN web.tag ftg ON ftg.TagKey = ftt.TagKey WHERE ftt.TargetKey = t.TargetKey AND ftg.TagName = @Tag))
         """;
 
     /// <summary>D-383: the list's text filter as a "contains" LIKE pattern, or null for none.</summary>
     public static string? SearchPattern(string? search) => string.IsNullOrWhiteSpace(search) ? null : SqlLike.Contains(search.Trim());
+
+    /// <summary>D-409: the list's tag filter, or null for none.</summary>
+    public static string? NormalizeTag(string? tag) => string.IsNullOrWhiteSpace(tag) ? null : tag.Trim();
 
     /// <summary>D-229: linked targets are hidden ("Hide", the default) or shown too ("Show"), as D-212's linked feed accounts.</summary>
     public static string NormalizeLinked(string? linked) =>
@@ -86,7 +91,8 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
         int? page = null,
         int? pageSize = null,
         string? linked = null,
-        string? search = null)
+        string? search = null,
+        string? tag = null)
     {
         using var connection = connectionFactory.Create();
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
@@ -102,6 +108,7 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
             ApplicationKey = applicationKey,
             LinkedFilter = NormalizeLinked(linked),
             SearchPattern = SearchPattern(search),
+            Tag = NormalizeTag(tag),
             Offset = PagingParams.Offset(normalizedPage, normalizedPageSize),
             PageSize = normalizedPageSize
         })).ToList();
@@ -257,7 +264,7 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
     }
 
     /// <summary>D-124 Phase 3: how many Targets match the current filter (ignoring paging) -- backs the new X-Filtered-Count header, distinct from GetTotalCountAsync's unfiltered grand total.</summary>
-    public async Task<int> GetFilteredCountAsync(int? targetTypeKey = null, int? applicationKey = null, string? linked = null, string? search = null)
+    public async Task<int> GetFilteredCountAsync(int? targetTypeKey = null, int? applicationKey = null, string? linked = null, string? search = null, string? tag = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"""
@@ -265,7 +272,7 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
             FROM web.dim_target t
             {FilterWhereSql}
             """;
-        return await connection.QuerySingleAsync<int>(sql, new { TargetTypeKey = targetTypeKey, ApplicationKey = applicationKey, LinkedFilter = NormalizeLinked(linked), SearchPattern = SearchPattern(search) });
+        return await connection.QuerySingleAsync<int>(sql, new { TargetTypeKey = targetTypeKey, ApplicationKey = applicationKey, LinkedFilter = NormalizeLinked(linked), SearchPattern = SearchPattern(search), Tag = NormalizeTag(tag) });
     }
 
     private static string BuildOrderByClause(IReadOnlyList<(string Field, bool Descending)>? sortBy)
@@ -495,10 +502,10 @@ public sealed class TargetRepository(IDbConnectionFactory connectionFactory)
     }
 
     /// <summary>D-190: "Select all matching" -- the keys of targets matching the list's filters, at most <paramref name="limit"/>.</summary>
-    public async Task<IReadOnlyList<int>> GetFilteredKeysAsync(int? targetTypeKey, int? applicationKey, int limit, string? linked = null, string? search = null)
+    public async Task<IReadOnlyList<int>> GetFilteredKeysAsync(int? targetTypeKey, int? applicationKey, int limit, string? linked = null, string? search = null, string? tag = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"SELECT TOP (@Limit) t.TargetKey FROM web.dim_target t\n{FilterWhereSql}\nORDER BY t.TargetName, t.TargetKey";
-        return (await connection.QueryAsync<int>(sql, new { TargetTypeKey = targetTypeKey, ApplicationKey = applicationKey, Limit = limit, LinkedFilter = NormalizeLinked(linked), SearchPattern = SearchPattern(search) })).AsList();
+        return (await connection.QueryAsync<int>(sql, new { TargetTypeKey = targetTypeKey, ApplicationKey = applicationKey, Limit = limit, LinkedFilter = NormalizeLinked(linked), SearchPattern = SearchPattern(search), Tag = NormalizeTag(tag) })).AsList();
     }
 }

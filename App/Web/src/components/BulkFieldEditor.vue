@@ -10,7 +10,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 const props = defineProps({
-  /** [{ field, label, type: 'select' | 'number' | 'text', options?: [{ value, label }], required?: bool }] */
+  /** [{ field, label, type: 'select' | 'number' | 'text', options?: [{ value, label }], required?: bool, placeholder?: string }] */
   fields: { type: Array, required: true },
   count: { type: Number, required: true },
   saving: { type: Boolean, default: false }
@@ -49,7 +49,7 @@ function apply() {
               <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
             <input v-else-if="f.type === 'number'" v-model.number="values[f.field]" type="number" min="0" :disabled="!change[f.field]" :aria-label="f.label" :required="change[f.field]" />
-            <input v-else v-model="values[f.field]" :disabled="!change[f.field]" :aria-label="f.label" :placeholder="t('shell.bulkFieldEditor.blankClears')" size="40" />
+            <input v-else v-model="values[f.field]" :disabled="!change[f.field]" :aria-label="f.label" :placeholder="f.placeholder ?? t('shell.bulkFieldEditor.blankClears')" size="40" />
           </td>
         </tr>
       </tbody>

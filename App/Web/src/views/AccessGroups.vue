@@ -62,6 +62,9 @@ const pageSizeStore = usePageSizeStore()
 
 const scopeFilter = ref('')
 const sorTypeFilter = ref('')
+// D-409: one tag ('' = any), from the tags in use.
+const tagFilter = ref('')
+const tagsInUse = ref([])
 
 // D-124 Phase 3: pagination -- page is local to this page (not persisted);
 // pageSize comes from the shared, server-persisted pageSize store.
@@ -133,12 +136,13 @@ let applyingAddress = false
 function applyAddress(query) {
   scopeFilter.value = readOneOf(query, 'scope', ['Domain', 'Local'], '')
   sorTypeFilter.value = readText(query, 'sorType')
+  tagFilter.value = readText(query, 'tag')
   sortColumns.value = parseSort(readText(query, 'sort'), columns.map(c => c.field))
   page.value = readPage(query)
 }
 
 function currentAddress() {
-  return compactQuery({ scope: scopeFilter.value, sorType: sorTypeFilter.value, sort: sortQueryParam.value, page: page.value }, QUERY_DEFAULTS)
+  return compactQuery({ scope: scopeFilter.value, sorType: sorTypeFilter.value, tag: tagFilter.value, sort: sortQueryParam.value, page: page.value }, QUERY_DEFAULTS)
 }
 
 applyAddress(route.query)
@@ -159,6 +163,7 @@ async function load() {
     const params = new URLSearchParams()
     if (scopeFilter.value) params.set('groupScope', scopeFilter.value)
     if (sorTypeFilter.value) params.set('sorTypeName', sorTypeFilter.value)
+    if (tagFilter.value) params.set('tag', tagFilter.value)
     if (sortQueryParam.value) params.set('sort', sortQueryParam.value)
     params.set('page', page.value)
     params.set('pageSize', pageSizeStore.current)
@@ -186,18 +191,28 @@ onMounted(async () => {
   } catch {
     // Non-fatal -- the SOR Type dropdown just won't have options if this fails.
   }
-  await load()
+  await Promise.all([load(), loadTags()])
 })
 
 // D-124 Phase 3: a filter/sort change resets to page 1 -- see Targets.vue's
 // identical comment for why page-size/Prev/Next changes are handled separately.
-watch([scopeFilter, sorTypeFilter, sortQueryParam], () => {
+// D-409: the tags in use, for the Tag filter (shared with Targets). Non-fatal: the filter just has no options.
+async function loadTags() {
+  try {
+    const response = await fetch('/api/admin/access-groups/tags')
+    if (response.ok) tagsInUse.value = (await response.json()).map(tag => tag?.tagName).filter(Boolean)
+  } catch {
+    // Non-fatal.
+  }
+}
+
+watch([scopeFilter, sorTypeFilter, tagFilter, sortQueryParam], () => {
   if (applyingAddress) return
   page.value = 1
   load()
 })
 
-watch([scopeFilter, sorTypeFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
+watch([scopeFilter, sorTypeFilter, tagFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
 
 // Back and Forward (or a link to this list while it is open) change the address under the page: show what it says.
 watch(() => route.query, async (query) => {
@@ -220,12 +235,16 @@ const keysUrl = computed(() => {
   const params = new URLSearchParams()
   if (scopeFilter.value) params.set('groupScope', scopeFilter.value)
   if (sorTypeFilter.value) params.set('sorTypeName', sorTypeFilter.value)
+  if (tagFilter.value) params.set('tag', tagFilter.value)
   return `/api/admin/access-groups/keys?${params.toString()}`
 })
 const bulkFields = computed(() => [
   { field: 'GroupScope', label: t('pages.accessGroups.fieldScope'), type: 'select', required: true, options: [{ value: 'Domain', label: t('pages.accessGroups.domain') }, { value: 'Local', label: t('pages.accessGroups.local') }] },
   { field: 'BaseRiskScore', label: t('pages.accessGroups.fieldBaseRiskScore'), type: 'number' },
-  { field: 'Description', label: t('common.description'), type: 'text' }
+  { field: 'Description', label: t('common.description'), type: 'text' },
+  // D-409: comma-separated.
+  { field: 'AddTags', label: t('pages.accessGroups.fieldAddTags'), type: 'text', placeholder: t('pages.accessGroups.tagsPlaceholder') },
+  { field: 'RemoveTags', label: t('pages.accessGroups.fieldRemoveTags'), type: 'text', placeholder: t('pages.accessGroups.tagsPlaceholder') }
 ])
 
 async function bulkEdit(payload) {
@@ -290,6 +309,13 @@ async function remove(item) {
           <option v-for="type in sorTypes" :key="type.sorTypeKey" :value="type.sorTypeName">{{ type.sorTypeName }}</option>
         </select>
       </label>
+      <label class="field-label"><span class="field-label-text">{{ t('pages.accessGroups.tag') }}</span>
+        <select v-model="tagFilter">
+          <option value="">{{ t('pages.accessGroups.all') }}</option>
+          <option v-for="tag in tagsInUse" :key="tag" :value="tag">{{ tag }}</option>
+          <option v-if="tagFilter && !tagsInUse.some(tag => tag.toLowerCase() === tagFilter.toLowerCase())" :value="tagFilter">{{ tagFilter }}</option>
+        </select>
+      </label>
     </p>
     <SelectionBar :selection="selection" :page-keys="pageKeys" :filtered-count="filteredCount" :keys-url="keysUrl" :toggle-label="t('pages.accessGroups.selectToggle')">
       <button type="button" class="btn-primary" :disabled="selection.count === 0" @click="bulkPanel = 'edit'">{{ t('pages.accessGroups.bulkEdit') }}</button>
@@ -314,6 +340,7 @@ async function remove(item) {
                 {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.field) }}</span>
               </button>
             </th>
+            <th>{{ t('pages.accessGroups.colTags') }}</th>
             <th>{{ t('pages.accessGroups.colSorAddress') }}</th>
             <th>{{ t('pages.accessGroups.colDiscoverySource') }}</th>
             <th></th>
@@ -328,6 +355,7 @@ async function remove(item) {
             <td>{{ item.sorTypeName ?? '—' }}</td>
             <td>{{ formatCount(item.baseRiskScore) }}</td>
             <td>{{ formatCount(item.computedRiskScore) || t('pages.accessGroups.notYetCalculated') }}<span v-if="item.isRiskScoreStale">{{ ' ' + t('pages.accessGroups.stale') }}</span></td>
+            <td>{{ (item.tags ?? []).join(', ') }}</td>
             <td>{{ item.sorAddress ?? '—' }}</td>
             <td>{{ item.discoverySource ?? '—' }}<span v-if="item.adMissingSince" class="ad-missing">{{ ' ' + t('pages.accessGroups.adMissing', { date: formatDate(item.adMissingSince) }) }}</span></td>
             <td>

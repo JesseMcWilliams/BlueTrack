@@ -40,6 +40,8 @@ public sealed class AccessGroupRepository(IDbConnectionFactory connectionFactory
     private const string FilterWhereSql = """
         WHERE (@GroupScope IS NULL OR g.GroupScope = @GroupScope)
           AND (@SorTypeName IS NULL OR st.SorTypeName = @SorTypeName)
+          -- D-409: one tag.
+          AND (@Tag IS NULL OR EXISTS (SELECT 1 FROM web.access_group_tag fgt JOIN web.tag ftg ON ftg.TagKey = fgt.TagKey WHERE fgt.AccessGroupKey = g.AccessGroupKey AND ftg.TagName = @Tag))
         """;
 
     /// <summary>D-121: stacked filters (scope/SOR type) plus multi-column sort, same pattern as the D-42 pages. D-124 Phase 3: page/pageSize add SQL Server OFFSET/FETCH paging after the ORDER BY.</summary>
@@ -48,7 +50,8 @@ public sealed class AccessGroupRepository(IDbConnectionFactory connectionFactory
         string? sorTypeName = null,
         IReadOnlyList<(string Field, bool Descending)>? sortBy = null,
         int? page = null,
-        int? pageSize = null)
+        int? pageSize = null,
+        string? tag = null)
     {
         using var connection = connectionFactory.Create();
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
@@ -62,6 +65,7 @@ public sealed class AccessGroupRepository(IDbConnectionFactory connectionFactory
         {
             GroupScope = groupScope,
             SorTypeName = sorTypeName,
+            Tag = TargetRepository.NormalizeTag(tag),
             Offset = PagingParams.Offset(normalizedPage, normalizedPageSize),
             PageSize = normalizedPageSize
         });
@@ -187,7 +191,7 @@ public sealed class AccessGroupRepository(IDbConnectionFactory connectionFactory
     }
 
     /// <summary>D-124 Phase 3: how many rows match the current filter (ignoring paging) -- backs the new X-Filtered-Count header, distinct from GetTotalCountAsync's unfiltered grand total.</summary>
-    public async Task<int> GetFilteredCountAsync(string? groupScope = null, string? sorTypeName = null)
+    public async Task<int> GetFilteredCountAsync(string? groupScope = null, string? sorTypeName = null, string? tag = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"""
@@ -196,7 +200,7 @@ public sealed class AccessGroupRepository(IDbConnectionFactory connectionFactory
             LEFT JOIN web.dim_sor_type st ON st.SorTypeKey = g.SorTypeKey
             {FilterWhereSql}
             """;
-        return await connection.QuerySingleAsync<int>(sql, new { GroupScope = groupScope, SorTypeName = sorTypeName });
+        return await connection.QuerySingleAsync<int>(sql, new { GroupScope = groupScope, SorTypeName = sorTypeName, Tag = TargetRepository.NormalizeTag(tag) });
     }
 
     private static string BuildOrderByClause(IReadOnlyList<(string Field, bool Descending)>? sortBy)
@@ -307,11 +311,11 @@ public sealed class AccessGroupRepository(IDbConnectionFactory connectionFactory
     }
 
     /// <summary>D-190: "Select all matching" -- the keys of access groups matching the list's filters, at most <paramref name="limit"/>.</summary>
-    public async Task<IReadOnlyList<int>> GetFilteredKeysAsync(string? groupScope, string? sorTypeName, int limit)
+    public async Task<IReadOnlyList<int>> GetFilteredKeysAsync(string? groupScope, string? sorTypeName, int limit, string? tag = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"SELECT TOP (@Limit) g.AccessGroupKey FROM web.dim_access_group g\nLEFT JOIN web.dim_sor_type st ON st.SorTypeKey = g.SorTypeKey\n{FilterWhereSql}\nORDER BY g.GroupName, g.AccessGroupKey";
-        return (await connection.QueryAsync<int>(sql, new { GroupScope = groupScope, SorTypeName = sorTypeName, Limit = limit })).AsList();
+        return (await connection.QueryAsync<int>(sql, new { GroupScope = groupScope, SorTypeName = sorTypeName, Limit = limit, Tag = TargetRepository.NormalizeTag(tag) })).AsList();
     }
 
     /// <summary>

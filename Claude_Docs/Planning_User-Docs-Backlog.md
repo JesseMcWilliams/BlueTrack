@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-18 | Tags on Targets and Access Groups: edit pages, Tags column, Tag filter, bulk Add/Remove tags (D-409) | User_Guide.md (Targets, Access Groups): done; release notes: done |
 | 2026-12-18 | A target's Domain: set by hand or read from the FQDN; Domain column, edit field, bulk edit (D-408) | User_Guide.md (Targets): done; release notes: done |
 | 2026-12-18 | A target's accounts: Accounts column on Targets, Accounts section on a target's page, Accounts list `?target=` with its note (D-407) | User_Guide.md (Targets): done; release notes: done |
 | 2026-12-18 | AD discovery: an account found under an OU scores the higher of the OU's base risk score and its Access Groups' score, not a combination (D-406) | Admin_SettingsReference_Data.md (OUs to search), User_Guide.md (Discovered Accounts): done; release notes: done (the unreleased OU item) |

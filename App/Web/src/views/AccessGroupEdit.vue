@@ -17,6 +17,7 @@ import { useRouter } from 'vue-router'
 import { useListStateStore } from '../stores/listState'
 import { flash, savedMessage } from '../composables/useFlash'
 import Combobox from '../components/Combobox.vue'
+import TagInput from '../components/TagInput.vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '../utils/formatDate'
 
@@ -42,7 +43,9 @@ const sorTypes = ref([])
 // via this Add form (confirmed directly) -- edit mode overwrites this
 // whole object with the real fetched row below, so this default only ever
 // takes effect on create.
-const editing = ref({ groupName: '', groupIdentifier: '', groupScope: 'Domain', foundOnTargetKey: null, sorTypeKey: null, sorAddress: '', baseRiskScore: 0, description: '', discoverySource: 'Manual' })
+const editing = ref({ groupName: '', groupIdentifier: '', groupScope: 'Domain', foundOnTargetKey: null, sorTypeKey: null, sorAddress: '', baseRiskScore: 0, description: '', discoverySource: 'Manual', tags: [] })
+// D-409: the tags in use (shared with Targets), suggested while typing one.
+const tagsInUse = ref([])
 
 onMounted(async () => {
   // D-349: a new access group starts at the default on Admin > Risk Score, Defaults.
@@ -56,6 +59,9 @@ onMounted(async () => {
   const referenceDataPromise = Promise.all([
     fetch('/api/admin/access-groups/sor-types').then(r => (r.ok ? r.json() : [])).then(data => { sorTypes.value = data }).catch(() => {
       // Non-fatal -- the SOR Type dropdown just won't have options if this fails.
+    }),
+    fetch('/api/admin/access-groups/tags').then(r => (r.ok ? r.json() : [])).then(data => { tagsInUse.value = data.map(tag => tag?.tagName).filter(Boolean) }).catch(() => {
+      // Non-fatal -- no suggestions while typing a tag.
     })
   ])
 
@@ -64,6 +70,7 @@ onMounted(async () => {
       const response = await fetch(`/api/admin/access-groups/${props.accessGroupKey}`)
       if (!response.ok) throw new Error(t('common.requestFailed', { status: response.status }))
       editing.value = await response.json()
+      editing.value.tags = editing.value.tags ?? []
       if (editing.value.foundOnTargetKey) {
         foundOnTarget.value = { targetKey: editing.value.foundOnTargetKey, targetName: editing.value.foundOnTargetName ?? `#${editing.value.foundOnTargetKey}`, targetTypeDisplayName: null, identifiers: [] }
       }
@@ -175,6 +182,7 @@ function cancel() {
       <p><label class="field-label"><span class="field-label-text">{{ t('pages.accessGroupEdit.sorAddress') }}</span> <input v-model="editing.sorAddress" :placeholder="t('pages.accessGroupEdit.sorAddressPlaceholder')" /></label></p>
       <p><label class="field-label"><span class="field-label-text">{{ t('pages.accessGroupEdit.baseRiskScore') }}</span> <input v-model.number="editing.baseRiskScore" type="number" min="0" max="1000" required /></label></p>
       <p><label class="field-label"><span class="field-label-text">{{ t('pages.accessGroupEdit.description') }}</span> <input v-model="editing.description" /></label></p>
+      <TagInput v-model="editing.tags" :suggestions="tagsInUse" :label="t('pages.accessGroupEdit.tags')" />
       <p><label class="field-label"><span class="field-label-text">{{ t('pages.accessGroupEdit.discoverySource') }}</span> <input v-model="editing.discoverySource" :placeholder="t('pages.accessGroupEdit.discoverySourcePlaceholder')" /></label></p>
       <p v-if="saveError" role="alert">{{ saveError }}</p>
       <button type="submit" class="btn-primary" :disabled="saving">{{ t('common.save') }}</button>

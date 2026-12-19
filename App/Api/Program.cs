@@ -82,6 +82,7 @@ builder.Services.AddScoped<LdapGroupMemberResolver>();
 builder.Services.AddScoped<IDirectoryGroupReader, AdTokenGroupsReader>();   // D-303
 builder.Services.AddScoped<DirectoryGroups>();
 builder.Services.AddScoped<TargetRepository>();
+builder.Services.AddScoped<TagRepository>();   // D-409
 builder.Services.AddScoped<AccessGroupRepository>();
 builder.Services.AddScoped<RiskScoringImportRepository>();
 builder.Services.AddScoped<TargetMatchReviewRepository>();
