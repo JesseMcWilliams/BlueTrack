@@ -48,6 +48,7 @@ const currentSection = computed(() => {
   if (route.path === '/') return 'home'
   return NAV_SECTIONS.find(([, pattern]) => pattern.test(route.path))?.[0] ?? null
 })
+const PATH_KEYED_ROUTES = ['account-progress-detail', 'target-edit', 'access-group-edit']
 const navClass = (section) => ({ 'nav-current': currentSection.value === section })
 // UI review theme 3: a "saved" line set before a navigation shows on the page it lands on, and goes at the next one.
 useRouter().afterEach(() => flashNavigated())
@@ -163,9 +164,10 @@ onMounted(async () => {
          programmatic focus without joining the normal Tab order. -->
     <main id="main-content" tabindex="-1">
       <!-- D-280: an account page links to its linked accounts; a new account key must load a new page (and release
-           the old one's edit lock), so that route is keyed by its path. Other routes keep their instance. -->
+           the old one's edit lock), so that route is keyed by its path. D-425: so are the target and access group
+           pages, which Next and Previous move between. Other routes keep their instance. -->
       <router-view v-slot="{ Component, route }">
-        <component :is="Component" :key="route.name === 'account-progress-detail' ? route.path : undefined" />
+        <component :is="Component" :key="PATH_KEYED_ROUTES.includes(route.name) ? route.path : undefined" />
       </router-view>
     </main>
     <div id="route-announcer" class="visually-hidden" role="status" aria-live="polite"></div>

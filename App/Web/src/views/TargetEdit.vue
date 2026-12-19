@@ -23,6 +23,7 @@
 //
 // D-407: the target's accounts (web.account_target_map: from the account's address, an import or a feed), the first
 // ACCOUNTS_SHOWN of them, with a link to all of them on Accounts (?target=), as a Safe's page does (D-308).
+import RecordPager from '../components/RecordPager.vue'
 import { ref, computed, onMounted } from 'vue'
 import RecordLink from '../components/RecordLink.vue'
 import { useRouter } from 'vue-router'
@@ -243,6 +244,7 @@ function cancel() {
 <template>
   <div>
     <h1>{{ isEditMode ? t('pages.targetEdit.titleEdit') : t('pages.targetEdit.titleNew') }}</h1>
+    <RecordPager v-if="isEditMode" list="targets" route-name="target-edit" param="targetKey" :record-key="targetKey" />
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="loadError" role="alert">{{ loadError }}</p>
 

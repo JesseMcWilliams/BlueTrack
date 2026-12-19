@@ -12,6 +12,7 @@
 // (AccessGroupsController.GetByKey / AccessGroupRepository.GetByKeyAsync)
 // was added alongside this page, mirroring TargetsController.GetByKey's
 // identical reasoning -- Create/Update/Delete are otherwise unchanged.
+import RecordPager from '../components/RecordPager.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useListStateStore } from '../stores/listState'
@@ -20,6 +21,8 @@ import Combobox from '../components/Combobox.vue'
 import TagInput from '../components/TagInput.vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '../utils/formatDate'
+import { formatCount } from '../utils/formatCount'
+import RecordLink from '../components/RecordLink.vue'
 
 const { t } = useI18n()
 
@@ -44,6 +47,20 @@ const sorTypes = ref([])
 // whole object with the real fetched row below, so this default only ever
 // takes effect on create.
 const editing = ref({ groupName: '', groupIdentifier: '', groupScope: 'Domain', foundOnTargetKey: null, sorTypeKey: null, sorAddress: '', baseRiskScore: 0, description: '', discoverySource: 'Manual', tags: [] })
+// D-425: what the group reaches and who is in it (its targets, tracked accounts and discovered AD accounts).
+const relations = ref(null)
+const relationsError = ref(null)
+
+async function loadRelations() {
+  try {
+    const response = await fetch(`/api/admin/access-groups/${props.accessGroupKey}/relations`)
+    if (!response.ok) throw new Error(t('common.requestFailed', { status: response.status }))
+    relations.value = await response.json()
+  } catch (err) {
+    relationsError.value = err.message
+  }
+}
+
 // D-409: the tags in use (shared with Targets), suggested while typing one.
 const tagsInUse = ref([])
 
@@ -66,6 +83,7 @@ onMounted(async () => {
   ])
 
   if (isEditMode.value) {
+    loadRelations()
     try {
       const response = await fetch(`/api/admin/access-groups/${props.accessGroupKey}`)
       if (!response.ok) throw new Error(t('common.requestFailed', { status: response.status }))
@@ -130,6 +148,7 @@ function cancel() {
 <template>
   <div>
     <h1>{{ isEditMode ? t('pages.accessGroupEdit.titleEdit') : t('pages.accessGroupEdit.titleNew') }}</h1>
+    <RecordPager v-if="isEditMode" list="access-groups" route-name="access-group-edit" param="accessGroupKey" :record-key="accessGroupKey" />
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="loadError" role="alert">{{ loadError }}</p>
 
@@ -188,5 +207,51 @@ function cancel() {
       <button type="submit" class="btn-primary" :disabled="saving">{{ t('common.save') }}</button>
       <button type="button" @click="cancel">{{ t('common.cancel') }}</button>
     </form>
+
+    <template v-if="isEditMode">
+      <p v-if="relationsError" role="alert">{{ t('pages.accessGroupEdit.relationsFailed', { error: relationsError }) }}</p>
+      <template v-else-if="relations">
+        <section>
+          <h3>{{ t('pages.accessGroupEdit.targetsHeading', { count: formatCount(relations.targetTotal) }) }}</h3>
+          <p v-if="relations.targetTotal === 0">{{ t('pages.accessGroupEdit.noTargets') }}</p>
+          <ul v-else>
+            <li v-for="target in relations.targets" :key="target.targetKey">
+              <RecordLink kind="target" :record-key="target.targetKey" :label="target.targetName" /><template v-if="target.targetTypeName"> ({{ target.targetTypeName }})</template>
+            </li>
+          </ul>
+          <p v-if="relations.targetTotal > relations.targets.length">{{ t('pages.accessGroupEdit.showingFirst', { shown: formatCount(relations.targets.length), count: formatCount(relations.targetTotal) }) }}</p>
+        </section>
+        <section>
+          <h3>{{ t('pages.accessGroupEdit.accountsHeading', { count: formatCount(relations.accountTotal) }) }}</h3>
+          <p v-if="relations.accountTotal === 0">{{ t('pages.accessGroupEdit.noAccounts') }}</p>
+          <table v-else>
+            <thead>
+              <tr><th>{{ t('pages.accessGroupEdit.colAccount') }}</th><th>{{ t('pages.accessGroupEdit.colAddress') }}</th><th>{{ t('pages.accessGroupEdit.colSafe') }}</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="account in relations.accounts" :key="account.accountKey">
+                <td><RecordLink kind="account" :record-key="account.accountKey" :label="account.userName || account.accountName" /></td>
+                <td>{{ account.address }}</td>
+                <td><RecordLink kind="safe" :record-key="account.safeKey" :label="account.safeName ?? ''" /></td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-if="relations.accountTotal > relations.accounts.length">{{ t('pages.accessGroupEdit.showingFirst', { shown: formatCount(relations.accounts.length), count: formatCount(relations.accountTotal) }) }}</p>
+        </section>
+        <section>
+          <h3>{{ t('pages.accessGroupEdit.discoveredHeading', { count: formatCount(relations.discoveredAccountTotal) }) }}</h3>
+          <p>{{ t('pages.accessGroupEdit.discoveredIntro') }}</p>
+          <p v-if="relations.discoveredAccountTotal === 0">{{ t('pages.accessGroupEdit.noDiscovered') }}</p>
+          <ul v-else>
+            <li v-for="account in relations.discoveredAccounts" :key="account.discoveredAccountKey">
+              <RecordLink v-if="account.resolvedAccountKey" kind="account" :record-key="account.resolvedAccountKey" :label="`${account.domainName}\\${account.samAccountName}`" />
+              <template v-else>{{ `${account.domainName}\\${account.samAccountName}` }}</template>
+              <template v-if="account.displayName"> ({{ account.displayName }})</template>
+            </li>
+          </ul>
+          <p v-if="relations.discoveredAccountTotal > relations.discoveredAccounts.length">{{ t('pages.accessGroupEdit.showingFirst', { shown: formatCount(relations.discoveredAccounts.length), count: formatCount(relations.discoveredAccountTotal) }) }}</p>
+        </section>
+      </template>
+    </template>
   </div>
 </template>

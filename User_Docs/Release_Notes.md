@@ -6,6 +6,8 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### New
 
+- **Previous and Next on a record's page.** Open an account, Safe, exception, target or access group from its list and **‹ Previous** and **Next ›** step through the rows that list was showing, in its filter and sort, without going back to the list. (Accounts, Safes, Exceptions, Targets, Access Groups)
+- **An access group's targets and members.** An access group's page now lists the targets it reaches, the tracked accounts in it and the AD accounts discovery found in it, each linked to its page. (Access Groups)
 - **A list of every Safe.** **Safes** in the top navigation lists every Safe with its Application, how many active accounts it holds, the highest risk score among them, its CPM, how many direct members it has (not counting CyberArk's built-in users) and its Safe Access Policy result. Filter by name, source, policy result or Safes without an Application; sort any column; **Export CSV** and **Export Excel**. Click a Safe to open its page. Needs `ViewDashboard`. (Safes)
 - **Export Targets, Access Groups, Risk Exceptions and Applications.** Each list has **Export CSV** and **Export Excel**: every row its filters match. Targets, Access Groups and Applications come in their import's columns, so you can change the file and import it back to update the same records. (Targets, Access Groups, Exceptions, Admin > Application Mapping)
 - **Export on every report.** Reports > CyberArk Applications (and the Safes on an application's page), Safe Access and DNA Accounts now have **Export CSV** and **Export Excel**, like the other reports: every row the page's filters match. On DNA Accounts, columns your administrator restricted stay blank in the file. (Reports)

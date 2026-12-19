@@ -172,5 +172,17 @@ test.describe('Safes list', () => {
     await first.click()
     await expect(page).toHaveURL(/\/safes\/\d+$/)
     await expect(page.getByText(safeName).first()).toBeVisible()
+
+    // D-425: Next opens the list's next Safe; the breadcrumb goes back to the list as it was.
+    // The first row of the sorted list has a next one whenever the list shows more than one Safe.
+    const next = page.getByRole('link', { name: 'Next ›' })
+    if (await next.count()) {
+      const before = page.url()
+      await next.click()
+      await expect(page).not.toHaveURL(before)
+      await expect(page.getByRole('link', { name: '‹ Previous' })).toBeVisible()
+    }
+    await page.locator('.breadcrumbs').getByRole('link', { name: 'Safes' }).click()
+    await expect(page).toHaveURL(/\/safes\?.*sort=accountCount/)
   })
 })

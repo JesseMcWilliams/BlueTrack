@@ -57,6 +57,14 @@ public sealed class AccessGroupsController(
     [HttpGet("tags")]
     public async Task<IActionResult> GetTags() => Ok(await tags.GetAllAsync());
 
+    /// <summary>D-425: the group's targets, tracked accounts and discovered AD accounts (the first 200 of each, with totals).</summary>
+    [HttpGet("{accessGroupKey:int}/relations")]
+    public async Task<IActionResult> GetRelations(int accessGroupKey)
+    {
+        var relations = await repository.GetRelationsAsync(accessGroupKey, 200);
+        return relations is null ? NotFound() : Ok(relations);
+    }
+
     [HttpGet("sor-types")]
     public async Task<IActionResult> GetSorTypes() => Ok(await repository.GetSorTypesAsync());
 

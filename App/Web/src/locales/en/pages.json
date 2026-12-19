@@ -700,7 +700,19 @@
     "description": "Description:",
     "tags": "Tags:",
     "discoverySource": "Discovery Source:",
-    "discoverySourcePlaceholder": "Manual"
+    "discoverySourcePlaceholder": "Manual",
+    "targetsHeading": "Targets ({count})",
+    "noTargets": "No targets are mapped to this group.",
+    "accountsHeading": "Tracked accounts ({count})",
+    "noAccounts": "No tracked accounts are in this group.",
+    "colAccount": "Account",
+    "colAddress": "Address",
+    "colSafe": "Safe",
+    "discoveredHeading": "Discovered AD accounts ({count})",
+    "discoveredIntro": "Accounts AD discovery found in this group. One that was onboarded links to its tracked account.",
+    "noDiscovered": "Discovery found no accounts in this group.",
+    "showingFirst": "Showing the first {shown} of {count}.",
+    "relationsFailed": "Could not load the group's targets and members: {error}"
   },
   "accessGroupsBulkImport": {
     "title": "Access Groups: Bulk Actions",

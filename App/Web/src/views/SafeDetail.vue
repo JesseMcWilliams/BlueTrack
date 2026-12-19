@@ -2,6 +2,7 @@
 // D-308: one Safe's page, opened from the Safe on an account or on the Accounts list. It shows the BlueTrack
 // application mapped to the Safe (D-31), whether the decommission or ignore patterns name it (D-186), and its first
 // accounts, with a link to all of them on Accounts (the list's own query, filtered by Safe).
+import RecordPager from '../components/RecordPager.vue'
 import RecordLink from '../components/RecordLink.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -59,6 +60,7 @@ watch(() => props.safeKey, load, { immediate: true })
     <p v-else-if="error" role="alert">{{ t('pages.safeDetail.loadFailed', { error }) }}</p>
     <template v-else-if="safe">
       <h1>{{ safe.safeName }}</h1>
+      <RecordPager list="safes" route-name="safe-detail" param="safeKey" :record-key="safeKey" />
       <p v-if="safe.isDecomFlagged" class="safe-note">{{ t('pages.safeDetail.flagged') }}</p>
       <p v-if="safe.isIgnored" class="safe-note">{{ t('pages.safeDetail.ignored') }}</p>
       <p v-if="safe.isInternal" class="safe-note">{{ t('pages.safeDetail.internal') }}</p>
