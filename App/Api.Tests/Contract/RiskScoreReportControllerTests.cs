@@ -101,7 +101,7 @@ public class RiskScoreReportControllerTests : IClassFixture<BlueTrackWebApplicat
 
             Assert.Equal(expectedPage1, page1!.Select(r => r.AccountKey).ToList());
             Assert.Equal(expectedPage2, page2!.Select(r => r.AccountKey).ToList());
-            Assert.Empty(page1.Select(r => r.AccountKey).Intersect(page2.Select(r => r.AccountKey)));
+            Assert.Empty(page1!.Select(r => r.AccountKey).Intersect(page2!.Select(r => r.AccountKey)));
         }
         finally
         {

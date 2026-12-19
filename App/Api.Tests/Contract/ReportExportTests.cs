@@ -128,9 +128,18 @@ public class ReportExportTests : IClassFixture<BlueTrackWebApplicationFactory>
         Assert.True(sheet.Cell(1, 1).Style.Font.Bold);
     }
 
+    // Each report's path and a signed-in user without its permission.
+    public static TheoryData<string, string> ReportsAndAUserWithout()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var row in Reports)
+            data.Add((string)row[0], (string)row[3]);
+        return data;
+    }
+
     [Theory]
-    [MemberData(nameof(Reports))]
-    public async Task WithoutTheReportsOwnPermission_IsForbidden(string path, string _, string? __, string userWithout)
+    [MemberData(nameof(ReportsAndAUserWithout))]
+    public async Task WithoutTheReportsOwnPermission_IsForbidden(string path, string userWithout)
     {
         var response = await Client(userWithout).GetAsync($"{path}?format=csv");
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
