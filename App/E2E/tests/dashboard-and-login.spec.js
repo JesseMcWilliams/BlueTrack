@@ -84,12 +84,12 @@ test.describe('User menu', () => {
 
 // D-213: About in the user menu, and the top navigation's order.
 test.describe('Top navigation (D-213)', () => {
-  test('About shows the version; Reports and then Admin are the last nav items', async ({ page }) => {
+  test('About shows the version; Reports, Admin and then Help are the last nav items', async ({ page }) => {
     await signInAs(page, 'TestUser.Admin')
     await page.goto('/')
 
     // toHaveText retries: the permission-gated links appear once /api/me has answered.
-    await expect(page.locator('nav.top-nav > a')).toHaveText(['Home', 'Dashboard', 'Access Groups', 'Accounts', 'Exceptions', 'Targets', 'Reports', 'Admin'])
+    await expect(page.locator('nav.top-nav > a')).toHaveText(['Home', 'Dashboard', 'Access Groups', 'Accounts', 'Exceptions', 'Targets', 'Reports', 'Admin', 'Help'])
 
     await page.locator('button.user-menu__button').click()
     await page.getByRole('button', { name: 'About' }).click()
@@ -97,5 +97,22 @@ test.describe('Top navigation (D-213)', () => {
     await expect(dialog).toContainText(/Version \d+\.\d+\.\d+/)
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(dialog).toHaveCount(0)
+  })
+
+  // D-415: Help searches the user guides and opens a result at its section.
+  test('Help finds a section and opens the guide there', async ({ page }) => {
+    await signInAs(page, 'TestUser.Viewer')
+    await page.goto('/')
+    await page.locator('nav.top-nav').getByRole('link', { name: 'Help' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible()
+    await expect(page.locator('.help-content h1')).toBeVisible()
+
+    await page.getByRole('searchbox', { name: 'Search the help:' }).fill('segregation duties')
+    const first = page.locator('.help-results li a').first()
+    await expect(first).toBeVisible()
+    await expect(page.locator('.help-results mark').first()).toBeVisible()
+    await first.click()
+    await expect(page).toHaveURL(/\/help\/\w+#[\w-]+$/)
+    await expect(page.locator('.help-content')).toBeVisible()
   })
 })
