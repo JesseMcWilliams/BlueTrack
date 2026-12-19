@@ -152,6 +152,7 @@ const columns = [
   { field: 'targetName', labelKey: 'pages.targets.colName' },
   { field: 'targetType', labelKey: 'pages.targets.colType' },
   { field: 'applicationName', labelKey: 'pages.targets.colApplication' },
+  { field: 'domain', labelKey: 'pages.targets.colDomain' },   // D-408
   { field: 'riskScore', labelKey: 'pages.targets.colRiskScore' },
   { field: 'accountCount', labelKey: 'pages.targets.colAccounts' }   // D-407
 ]
@@ -328,7 +329,8 @@ const bulkFields = computed(() => [
   { field: 'TargetTypeKey', label: t('pages.targets.fieldType'), type: 'select', required: true, options: targetTypes.value.map(type => ({ value: type.targetTypeKey, label: type.displayName })) },
   { field: 'ApplicationKey', label: t('pages.targets.fieldApplication'), type: 'select', options: applications.value.map(a => ({ value: a.applicationKey, label: a.applicationName })) },
   { field: 'RiskScore', label: t('pages.targets.fieldRiskScore'), type: 'number' },
-  { field: 'Description', label: t('common.description'), type: 'text' }
+  { field: 'Description', label: t('common.description'), type: 'text' },
+  { field: 'DomainName', label: t('pages.targets.fieldDomain'), type: 'text' }   // D-408: blank reads it from the FQDN
 ])
 
 async function bulkEdit(payload) {
@@ -439,6 +441,8 @@ async function remove(item) {
             </td>
             <td>{{ item.targetTypeDisplayName }}</td>
             <td>{{ item.applicationName }}</td>
+            <!-- D-408: set by hand, or read from the FQDN (marked). -->
+            <td>{{ item.domain }}<span v-if="item.domain && !item.domainName" class="domain-derived" :title="t('pages.targets.domainFromFqdn')"> {{ t('pages.targets.domainFromFqdnMark') }}</span></td>
             <td>{{ formatCount(item.riskScore) }}</td>
             <!-- D-407: its accounts, opening them on Accounts. -->
             <td>
@@ -478,5 +482,8 @@ async function remove(item) {
   margin-left: 0.5rem;
   font-size: 0.85em;
   opacity: 0.8;
+}
+.domain-derived {
+  font-size: 0.85em;
 }
 </style>

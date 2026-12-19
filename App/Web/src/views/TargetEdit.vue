@@ -57,7 +57,16 @@ const sortedIdentifierTypes = computed(() => byLabel(identifierTypes.value, type
 // via this Add form (confirmed directly) -- edit mode overwrites this
 // whole object with the real fetched row below, so this default only ever
 // takes effect on create.
-const editing = ref({ targetTypeKey: null, targetName: '', riskScore: 0, description: '', discoverySource: 'Manual', identifiers: [] })
+const editing = ref({ targetTypeKey: null, targetName: '', riskScore: 0, description: '', discoverySource: 'Manual', domainName: '', identifiers: [] })
+
+// D-408: what the domain is when none is typed: after the first dot of the first FQDN identifier (as the API reads it).
+const derivedDomain = computed(() => {
+  const fqdns = editing.value.identifiers
+    .filter(i => i.identifierType === 'FQDN' && (i.identifierValue ?? '').includes('.'))
+    .map(i => i.identifierValue.trim())
+    .sort()
+  return fqdns.length ? fqdns[0].slice(fqdns[0].indexOf('.') + 1).toLowerCase() : ''
+})
 const links = ref({ linkedToTargetKey: null, linkedToTargetName: null, linkedTargets: [] })
 const unlinkError = ref(null)
 const linkChoice = ref(null)
@@ -121,6 +130,8 @@ async function loadTarget() {
   const target = await fetchTarget(props.targetKey)
   const { linkedToTargetKey, linkedToTargetName, linkedTargets, ...fields } = target
   delete fields.accountCount   // D-407: shown, not saved
+  delete fields.domain         // D-408: shown (the placeholder); domainName is what is saved
+  fields.domainName = fields.domainName ?? ''
   editing.value = { ...fields, identifiers: target.identifiers.map(i => ({ ...i })) }
   links.value = { linkedToTargetKey, linkedToTargetName, linkedTargets: linkedTargets ?? [] }
   await loadAccounts()
@@ -239,6 +250,12 @@ function cancel() {
       </p>
       <p><label class="field-label"><span class="field-label-text">{{ t('pages.targetEdit.riskScore') }}</span> <input v-model.number="editing.riskScore" type="number" min="0" max="1000" required /></label></p>
       <p><label class="field-label"><span class="field-label-text">{{ t('pages.targetEdit.description') }}</span> <input v-model="editing.description" /></label></p>
+      <!-- D-408: blank reads the domain from the FQDN identifier, shown as the placeholder. -->
+      <p>
+        <label class="field-label"><span class="field-label-text">{{ t('pages.targetEdit.domain') }}</span>
+          <input v-model="editing.domainName" :placeholder="derivedDomain" maxlength="255" aria-describedby="target-domain-hint" /></label>
+        <small id="target-domain-hint">{{ t('pages.targetEdit.domainHint') }}</small>
+      </p>
       <p><label class="field-label"><span class="field-label-text">{{ t('pages.targetEdit.discoverySource') }}</span> <input v-model="editing.discoverySource" :placeholder="t('pages.targetEdit.discoverySourcePlaceholder')" /></label></p>
 
       <h3>{{ t('pages.targetEdit.identifiers') }}</h3>

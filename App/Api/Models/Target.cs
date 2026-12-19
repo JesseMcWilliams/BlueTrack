@@ -19,6 +19,10 @@ public sealed class TargetSummary
     /// <summary>D-229: the primary target this one is linked to, if it is.</summary>
     public int? LinkedToTargetKey { get; init; }
     public string? LinkedToTargetName { get; init; }
+    /// <summary>D-408: the domain set by hand (null when not set).</summary>
+    public string? DomainName { get; init; }
+    /// <summary>D-408: the domain shown: <see cref="DomainName"/>, else read from the FQDN identifier (after its first dot).</summary>
+    public string? Domain { get; init; }
     /// <summary>D-407: its accounts (not deleted), with those of the targets linked to it; what the Accounts list shows for ?target=.</summary>
     public int AccountCount { get; init; }
     /// <summary>D-229: the targets linked to this one (filled on the single-target GET only).</summary>
@@ -58,6 +62,8 @@ public sealed class SaveTargetRequest
     public required int RiskScore { get; init; }
     public string? Description { get; init; }
     public string? DiscoverySource { get; init; }
+    /// <summary>D-408: the domain set by hand; null or blank reads it from the FQDN. Normalised by <see cref="TargetDomains.Normalize"/>.</summary>
+    public string? DomainName { get; init; }
     public required IReadOnlyList<SaveTargetIdentifierRequest> Identifiers { get; init; }
 }
 
@@ -80,4 +86,21 @@ public sealed class TargetTypeSummary
     public int TargetTypeKey { get; init; }
     public required string TypeCode { get; init; }
     public required string DisplayName { get; init; }
+}
+
+/// <summary>D-408: a Target's domain as typed: trimmed, lower case, without a leading or trailing dot; blank is none.</summary>
+public static class TargetDomains
+{
+    public const int MaxLength = 255;
+
+    public static (string? Error, string? Domain) Normalize(string? domain)
+    {
+        if (string.IsNullOrWhiteSpace(domain)) return (null, null);
+        var value = domain.Trim().Trim('.').ToLowerInvariant();
+        if (value.Length == 0) return (null, null);
+        if (value.Length > MaxLength) return ($"The domain can't be longer than {MaxLength} characters.", null);
+        if (value.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_')) || value.Contains(".."))
+            return ("The domain can have only letters, digits, hyphens, underscores and dots, such as corp.example.com.", null);
+        return (null, value);
+    }
 }

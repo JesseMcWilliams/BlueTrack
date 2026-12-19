@@ -365,4 +365,18 @@ describe('Targets.vue', () => {
     expect(second[col].find('a').exists()).toBe(false)
     expect(second[col].text()).toBe('0')
   })
+
+  // D-408: the domain, marked when it is read from the FQDN; bulk edit can set it.
+  it('shows each target\'s domain, marking one read from the FQDN', async () => {
+    mockInitialLoad({ targets: [{ ...sampleTarget, domainName: 'corp.local', domain: 'corp.local' }, { ...sampleTarget, targetKey: 2, domainName: null, domain: 'example.com' }, { ...sampleTarget, targetKey: 3, domainName: null, domain: null }] })
+    const wrapper = mount(Targets, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+
+    const headers = wrapper.findAll('thead th').map(th => th.text())
+    const col = headers.findIndex(h => h.startsWith('Domain'))
+    expect(col).toBeGreaterThan(-1)
+    const cells = wrapper.findAll('tbody tr').map(tr => tr.findAll('td')[col].text())
+    expect(cells.map(c => c.replace(/\s+/g, ' '))).toEqual(['corp.local', 'example.com(FQDN)', ''])
+    expect(wrapper.findAll('.domain-derived').map(m => m.attributes('title'))).toEqual(['Read from the FQDN identifier'])
+  })
 })

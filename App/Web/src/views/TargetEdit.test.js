@@ -368,4 +368,31 @@ describe('TargetEdit.vue', () => {
       expect(JSON.parse(put[1].body)).not.toHaveProperty('accountCount')
     })
   })
+
+  // D-408: the domain field, with what the FQDN gives as its placeholder; blank is saved as blank (read from the FQDN).
+  it('shows the domain from the FQDN as the placeholder and saves the domain typed', async () => {
+    globalThis.fetch = vi.fn((url, init) => {
+      if (url === '/api/applications') return Promise.resolve(jsonResponse([]))
+      if (url === '/api/admin/targets/identifier-types') return Promise.resolve(jsonResponse(identifierTypes))
+      if (url === '/api/admin/targets/target-types') return Promise.resolve(jsonResponse(targetTypes))
+      if (url === `/api/admin/targets/${sampleTarget.targetKey}` && !init) {
+        return Promise.resolve(jsonResponse({ ...sampleTarget, domainName: null, domain: 'example.com', identifiers: [{ identifierType: 'FQDN', identifierValue: 'web01.Example.com' }] }))
+      }
+      if (init?.method === 'PUT') return Promise.resolve({ ok: true, status: 204, json: () => Promise.resolve(null) })
+      return Promise.resolve(jsonResponse(null, { ok: false, status: 404 }))
+    })
+    const router = makeRouter()
+    const wrapper = mount(TargetEdit, { props: { targetKey: '5' }, global: { plugins: [router] } })
+    await flushPromises()
+
+    const input = wrapper.findAll('input').find(i => i.attributes('aria-describedby') === 'target-domain-hint')
+    expect(input.attributes('placeholder')).toBe('example.com')
+    expect(input.element.value).toBe('')
+    await input.setValue('corp.local')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    const body = JSON.parse(globalThis.fetch.mock.calls.find(c => c[1]?.method === 'PUT')[1].body)
+    expect(body.domainName).toBe('corp.local')
+    expect(body).not.toHaveProperty('domain')
+  })
 })

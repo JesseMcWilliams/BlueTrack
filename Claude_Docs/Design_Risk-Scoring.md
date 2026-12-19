@@ -63,6 +63,7 @@ CREATE TABLE web.dim_target (
     RiskScore            INT              NOT NULL,  -- 0-1000, analyst-set
     Description          NVARCHAR(1000)   NULL,
     DiscoverySource      NVARCHAR(100)    NULL,       -- tool/method that found this target, e.g. 'AD Discovery', 'Manual'
+    DomainName           NVARCHAR(255)    NULL,       -- D-408 (script 89): set by hand; NULL reads the domain from the FQDN identifier
     CreatedBy            INT              NULL REFERENCES web.app_user(UserKey),
     ModifiedBy            INT              NULL REFERENCES web.app_user(UserKey),
     ModifiedDate          DATETIME2        NOT NULL DEFAULT SYSUTCDATETIME(),
@@ -180,6 +181,8 @@ CREATE TABLE web.account_risk_score (
 3. **`ETL`** — a separate external feed from Account→Group's own feed, exact file shape still undefined until that source is specified (`usp_Load_AccountTargetMap`).
 
 (D-193 adds a fourth, `AddressDerived`.) **D-407 (2026-12-18): seeing them.** The Accounts list takes `?target=<TargetKey>` (`AccountProgressRepository`'s shared filter: a map row for that target or, on a primary, for a target linked to it); `TargetSummary.AccountCount` (an `OUTER APPLY` in `TargetRepository.SelectSql`, sortable as `accountCount`) counts the same accounts under the list's defaults (not deleted, no linked feed account). The Targets list shows the count, linking to the list; a target's page lists the first 50 (`TargetEdit.vue`).
+
+**D-408 (2026-12-18): a Target's domain.** `TargetSummary.Domain` is `dim_target.DomainName` (set on the Target page or by bulk edit, normalised by `TargetDomains.Normalize`: trimmed, lower case) or else what follows the first dot of the Target's first FQDN identifier (an `OUTER APPLY` in `TargetRepository.SelectSql`, sortable as `domain`). Nothing else writes `DomainName`: address-derived, imported and AD-discovered Targets get their domain from their FQDN. The search also matches `DomainName`.
 
 ## Target Matching (import-time deduplication)
 

@@ -48,7 +48,7 @@ public sealed class TargetsController(
     }
 
     private static readonly HashSet<string> BulkEditableFields = new(StringComparer.OrdinalIgnoreCase)
-        { "TargetTypeKey", "ApplicationKey", "RiskScore", "Description" };
+        { "TargetTypeKey", "ApplicationKey", "RiskScore", "Description", "DomainName" };
 
     /// <summary>D-190: the same values for the chosen fields on every selected target; each is saved (and audited) as a single edit would be.</summary>
     [HttpPost("bulk-edit")]
@@ -62,6 +62,7 @@ public sealed class TargetsController(
         if (error is null && request.Fields.FirstOrDefault(f => !BulkEditableFields.Contains(f)) is { } unknown) error = $"'{unknown}' can't be bulk edited.";
         if (error is null && Has("TargetTypeKey") && (request.TargetTypeKey is null || !(await repository.GetTargetTypesAsync()).Any(t => t.TargetTypeKey == request.TargetTypeKey))) error = "Choose a valid Target Type.";
         if (error is null && Has("RiskScore") && request.RiskScore is null or < 0) error = "Risk Score must be 0 or more.";
+        if (error is null && Has("DomainName")) error = TargetDomains.Normalize(request.DomainName).Error;   // D-408
         if (error is not null) return Problem(title: "Invalid bulk edit", detail: error, statusCode: StatusCodes.Status400BadRequest);
 
         var result = await BulkActions.BulkActionRunner.RunAsync(request.Keys, async key =>
@@ -75,6 +76,7 @@ public sealed class TargetsController(
                 RiskScore = Has("RiskScore") ? request.RiskScore!.Value : before.RiskScore,
                 Description = Has("Description") ? (string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim()) : before.Description,
                 DiscoverySource = before.DiscoverySource,
+                DomainName = Has("DomainName") ? TargetDomains.Normalize(request.DomainName).Domain : before.DomainName,
                 Identifiers = before.Identifiers.Select(i => new SaveTargetIdentifierRequest { IdentifierType = i.IdentifierType, IdentifierValue = i.IdentifierValue }).ToList()
             };
             await repository.UpdateAsync(key, save, user.UserKey);
@@ -87,6 +89,7 @@ public sealed class TargetsController(
             Track("ApplicationKey", before.ApplicationKey, save.ApplicationKey);
             Track("RiskScore", before.RiskScore, save.RiskScore);
             Track("Description", before.Description, save.Description);
+            Track("DomainName", before.DomainName, save.DomainName);
             await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_target", key.ToString(),
                 detail: $"Target '{before.TargetName}' updated (bulk edit)", fieldChanges: changes);
             return before.TargetName;
@@ -200,6 +203,8 @@ public sealed class TargetsController(
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
 
+        if (TargetDomains.Normalize(request.DomainName).Error is { } domainError)   // D-408
+            return Problem(title: "Invalid domain", detail: domainError, statusCode: StatusCodes.Status400BadRequest);
         var key = await repository.CreateAsync(request, user.UserKey);
         await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_target", key.ToString(), detail: $"Target '{request.TargetName}' created");
         return CreatedAtAction(nameof(GetAll), new { }, new { targetKey = key });
@@ -211,6 +216,8 @@ public sealed class TargetsController(
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
 
+        if (TargetDomains.Normalize(request.DomainName).Error is { } domainError)   // D-408
+            return Problem(title: "Invalid domain", detail: domainError, statusCode: StatusCodes.Status400BadRequest);
         await repository.UpdateAsync(targetKey, request, user.UserKey);
         await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_target", targetKey.ToString(), detail: $"Target '{request.TargetName}' updated");
         return NoContent();
