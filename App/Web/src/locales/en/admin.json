@@ -462,7 +462,8 @@
     "displayNamePlaceholder": "(the account, if blank)",
     "notesLabel": "Notes:",
     "notesPlaceholder": "Where the credential is kept in CyberArk",
-    "addButton": "Add break-glass account"
+    "addButton": "Add break-glass account",
+    "editHint": "Only the display name and notes can change. To watch a different account, add it and remove this one."
   },
   "credentials": {
     "credentialsRequestFailed": "Credentials request failed: {status}",
@@ -994,7 +995,8 @@
     "noneMapped": "(none mapped)",
     "currentPermissions": "Current permission(s): {permissions}",
     "generateScript": "Generate db_backupstatus_reader Script",
-    "scriptHint": "Downloads a copy of {file} targeting this resolved account -- a DBA still has to run it manually via {tool} against {database}, never through the app itself."
+    "scriptHint": "Downloads a copy of {file} targeting this resolved account -- a DBA still has to run it manually via {tool} against {database}, never through the app itself.",
+    "editHint": "Only the role can change. For a different group, add a mapping and delete this one. The new role applies from each user's next request."
   },
   "groupRoleMappingCreate": {
     "rolesRequestFailed": "Roles request failed: {status}",
@@ -1550,7 +1552,8 @@
     "orderLabel": "Order:",
     "orderHint": "When more than one mapping matches a token, the lowest order is used.",
     "nameLabel": "Name (optional):",
-    "addButton": "Add mapping"
+    "addButton": "Add mapping",
+    "editHint": "The role, order and name can change; the identity provider, match and value can't (for another client or group, add a mapping and delete this one). A new role stops the API tokens this mapping already gave: scripts exchange their identity provider token again and get the new role."
   },
   "apiKeyEdit": {
     "title": "Edit API Key",

@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-19 | Edit Group → Role Mappings (role), break-glass accounts (name, notes) and API client mappings (role, order, name) (D-422) | Admin_SettingsReference.md (Break-glass accounts, Group → Role Mapping): done; Admin_SettingsReference_Notifications.md (API client mappings): done; Admin_Configuration.md: done; release notes: done |
 | 2026-12-19 | Exception worklists get the Scope filter, sort, paging and export (D-421) | User_Guide.md (Risk Exceptions, Worklists): done; User_Approver.md: done; release notes: done |
 | 2026-12-19 | Export on Targets, Access Groups, Risk Exceptions and Applications; the first three in their import's columns, for a round trip (D-420) | User_Guide.md (Targets, Access Groups, Risk Exceptions, Application Mapping): done; release notes: done |
 | 2026-12-19 | Export on CyberArk Applications (and an application's Safes), Safe Access and DNA Accounts (D-419) | User_Guide.md (Reports): done; release notes: done |

@@ -67,6 +67,41 @@ public sealed class ApiClientMappingsController(
         return StatusCode(StatusCodes.Status201Created, new { apiClientMappingKey = key });
     }
 
+    public sealed record UpdateMappingRequest(int AppRoleKey, string? DisplayName, int? DisplayOrder);
+
+    /// <summary>
+    /// D-422: change the role, name and order. The provider, match type and value are what a token is matched on,
+    /// so they don't change here: for another client or group, add a mapping and delete this one.
+    /// </summary>
+    [HttpPut("{apiClientMappingKey:int}")]
+    public async Task<IActionResult> Update(int apiClientMappingKey, [FromBody] UpdateMappingRequest request)
+    {
+        var user = await currentUserResolver.ResolveAsync(User);
+        if (user is null) return Unauthorized();
+
+        var existing = await mappings.GetAsync(apiClientMappingKey);
+        if (existing is null) return NotFound();
+        var roleName = await keys.GetRoleNameAsync(request.AppRoleKey);
+        if (roleName is null) return BadRequest(new { error = "That role does not exist." });
+        if (roleName == ApiAccessRules.AdminRoleName) return BadRequest(new { error = "An API caller can't hold the Admin role. Choose a narrower role." });
+        var displayName = string.IsNullOrWhiteSpace(request.DisplayName) ? null : request.DisplayName.Trim();
+        if (displayName is { Length: > 100 }) return BadRequest(new { error = "The name is 100 characters at most." });
+        var order = request.DisplayOrder ?? existing.DisplayOrder;
+        if (order is < 0 or > 10000) return BadRequest(new { error = "Order must be 0 to 10000." });
+
+        var changes = new List<FieldChange>();
+        if (roleName != existing.RoleName) changes.Add(new FieldChange("Role", existing.RoleName, roleName));
+        if (displayName != existing.DisplayName) changes.Add(new FieldChange("DisplayName", existing.DisplayName, displayName));
+        if (order != existing.DisplayOrder) changes.Add(new FieldChange("DisplayOrder", existing.DisplayOrder.ToString(), order.ToString()));
+        if (changes.Count == 0) return NoContent();
+
+        if (!await mappings.UpdateAsync(apiClientMappingKey, request.AppRoleKey, displayName, order)) return NotFound();
+        cache.Remove($"{ApiTokenAuthenticationMiddleware.MappingStateCachePrefix}{apiClientMappingKey}");   // a token's role follows at once
+        await auditLogger.LogAsync("ApiClientMappingChanged", user.UserKey, "api_client_mapping", apiClientMappingKey.ToString(),
+            detail: $"Mapping changed: {existing.ProviderName}, {existing.MatchType} '{existing.MatchValue}'", fieldChanges: changes);
+        return NoContent();
+    }
+
     [HttpPost("{apiClientMappingKey:int}/enable")]
     public Task<IActionResult> Enable(int apiClientMappingKey) => SetEnabledAsync(apiClientMappingKey, true);
 

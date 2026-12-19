@@ -80,6 +80,16 @@ public sealed class ApiClientMappingRepository(IDbConnectionFactory connectionFa
             """, new { providerKey, matchType, matchValue, appRoleKey, displayName, displayOrder, createdBy });
     }
 
+    /// <summary>D-422: the role, name and order; false when the mapping is gone.</summary>
+    public async Task<bool> UpdateAsync(int apiClientMappingKey, int appRoleKey, string? displayName, int displayOrder)
+    {
+        using var connection = connectionFactory.Create();
+        return await connection.ExecuteAsync("""
+            UPDATE web.api_client_mapping SET AppRoleKey = @appRoleKey, DisplayName = @displayName, DisplayOrder = @displayOrder
+            WHERE ApiClientMappingKey = @apiClientMappingKey
+            """, new { apiClientMappingKey, appRoleKey, displayName, displayOrder }) > 0;
+    }
+
     public async Task<bool> SetEnabledAsync(int apiClientMappingKey, bool isEnabled)
     {
         using var connection = connectionFactory.Create();

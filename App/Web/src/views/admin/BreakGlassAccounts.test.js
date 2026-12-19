@@ -65,4 +65,34 @@ describe('BreakGlassAccounts.vue', () => {
     expect(confirmDelete).toHaveBeenCalled()
     expect(globalThis.fetch.mock.calls.some(([url, init]) => url === '/api/admin/break-glass-accounts/3' && init?.method === 'DELETE')).toBe(true)
   })
+
+  // D-422
+  it('Edit changes the display name and notes in place, and shows why a save was refused', async () => {
+    const calls = []
+    let putResponse = jsonResponse({ detail: 'Display name is required, 300 characters at most.' }, false, 400)
+    globalThis.fetch = vi.fn((url, init = {}) => {
+      calls.push([url, init])
+      return Promise.resolve(init.method === 'PUT' ? putResponse : jsonResponse([account]))
+    })
+    const wrapper = mount(BreakGlassAccounts)
+    await flushPromises()
+
+    await wrapper.findAll('button').find(b => b.text() === 'Edit').trigger('click')
+    const inputs = wrapper.findAll('tbody input')
+    expect(inputs.map(i => i.element.value)).toEqual(['.\\Administrator', 'Safe BreakGlass'])
+    expect(wrapper.find('tbody').text()).toContain('S-1-5-21-1-2-3-500')   // the account itself isn't editable
+    await inputs[0].setValue('')
+    await wrapper.findAll('button').find(b => b.text() === 'Save').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toBe('Display name is required, 300 characters at most.')
+
+    putResponse = jsonResponse(null, true, 204)
+    await wrapper.findAll('tbody input')[0].setValue('Vault break-glass')
+    await wrapper.findAll('button').find(b => b.text() === 'Save').trigger('click')
+    await flushPromises()
+    const put = calls.filter(([, init]) => init.method === 'PUT').at(-1)
+    expect(put[0]).toBe('/api/admin/break-glass-accounts/3')
+    expect(JSON.parse(put[1].body)).toEqual({ displayName: 'Vault break-glass', notes: 'Safe BreakGlass' })
+    expect(wrapper.findAll('tbody input')).toHaveLength(0)
+  })
 })

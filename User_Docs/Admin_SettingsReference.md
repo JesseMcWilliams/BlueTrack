@@ -167,6 +167,8 @@ Each method also has a direct sign-in address (`/login/windows`, `/login/oidc`, 
 | Display name | How the account appears in the list and the alert. | The account as entered | A name people recognize | The alert email names it. |
 | Notes | Free text. | Blank | Where the credential is kept in CyberArk | Helps whoever responds to the alert. |
 
+**Edit** on a row changes its display name and notes. The account itself can't change: to watch a different account, add it and remove the old one.
+
 ### Group → Role Mapping
 
 **Admin > Group → Role Mapping** (permission `ManageGroupRoleMapping`). Users get roles only through their groups; BlueTrack ignores any permissions an identity provider sends in its tokens.
@@ -176,6 +178,8 @@ Each method also has a direct sign-in address (`/login/windows`, `/login/oidc`, 
 | Provider | Which identity provider the mapping applies to. | Windows Integrated | The provider the group comes from | A mapping applies only to sign-ins through that provider. |
 | Group Name | For Windows Integrated: an AD group as `DOMAIN\GroupName`, resolved to its SID when saved. For OIDC or SAML: the group name exactly as the provider sends it. | Blank | A dedicated group per BlueTrack role | Dedicated groups keep BlueTrack access separate from other access. OIDC and SAML names aren't checked when saved, so a typo never matches. |
 | Role | The BlueTrack role the group grants. | First role in the list | The narrowest role that covers the job | Least privilege. A user in several mapped groups gets every permission from all of them. |
+
+**Edit** on a row changes its role; the change applies from each user's next request. The provider and group can't change: for a different group, add a mapping and delete the old one. A group can't be mapped to the same role twice.
 
 A new install maps `BUILTIN\Administrators` (local administrators of the server) to the Admin role, so the installer's smoke test and the first sign-in work. Once your own Admin group is mapped and tested, delete that mapping: local administrators of the server shouldn't automatically be BlueTrack administrators. Use the **Lookup / Test Tool** to check what a group grants before and after a change.
 

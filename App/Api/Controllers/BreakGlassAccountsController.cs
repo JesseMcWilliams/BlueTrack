@@ -59,6 +59,36 @@ public sealed class BreakGlassAccountsController(
         return Created($"/api/admin/break-glass-accounts", new { breakGlassAccountKey = key, externalIdentifier = identifier });
     }
 
+    public sealed record UpdateBreakGlassAccountRequest(string? DisplayName, string? Notes);
+
+    /// <summary>
+    /// D-422: change the display name and notes. The account itself (its stored identifier) is what is watched at
+    /// sign-in, so it doesn't change here: for another account, add it and remove this one.
+    /// </summary>
+    [HttpPut("{breakGlassAccountKey:int}")]
+    public async Task<IActionResult> Update(int breakGlassAccountKey, [FromBody] UpdateBreakGlassAccountRequest request)
+    {
+        var user = await currentUserResolver.ResolveAsync(User);
+        if (user is null) return Unauthorized();
+
+        var existing = await repository.GetAsync(breakGlassAccountKey);
+        if (existing is null) return NotFound();
+        var displayName = request.DisplayName?.Trim() ?? "";
+        if (displayName.Length is 0 or > 300) return Invalid("Display name is required, 300 characters at most.");
+        if (request.Notes?.Length > 1000) return Invalid("Notes must be 1000 characters or fewer.");
+        var notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+
+        var changes = new List<FieldChange>();
+        if (displayName != existing.DisplayName) changes.Add(new FieldChange("DisplayName", existing.DisplayName, displayName));
+        if (notes != existing.Notes) changes.Add(new FieldChange("Notes", existing.Notes, notes));
+        if (changes.Count == 0) return NoContent();
+
+        if (!await repository.UpdateAsync(breakGlassAccountKey, displayName, notes)) return NotFound();
+        await auditLogger.LogAsync("FieldEdit", user.UserKey, "break_glass_account", breakGlassAccountKey.ToString(),
+            detail: $"Break-glass account '{displayName}' ({existing.ExternalIdentifier}) changed", fieldChanges: changes);
+        return NoContent();
+    }
+
     [HttpDelete("{breakGlassAccountKey:int}")]
     public async Task<IActionResult> Delete(int breakGlassAccountKey)
     {

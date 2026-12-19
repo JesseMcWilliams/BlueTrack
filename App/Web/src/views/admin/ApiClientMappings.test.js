@@ -121,4 +121,28 @@ describe('ApiClientMappings.vue', () => {
     ])
     expect(confirmDelete).toHaveBeenLastCalledWith(expect.stringContaining('Client svc-reports'), 'Delete')
   })
+
+  // D-422
+  it('Edit changes the role, order and name in place, and Cancel leaves the row as it was', async () => {
+    mockApi()
+    const wrapper = mount(ApiClientMappings)
+    await flushPromises()
+
+    const firstRowButton = (text) => wrapper.findAll('tbody tr')[0].findAll('button').find(b => b.text() === text)
+    await firstRowButton('Edit').trigger('click')
+    expect(wrapper.text()).toContain("the identity provider, match and value can't")
+    await firstRowButton('Cancel').trigger('click')
+    expect(wrapper.findAll('tbody select')).toHaveLength(0)
+
+    await firstRowButton('Edit').trigger('click')
+    await wrapper.find('tbody select').findAll('option').find(o => o.text() === 'Viewer').setSelected()
+    await wrapper.find('tbody input[type="number"]').setValue(10)
+    await wrapper.findAll('tbody input')[1].setValue('')
+    await firstRowButton('Save').trigger('click')
+    await flushPromises()
+
+    const put = globalThis.fetch.mock.calls.find(([, init]) => init?.method === 'PUT')
+    expect(put[0]).toBe('/api/admin/api-client-mappings/1')
+    expect(JSON.parse(put[1].body)).toEqual({ appRoleKey: 4, displayOrder: 10, displayName: null })
+  })
 })

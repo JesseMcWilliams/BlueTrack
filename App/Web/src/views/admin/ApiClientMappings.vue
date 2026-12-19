@@ -2,6 +2,7 @@
 // D-243 (phase 2): the API client mappings section of Admin > API Keys. Which role a
 // caller gets when it exchanges a token from an OIDC identity provider for an API token:
 // by the token's client, or by a value in its groups claim. The lowest order wins.
+// D-422: Edit changes a row's role, order and name in place; the provider, match and value can't change.
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { confirmDelete } from '../../composables/useConfirmDialog'
@@ -78,6 +79,37 @@ async function setEnabled(mapping, enable) {
   await load()
 }
 
+const editingKey = ref(null)
+const draft = ref({ appRoleKey: null, displayOrder: 100, displayName: '' })
+const editError = ref(null)
+
+function startEdit(mapping) {
+  editingKey.value = mapping.apiClientMappingKey
+  draft.value = { appRoleKey: mapping.appRoleKey, displayOrder: mapping.displayOrder, displayName: mapping.displayName ?? '' }
+  editError.value = null
+}
+
+function cancelEdit() {
+  editingKey.value = null
+  editError.value = null
+}
+
+async function saveEdit(mapping) {
+  editError.value = null
+  const response = await fetch(`/api/admin/api-client-mappings/${mapping.apiClientMappingKey}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...draft.value, displayName: draft.value.displayName || null })
+  })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    editError.value = problem?.error ?? problem?.detail ?? t('common.saveFailed', { status: response.status })
+    return
+  }
+  editingKey.value = null
+  await load()
+}
+
 async function remove(mapping) {
   const what = `${matchLabel(mapping.matchType)} ${mapping.matchValue}`
   if (!(await confirmDelete(t('admin.apiClientMappings.confirmDelete', { what }), t('common.delete')))) return
@@ -116,12 +148,28 @@ async function remove(mapping) {
           <td>{{ m.providerName }}</td>
           <td>{{ matchLabel(m.matchType) }}</td>
           <td><code>{{ m.matchValue }}</code></td>
-          <td>{{ m.roleName }}</td>
-          <td>{{ m.displayOrder }}</td>
-          <td>{{ m.displayName }}</td>
+          <template v-if="editingKey === m.apiClientMappingKey">
+            <td>
+              <select v-model="draft.appRoleKey" :aria-label="t('admin.apiKeys.role')">
+                <option v-for="r in options.roles" :key="r.appRoleKey" :value="r.appRoleKey">{{ r.roleName }}</option>
+              </select>
+            </td>
+            <td><input v-model.number="draft.displayOrder" type="number" min="0" max="10000" :aria-label="t('admin.apiClientMappings.order')" /></td>
+            <td><input v-model="draft.displayName" maxlength="100" :aria-label="t('common.name')" /></td>
+          </template>
+          <template v-else>
+            <td>{{ m.roleName }}</td>
+            <td>{{ m.displayOrder }}</td>
+            <td>{{ m.displayName }}</td>
+          </template>
           <td>{{ m.isEnabled ? t('admin.apiKeys.statusEnabled') : t('admin.apiKeys.statusDisabled') }}</td>
           <td>{{ m.lastUsedAt ? formatRunTime(m.lastUsedAt) : t('admin.apiKeys.neverUsed') }}</td>
-          <td>
+          <td v-if="editingKey === m.apiClientMappingKey">
+            <button type="button" class="btn-primary" @click="saveEdit(m)">{{ t('common.save') }}</button>
+            <button type="button" @click="cancelEdit">{{ t('common.cancel') }}</button>
+          </td>
+          <td v-else>
+            <button type="button" :disabled="editingKey !== null" @click="startEdit(m)">{{ t('common.edit') }}</button>
             <button v-if="m.isEnabled" type="button" @click="setEnabled(m, false)">{{ t('admin.apiKeys.disable') }}</button>
             <button v-else type="button" @click="setEnabled(m, true)">{{ t('admin.apiKeys.enable') }}</button>
             <button type="button" @click="remove(m)">{{ t('common.delete') }}</button>
@@ -129,6 +177,8 @@ async function remove(mapping) {
         </tr>
       </tbody>
     </table>
+    <p v-if="editError" role="alert">{{ editError }}</p>
+    <p v-if="editingKey !== null"><small>{{ t('admin.apiClientMappings.editHint') }}</small></p>
 
     <p v-if="options.providers.length === 0 && !error"><small>{{ t('admin.apiClientMappings.noProviders') }}</small></p>
     <form v-else @submit.prevent="add">

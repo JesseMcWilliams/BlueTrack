@@ -177,6 +177,43 @@ public sealed class GroupRoleMappingsController(
         return CreatedAtAction(nameof(GetAll), new { }, new { mappingKey, sid, resolvedAccountName });
     }
 
+    public sealed record UpdateGroupRoleMappingRequest(string? RoleName);
+
+    /// <summary>
+    /// D-422: change the role a mapping gives. The provider and the group are what the mapping is, so they don't
+    /// change here: for another group, add a mapping and delete this one.
+    /// </summary>
+    [HttpPut("{mappingKey:int}")]
+    public async Task<IActionResult> Update(int mappingKey, [FromBody] UpdateGroupRoleMappingRequest request, [FromServices] UserRightsCache rightsCache)
+    {
+        var user = await currentUserResolver.ResolveAsync(User);
+        if (user is null) return Unauthorized();
+
+        var existing = await repository.GetAsync(mappingKey);
+        if (existing is null) return NotFound();
+        var roleKey = await repository.GetRoleKeyByNameAsync(request.RoleName ?? "");
+        if (roleKey is null)
+        {
+            return Problem(title: "Role not found", detail: $"No role named '{request.RoleName}'.", statusCode: StatusCodes.Status400BadRequest);
+        }
+        if (existing.RoleName == request.RoleName) return NoContent();
+        if (await repository.OtherMappingHasRoleAsync(mappingKey, existing.ProviderKey, existing.IdentityGroupName, roleKey.Value))
+        {
+            return Problem(title: "Already mapped", detail: $"This group is already mapped to role '{request.RoleName}'.", statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (!await repository.UpdateRoleAsync(mappingKey, roleKey.Value)) return NotFound();
+        await rightsCache.InvalidateAllAsync();   // D-197: applies to everyone's next request
+
+        var group = existing.ProviderType == "WindowsIntegrated"
+            ? WindowsGroupResolver.TryGetAccountName(existing.IdentityGroupName) ?? existing.IdentityGroupName
+            : existing.IdentityGroupName;
+        await auditLogger.LogAsync("FieldEdit", user.UserKey, "identity_group_role_map", mappingKey.ToString(),
+            detail: $"Mapping for {group} ({existing.ProviderDisplayName}) changed",
+            fieldChanges: [new FieldChange("Role", existing.RoleName, request.RoleName)]);
+        return NoContent();
+    }
+
     [HttpDelete("{mappingKey:int}")]
     public async Task<IActionResult> Delete(int mappingKey, [FromServices] UserRightsCache rightsCache)
     {
