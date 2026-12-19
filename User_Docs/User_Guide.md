@@ -10,7 +10,7 @@ This is a task-oriented, "how do I use this" guide for BlueTrack administrators 
 
 ## Getting Around
 
-The top navigation reads **Home | Dashboard | Access Groups | Accounts | Exceptions | Targets | Reports | Admin | Help**, with a menu showing your name on the right: **Profile & Preferences**, **About** (shows BlueTrack's version) and **Sign out**. **Access Groups** appears only with `ManageAccessGroups`, **Targets** only with `ManageTargets`, and **Admin** only if you can open at least one Admin section. The entry for the area you're in is marked; an account's or a Safe's page marks **Accounts**. Inside **Admin** and **Reports**, the sidebar lists only the pages you may open, in titled groups, and marks the one you're on. Every page except Home shows a breadcrumb trail at the top so you always know where you are.
+The top navigation reads **Home | Dashboard | Access Groups | Accounts | Safes | Exceptions | Targets | Reports | Admin | Help**, with a menu showing your name on the right: **Profile & Preferences**, **About** (shows BlueTrack's version) and **Sign out**. **Access Groups** appears only with `ManageAccessGroups`, **Targets** only with `ManageTargets`, and **Admin** only if you can open at least one Admin section. The entry for the area you're in is marked; an account's page marks **Accounts** and a Safe's page marks **Safes**. Inside **Admin** and **Reports**, the sidebar lists only the pages you may open, in titled groups, and marks the one you're on. Every page except Home shows a breadcrumb trail at the top so you always know where you are.
 
 On a narrow screen (under about 900 pixels wide, such as a phone), the top navigation wraps onto more lines, the Admin and Reports sidebars sit above the page instead of beside it, and a wide table scrolls sideways inside the page.
 
@@ -85,9 +85,20 @@ A **⚠** next to a username means the account is flagged for deletion: it's in 
 
 With `EditAccountProgress`, **Import changes...** reads such a file back, as CSV or Excel. Change values in the file and import it. Each row's **Account Key** finds the account. A blank cell leaves that field as it is, unless you tick **Clear a field when its cell is blank** (Stage and Status are never cleared). A Risk Score Override needs a reason (its **Override Reason** cell, or the form's **Reason**); with the clear option, a blank override clears it. Names are matched ignoring case, dates are `yyyy-MM-dd`, and Username, Address, Account Name and Safe are only for reading. Each row is saved with the same rules as the edit page: an account someone else is editing is skipped, a row a rule refuses (for example an earlier stage without a **Reason**) is reported, and every change is in the Audit Log. At most **Bulk Edit Max Accounts** rows at once.
 
+### The Safes list
+
+**Safes** in the top navigation (`/safes`, needs `ViewDashboard`) lists every Safe BlueTrack has read, with:
+- **Source** and **Application** (the BlueTrack application mapped to the Safe).
+- **Accounts**: its active accounts, and **Highest risk score** among them, with its band.
+- **CPM**: the CPM that manages it.
+- **Members**: its direct members (users, groups and members BlueTrack couldn't resolve), not counting CyberArk's built-in users. People who are members through a group aren't counted.
+- **Safe Access Policy**: **Compliant**, **Failing**, **No policy applies**, or **Not checked yet** (no check has run since it was read), with the policy's name.
+
+Filter by **Safe name contains**, **Source**, **Safe Access Policy** result, or **Only Safes without an Application**. Click a column heading to sort (shift-click another to add a second sort). **Export CSV** and **Export Excel** hold every Safe the filters match. The filters, sort and page stay in the address, so the view can be bookmarked or shared. Click a Safe to open its page.
+
 ### A Safe's page
 
-The **Safe** column on the list, and the Safe named on an account's page, open the Safe's page: the BlueTrack application mapped to the Safe (its name, code and owner; an administrator maps it on Admin > Application Mapping), its description, source, **Safe ID** (CyberArk's), managing CPM and created date, a note if the decommission or ignore patterns name it, how many accounts it holds, and its first 50 accounts. **Show all on Accounts** opens the list filtered to that Safe; **Show every Safe** there removes the filter.
+The Safes list, the **Safe** column on the Accounts list, and the Safe named on an account's page, open the Safe's page: the BlueTrack application mapped to the Safe (its name, code and owner; an administrator maps it on Admin > Application Mapping), its description, source, **Safe ID** (CyberArk's), managing CPM and created date, a note if the decommission or ignore patterns name it, how many accounts it holds, and its first 50 accounts. **Show all on Accounts** opens the list filtered to that Safe; **Show every Safe** there removes the filter.
 
 ### Selecting accounts for bulk actions
 

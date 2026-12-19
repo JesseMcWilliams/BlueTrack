@@ -150,3 +150,27 @@ test.describe('Overdue Exception Reviews worklist', () => {
     await expect(page).toHaveURL(/\/exceptions\/\d+$/)
   })
 })
+
+// D-423: the Safes list, from the top nav to a Safe's page and back by the breadcrumb.
+test.describe('Safes list', () => {
+  test('Viewer opens Safes from the top nav, sorts by accounts, and opens a Safe', async ({ page }) => {
+    await signInAs(page, 'TestUser.Viewer')
+    await page.goto('/')
+    await page.getByRole('navigation').getByRole('link', { name: 'Safes', exact: true }).click()
+
+    await expect(page.getByRole('heading', { name: 'Safes', exact: true })).toBeVisible()
+    await expect(page.getByText('Loading...')).toHaveCount(0)
+    await expect(page.getByText(/^Could not load Safes:/)).toHaveCount(0)
+    expect(await page.locator('tbody tr').count()).toBeGreaterThan(0)
+
+    await page.getByRole('button', { name: /^Accounts/ }).click()
+    await expect(page).toHaveURL(/sort=accountCount%3Aasc|sort=accountCount:asc/)
+    await expect(page.getByText('Loading...')).toHaveCount(0)
+
+    const first = page.locator('tbody tr').first().getByRole('link').first()
+    const safeName = (await first.textContent()).trim()
+    await first.click()
+    await expect(page).toHaveURL(/\/safes\/\d+$/)
+    await expect(page.getByText(safeName).first()).toBeVisible()
+  })
+})

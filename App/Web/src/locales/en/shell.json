@@ -14,7 +14,8 @@
     "exceptions": "Exceptions",
     "targets": "Targets",
     "reports": "Reports",
-    "admin": "Admin"
+    "admin": "Admin",
+    "safes": "Safes"
   },
   "breadcrumbs": {
     "ariaLabel": "Breadcrumb"
@@ -120,7 +121,8 @@
     "reportsCpmHealth": "CPM Health",
     "reportsAccountUse": "Logon and Reconcile Accounts",
     "reportsSafeAccess": "Safe Access",
-    "reportsSafeAdministrators": "Safe Administrators"
+    "reportsSafeAdministrators": "Safe Administrators",
+    "safes": "Safes"
   },
   "userMenu": {
     "account": "Account",

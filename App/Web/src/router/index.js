@@ -71,11 +71,18 @@ const routes = [
     component: () => import('../views/Help.vue'),
     props: true
   },
-  // D-308: one Safe's page (its application, flags and accounts).
+  // D-423: the Safes list.
+  {
+    path: '/safes',
+    name: 'safes',
+    meta: { breadcrumb: 'shell.routes.safes' },
+    component: () => import('../views/SafesList.vue')
+  },
+  // D-308: one Safe's page (its application, flags and accounts). D-423: under the Safes list.
   {
     path: '/safes/:safeKey',
     name: 'safe-detail',
-    meta: { breadcrumb: 'shell.routes.safeDetail', breadcrumbParent: 'account-progress-list' },
+    meta: { breadcrumb: 'shell.routes.safeDetail', breadcrumbParent: 'safes' },
     component: () => import('../views/SafeDetail.vue'),
     props: true
   },

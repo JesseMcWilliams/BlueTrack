@@ -716,5 +716,30 @@
     "import": "Import",
     "summary": "{total} rows -- {succeeded} succeeded, {errors} errors.",
     "rowError": "Row {row}: {error}"
+  },
+  "safesList": {
+    "title": "Safes",
+    "intro": "Every Safe BlueTrack has read: its Application, its active accounts and the highest risk score among them, its CPM, its direct members (not counting CyberArk's built-in users) and its Safe Access Policy result. Click a Safe to open it.",
+    "search": "Safe name contains",
+    "source": "Source",
+    "policy": "Safe Access Policy",
+    "all": "All",
+    "unassignedOnly": "Only Safes without an Application",
+    "clearFilters": "Clear filters",
+    "resultCompliant": "Compliant",
+    "resultFailing": "Failing",
+    "resultNoPolicy": "No policy applies",
+    "resultNotChecked": "Not checked yet",
+    "colSafe": "Safe",
+    "colSource": "Source",
+    "colApplication": "Application",
+    "colAccounts": "Accounts",
+    "colHighestRisk": "Highest risk score",
+    "colCpm": "CPM",
+    "colMembers": "Members",
+    "colPolicy": "Safe Access Policy",
+    "none": "No Safes match these filters.",
+    "couldNotLoad": "Could not load Safes: {error}",
+    "sortHint": "Click a column to sort by it; shift-click another column to add it as a secondary sort key."
   }
 }
