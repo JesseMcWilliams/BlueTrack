@@ -2,26 +2,20 @@
 // D-282: Reports > CyberArk Applications. GET /api/reports/cyberark-applications (ViewDashboard): the AAM application
 // IDs the nightly Self-Hosted Direct pull read from PVWA, with their authentication methods (no hash values) and how
 // many accounts and Safes each can retrieve from. Applications deleted in CyberArk are kept, marked, at the end.
+// D-412: each AppID opens its page; the highest risk score among the accounts it can retrieve.
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '../../utils/formatDate'
 import { formatCount } from '../../utils/formatCount'
+import { allowedHours, authMethod } from './cyberArkApplicationFormat'
 
 const { t } = useI18n()
 const items = ref([])
 const error = ref(null)
 const loading = ref(true)
 
-function hours(app) {
-  if (app.accessPermittedFrom == null || app.accessPermittedTo == null) return ''
-  if (app.accessPermittedFrom === 0 && app.accessPermittedTo === 24) return t('reports.cyberArkApplications.anyTime')
-  return t('reports.cyberArkApplications.hours', { from: app.accessPermittedFrom, to: app.accessPermittedTo })
-}
-
-function method(a) {
-  const value = a.authValue ?? [a.subject, a.issuer, a.subjectAlternativeName].filter(Boolean).join('; ')
-  return value ? `${a.authType}: ${value}` : a.authType
-}
+const hours = app => allowedHours(app, t)
+const method = authMethod
 
 onMounted(async () => {
   try {
@@ -54,11 +48,12 @@ onMounted(async () => {
           <th>{{ t('reports.cyberArkApplications.colMethods') }}</th>
           <th>{{ t('reports.cyberArkApplications.colAccounts') }}</th>
           <th>{{ t('reports.cyberArkApplications.colSafes') }}</th>
+          <th>{{ t('reports.cyberArkApplications.colHighestRisk') }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="app in items" :key="app.cyberArkApplicationKey">
-          <td>{{ app.appId }}<br v-if="app.location" /><small v-if="app.location">{{ app.location }}</small></td>
+          <td><router-link :to="{ name: 'cyberark-application-detail', params: { appKey: app.cyberArkApplicationKey } }">{{ app.appId }}</router-link><br v-if="app.location" /><small v-if="app.location">{{ app.location }}</small></td>
           <td>{{ app.description ?? '' }}</td>
           <td>{{ app.businessOwnerName ?? '' }}<br v-if="app.businessOwnerEmail" /><small v-if="app.businessOwnerEmail">{{ app.businessOwnerEmail }}</small></td>
           <td>
@@ -76,6 +71,7 @@ onMounted(async () => {
           </td>
           <td>{{ formatCount(app.accountCount) }}</td>
           <td>{{ formatCount(app.safeCount) }}</td>
+          <td>{{ app.highestRiskScore ?? '' }}</td>
         </tr>
       </tbody>
     </table>

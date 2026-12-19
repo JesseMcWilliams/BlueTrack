@@ -62,6 +62,7 @@ const OTHER = {
   'reports-cpm-health': 'ViewDashboard',
   'reports-account-use': 'ViewDashboard',   // D-390
   'reports-cyberark-applications': 'ViewDashboard',
+  'cyberark-application-detail': 'ViewDashboard',   // D-412
   'reports-decom-accounts': 'ViewDashboard',
   'reports-decom-safes': 'ViewDashboard',
   'reports-kpi-summary': 'ViewDashboard',

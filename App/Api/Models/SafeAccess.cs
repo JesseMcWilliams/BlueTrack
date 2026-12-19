@@ -78,7 +78,27 @@ public sealed class CyberArkApplicationSummary
     public bool IsDeletedInSource { get; init; }
     public int AccountCount { get; init; }
     public int SafeCount { get; init; }
+    /// <summary>D-412: the highest risk score (override or computed) among the accounts it can retrieve; null when none is scored.</summary>
+    public int? HighestRiskScore { get; init; }
     public IReadOnlyList<CyberArkApplicationAuthentication> Authentications { get; set; } = [];
+}
+
+/// <summary>D-412: one application with the Safes it can retrieve from.</summary>
+public sealed class CyberArkApplicationDetail
+{
+    public required CyberArkApplicationSummary Application { get; init; }
+    public IReadOnlyList<CyberArkApplicationSafe> Safes { get; init; } = [];
+}
+
+/// <summary>D-412: a Safe an application can retrieve from: its accounts (not deleted), their highest risk score, and how
+/// the application reaches it (Direct, Via Vault group: X), joined with "; ".</summary>
+public sealed class CyberArkApplicationSafe
+{
+    public int SafeKey { get; init; }
+    public required string SafeName { get; init; }
+    public int AccountCount { get; init; }
+    public int? HighestRiskScore { get; init; }
+    public string AccessPaths { get; set; } = "";
 }
 
 /// <summary>D-282: AuthValue is null for a hash and any type whose value isn't kept.</summary>

@@ -44,6 +44,7 @@
     "reportsPendingAccounts": "Pending Accounts",
     "reportsDnaHardCoded": "DNA Hard-Coded Credentials",
     "reportsCyberArkApplications": "CyberArk Applications",
+    "reportsCyberArkApplicationDetail": "Application",
     "reportsRiskScore": "Risk Score",
     "reportsRiskExceptionSod": "Risk Exception Segregation of Duties",
     "reportsDiscoveredAccounts": "Discovered Accounts",
