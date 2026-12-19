@@ -5,7 +5,7 @@
 ## 1. Where things stand
 
 - **Released: v1.5.5** (2026-11-18). Release numbers go up by 0.0.1 only. **1.5.6 is on hold** by the user's choice ("No release yet"); it would carry D-375 to D-416.
-- **`main`** is at `f080e41` (PR #371) plus this handoff update's PR. CI green.
+- **`main`** is at `3e14154` (PR #373) plus this handoff update's PR. CI green. The dev site runs `f080e41`: #372 and #373 changed only docs and the live checks, so it needs no redeploy.
 - **Dev site** runs `1.5.5-dev.120+f080e41` (PR #371, deployed 2026-12-18 21:02 local; database scripts 89 to 92 applied, pre-deployment backup in `C:\Data\Backups`). The installer's smoke test passed (all reported health checks healthy, the SPA served); `/BlueTrack/api/me` answers 200. The **11 live checks pass** (`npm run test:live`, 2026-12-18), five of them new for D-408 to D-416. Notifications SMTP is not configured there.
 - **Decision register:** last **D-416**; next **D-417**. **Database scripts:** last `92`; next `93`. Manual scripts: last `10`.
 - **No open PRs. `main` is the only branch**, locally and on GitHub: the user had every merged branch deleted (2026-12-18, again after #371); merge with `gh pr merge N --merge --delete-branch` to keep it so. The worktree `C:\Code\BlueTrack-wt` is removed; make a new one for parallel work if needed.
@@ -44,6 +44,8 @@
 | #369 | **Help:** the user guides inside BlueTrack (`/help`, open to anyone signed in), searchable, rendered with markdown-it. | D-415 |
 | #370 | The API and test projects build with **no warnings** (NU1510, five CS8604, one xUnit1026). | |
 | #371 | **Inventory imports read Domain and Tags:** Target Inventory reads Domain and Tags, Access Group Inventory reads Tags; in the templates and header auto-detection. A blank Domain keeps the Target's; tags are only added. | D-416 |
+| #372 | This handoff update (#360 to #371, the dev deploy). | |
+| #373 | **Five more live checks** (Help, the Risk Score tabs, a CyberArk Application's page, Domain and Tags on the lists, the import templates); 11 pass against the dev site. Merged before its CI had started (the slip below); CI then passed on the PR and on `main`. | |
 
 **On the build server (not in the repo), with the user's approval:**
 
@@ -81,7 +83,7 @@ The backlog (`Planning_Backlog.md`) has the full list.
 
 All are in `CLAUDE.md` or the docs it links. The lists in the archived handoffs still apply.
 
-- **Working rule:** after each coding step, without asking: commit, run the full tests, push, open a PR into `main`, merge it once CI passes (`gh pr checks N --watch`, then `gh pr merge N --merge`), and move on. **Still ask** before a release or a message to a customer, and before anything outside the repo and the dev site (the lab Vault, deleting files on the server).
+- **Working rule:** after each coding step, without asking: commit, run the full tests, push, open a PR into `main`, merge it once CI passes (`gh pr checks N --watch`, then `gh pr merge N --merge`). Right after `gh pr create`, `--watch` can print "no checks reported" and exit before the check exists: wait until `gh pr checks N` lists `test`, and never chain the merge with `&&` on the watch, and move on. **Still ask** before a release or a message to a customer, and before anything outside the repo and the dev site (the lab Vault, deleting files on the server).
 - **Every release checks for security issues and requires everything on its latest version** (D-394, D-404): the release tool runs `npm ci`, `dotnet restore` and `Tools/Test-BlueTrackDependencies.ps1 -RequireLatest` (exit 1 a vulnerability, 2 an update not taken and not deferred). A deferral in `Tools/dependency-deferrals.json` needs the user's decision. Run the check alone (alongside `dotnet test` it can't parse `dotnet list`); by hand, run `npm ci` in `App/Web` and `App/E2E` first, or it shows updates already made.
 - **`dotnet add package` reformats the `.csproj`** (it collapsed the multi-line `BlueTrackStampVersion` target): change the version line by hand instead.
 - **`New-BlueTrackSbom.ps1`** rewrites the timestamp of every SBOM; commit only the SBOMs whose components changed.
