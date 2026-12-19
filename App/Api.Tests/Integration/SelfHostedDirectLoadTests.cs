@@ -288,6 +288,51 @@ public class SelfHostedDirectLoadTests
     }
 
     [Fact]
+    public async Task VaultGroupWithDirectoryGroupMembers_NamesTheNestedGroup()
+    {
+        // D-411: Ops (a Vault group, a Safe member) holds the directory group Team Ops, which holds Team Ops Sub. Jo is only
+        // in Team Ops (PVWA's list for Ops leaves Jo out), Kim is listed in Ops and in Team Ops, Lee only in Ops, Max only in
+        // the sub-group. Team Ops Sub holding Ops back (a loop) must not repeat anyone.
+        var snapshot = Snapshot();
+        var retrieve = new Dictionary<string, bool> { ["listAccounts"] = true, ["retrieveAccounts"] = true };
+        snapshot.Users.Add(new PvwaUser(51, "jo", "LDAP", "EPVUser", "\\", true, null, null, null));
+        snapshot.Users.Add(new PvwaUser(52, "kim", "LDAP", "EPVUser", "\\", true, null, null, null));
+        snapshot.Users.Add(new PvwaUser(53, "lee", "CyberArk", "EPVUser", "\\", true, null, null, null));
+        snapshot.Users.Add(new PvwaUser(54, "max", "LDAP", "EPVUser", "\\", true, null, null, null));
+        snapshot.Groups.Add(new PvwaGroup(13, "Ops", "Vault", "\\", null, [14, 52, 53]));
+        snapshot.Groups.Add(new PvwaGroup(14, "Team Ops", "Directory", "\\", null, [51, 52, 15]) { Dn = "CN=Team Ops,DC=company,DC=com" });
+        snapshot.Groups.Add(new PvwaGroup(15, "Team Ops Sub", "Directory", "\\", null, [54, 13]) { Dn = "CN=Team Ops Sub,DC=company,DC=com" });
+        snapshot.Members.Add(new PvwaMember(SafeId, "Direct Safe", 13, "Ops", true, null, retrieve) { MemberType = "Group" });
+
+        await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        await connection.OpenAsync();
+        try
+        {
+            await new SelfHostedDirectRepository(new TestDbConnectionFactory())
+                .StageAsync(new SelfHostedStagingMapper().Map(snapshot, Guid.NewGuid(), "PVWA REST (test)"), CancellationToken.None);
+
+            await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync();
+            await connection.ExecuteAsync(LoadSql + " EXEC dbo.usp_Load_GroupMembership;", transaction: transaction, commandTimeout: 300);
+
+            var people = (await connection.QueryAsync<(string Person, string Path)>("""
+                SELECT p.PersonName, p.AccessPath FROM dbo.vw_safe_access_people p JOIN dbo.dim_safe sf ON sf.SafeKey = p.SafeKey
+                WHERE sf.SafeUrlId = '987101' AND p.AccessPath LIKE 'Via Vault group: Ops%'
+                """, transaction: transaction)).OrderBy(p => p.Person, StringComparer.Ordinal).ToList();
+            Assert.Equal([
+                ("jo", "Via Vault group: Ops > Team Ops"),
+                ("kim", "Via Vault group: Ops > Team Ops"),
+                ("lee", "Via Vault group: Ops"),
+                ("max", "Via Vault group: Ops > Team Ops > Team Ops Sub")], people);
+
+            await transaction.RollbackAsync();
+        }
+        finally
+        {
+            await ClearStagingAsync(connection);
+        }
+    }
+
+    [Fact]
     public async Task StagingNotFromOnePull_IsNotDirectStaging()
     {
         // D-277: only a real pull (stg_sh_* and stg_shd_* under one batch) switches the Load to the REST fields.
