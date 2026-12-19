@@ -7,7 +7,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { flash, savedMessage } from '../../composables/useFlash'
 import { useI18n } from 'vue-i18n'
-import { fieldLabels, operatorLabels, NO_VALUE } from './progressRuleLabels'
+import { fieldLabels, operatorLabels, NO_VALUE, valueFitsOperator } from './progressRuleLabels'
 import { formatCount } from '../../utils/formatCount'
 import { formatUtcDateTime } from '../../utils/formatLocale'
 import { usePageSizeStore } from '../../stores/pageSize'
@@ -139,6 +139,19 @@ function onFieldChange(condition, fieldName = condition.fieldName) {
   if (!ops.includes(condition.operator)) condition.operator = ops[0] ?? ''
   if (fieldOf(condition)?.kind === 'YesNo' && !['Yes', 'No'].includes(condition.value)) condition.value = 'Yes'
   if (sourcePick(condition) === 'one' && !condition.value) condition.value = sources.value[0]?.sourceSystemCode ?? ''
+}
+
+// D-410 (a customer's request): changing only the operator starts the value afresh when it no longer fits (a list
+// left under Equals or Contains, a value under Is empty), as a field change does; Equals to Not equals, or one Source
+// to In, keeps it. A Yes/No field starts on Yes and a single Source on the first source system, as a new condition does.
+function onOperatorChange(condition, operator) {
+  if (operator === condition.operator) return
+  const fits = valueFitsOperator(condition.value, condition.operator, operator)
+  condition.operator = operator
+  if (fits) return
+  condition.value = ''
+  if (fieldOf(condition)?.kind === 'YesNo') condition.value = 'Yes'
+  if (sourcePick(condition) === 'one') condition.value = sources.value[0]?.sourceSystemCode ?? ''
 }
 
 function addCondition() {
@@ -289,7 +302,7 @@ async function save() {
           </label>
           <label>
             <span class="visually-hidden">{{ t('admin.progressRuleEdit.operator', { n: i + 1 }) }}</span>
-            <select v-model="c.operator">
+            <select :value="c.operator" @change="onOperatorChange(c, $event.target.value)">
               <option v-for="op in fieldOf(c)?.operators ?? []" :key="op" :value="op">{{ operatorNames[op] ?? op }}</option>
             </select>
           </label>

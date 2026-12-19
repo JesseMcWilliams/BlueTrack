@@ -8,7 +8,7 @@ import { confirmDelete } from '../../composables/useConfirmDialog'
 import { problemMessage } from '../../utils/problemText'
 import { formatCount } from '../../utils/formatCount'
 import { byLabel } from '../../utils/sortOptions'
-import { operatorLabels, NO_VALUE } from './progressRuleLabels'
+import { operatorLabels, NO_VALUE, valueFitsOperator } from './progressRuleLabels'
 import { dnaFieldLabels } from './dnaLabels'
 
 const { t } = useI18n()
@@ -55,6 +55,14 @@ function onFieldChange(condition, fieldName = condition.fieldName) {
   const ops = fieldOf(condition)?.operators ?? []
   if (!ops.includes(condition.operator)) condition.operator = ops[0] ?? ''
   if (fieldOf(condition)?.kind === 'YesNo' && !['Yes', 'No'].includes(condition.value)) condition.value = 'Yes'
+}
+
+// D-410: changing only the operator starts the value afresh when it no longer fits, as on Progress Rules.
+function onOperatorChange(condition, operator) {
+  if (operator === condition.operator) return
+  const fits = valueFitsOperator(condition.value, condition.operator, operator)
+  condition.operator = operator
+  if (!fits) condition.value = fieldOf(condition)?.kind === 'YesNo' ? 'Yes' : ''
 }
 
 function addCondition() {
@@ -170,7 +178,7 @@ onMounted(load)
           </label>
           <label>
             <span class="visually-hidden">{{ t('admin.dna.conditionOperator', { n: i + 1 }) }}</span>
-            <select v-model="c.operator">
+            <select :value="c.operator" @change="onOperatorChange(c, $event.target.value)">
               <option v-for="op in fieldOf(c)?.operators ?? []" :key="op" :value="op">{{ operatorNames[op] ?? op }}</option>
             </select>
           </label>

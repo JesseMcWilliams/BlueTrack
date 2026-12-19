@@ -53,6 +53,22 @@ export function operatorLabels(t) {
 
 export const NO_VALUE = ['IsEmpty', 'IsNotEmpty']
 
+// D-410: the kind of value an operator takes. A value is kept across an operator change only when it still fits:
+// the same kind, or one value into a list (a list of one). Otherwise the value starts afresh.
+const LIST = ['In', 'NotIn']
+const DAYS = ['WithinDays', 'OlderThanDays']
+function valueShape(operator) {
+  if (NO_VALUE.includes(operator)) return 'none'
+  if (LIST.includes(operator)) return 'list'
+  return DAYS.includes(operator) ? 'days' : 'single'
+}
+export function valueFitsOperator(value, from, to) {
+  const before = valueShape(from)
+  const after = valueShape(to)
+  if (before === after) return true
+  return before === 'single' && after === 'list' && !String(value ?? '').includes(',')
+}
+
 // One line for a condition, e.g. "CPM status is success".
 export function describeCondition(t, condition) {
   const field = fieldLabels(t)[condition.fieldName] ?? condition.fieldName
