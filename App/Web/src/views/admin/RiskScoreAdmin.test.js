@@ -29,7 +29,12 @@ const defaults = () => ({
   findingTypes: [
     { findingType: 'DnaHardCodedSecret', displayName: 'Hard-coded secret', description: 'd1', riskValue: 300, isEnabled: true },
     { findingType: 'DnaPassTheHash', displayName: 'Pass-the-Hash vulnerable', description: 'd2', riskValue: 400, isEnabled: true }
-  ]
+  ],
+  authMethodDiscounts: [
+    { methodKind: 'machineAddress', displayName: 'Allowed machines', description: 'm1', discountPercent: 15 },
+    { methodKind: 'hash', displayName: 'Hash', description: 'm2', discountPercent: 20 }
+  ],
+  applicationRiskFloorPercent: 40
 })
 
 describe('RiskScoreAdmin.vue', () => {
@@ -83,6 +88,8 @@ describe('RiskScoreDefaults.vue', () => {
     await numbers[1].setValue(150)
     await wrapper.find('input[aria-label="Risk value for Pass-the-Hash vulnerable"]').setValue(500)
     await wrapper.find('input[aria-label="Hard-coded secret counts"]').setValue(false)
+    await wrapper.find('input[aria-label="Discount for Hash"]').setValue(30)
+    await wrapper.find('input[name="applicationRiskFloorPercent"]').setValue(35)
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
@@ -92,7 +99,9 @@ describe('RiskScoreDefaults.vue', () => {
       findingTypes: [
         { findingType: 'DnaHardCodedSecret', riskValue: 300, isEnabled: false },
         { findingType: 'DnaPassTheHash', riskValue: 500, isEnabled: true }
-      ]
+      ],
+      authMethodDiscounts: [{ methodKind: 'machineAddress', discountPercent: 15 }, { methodKind: 'hash', discountPercent: 30 }],
+      applicationRiskFloorPercent: 35
     })
     expect(wrapper.find('[role="status"]').text()).toContain('marked to recalculate')
   })

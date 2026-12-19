@@ -1743,7 +1743,14 @@
     "colCounts": "Counts",
     "riskValueFor": "Risk value for {name}",
     "countsFor": "{name} counts",
-    "savedRescore": "Saved. Every score is marked to recalculate: use Recalculate Now on Reports > Risk Score, or wait for the nightly load."
+    "savedRescore": "Saved. Every score is marked to recalculate: use Recalculate Now on Reports > Risk Score, or wait for the nightly load.",
+    "applicationsHeading": "CyberArk Applications",
+    "applicationsIntro": "A CyberArk Application's risk score is the highest risk score among the accounts it can retrieve, lowered by each kind of authentication method it has: the discounts add up. An application with no method keeps the whole score. Changes apply at once on Reports > CyberArk Applications.",
+    "colMethod": "Authentication method",
+    "colDiscount": "Lowers the score by",
+    "discountFor": "Discount for {name}",
+    "applicationFloor": "Never below",
+    "applicationFloorHelp": "However many methods an application has, its score stays at least this share of the highest score it can reach."
   },
   "riskFindings": {
     "intro": "What raises risk scores now, from the latest DNA import: each hard-coded secret on the system it was found on and on the account it names, and Pass-the-Hash and non-compliant DNA accounts on the BlueTrack account they are linked to. Rows is how many DNA rows gave the finding.",

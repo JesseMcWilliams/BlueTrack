@@ -14,15 +14,21 @@ public sealed class RiskDefaultsRepository(IDbConnectionFactory connectionFactor
         using var grid = await connection.QueryMultipleAsync("""
             SELECT TOP (1) DefaultAddressTargetRiskScore, DefaultTargetRiskScore, DefaultAccessGroupRiskScore FROM web.app_config;
             SELECT FindingType, DisplayName, Description, RiskValue, IsEnabled FROM web.risk_finding_type ORDER BY SortOrder, FindingType;
+            SELECT MethodKind, DisplayName, Description, DiscountPercent FROM web.app_auth_method_discount ORDER BY SortOrder, MethodKind;
+            SELECT TOP (1) ApplicationRiskFloorPercent FROM web.app_config;
             """);
         var scores = await grid.ReadSingleAsync<(int Address, int Target, int Group)>();
         var types = (await grid.ReadAsync<RiskFindingTypeSetting>()).ToList();
+        var methods = (await grid.ReadAsync<AuthMethodDiscountSetting>()).ToList();
+        var floor = await grid.ReadSingleAsync<int>();
         return new RiskDefaults
         {
             DefaultAddressTargetRiskScore = scores.Address,
             DefaultTargetRiskScore = scores.Target,
             DefaultAccessGroupRiskScore = scores.Group,
-            FindingTypes = types
+            FindingTypes = types,
+            AuthMethodDiscounts = methods,
+            ApplicationRiskFloorPercent = floor
         };
     }
 
@@ -51,11 +57,23 @@ public sealed class RiskDefaultsRepository(IDbConnectionFactory connectionFactor
                 WHERE FindingType = @FindingType AND (RiskValue <> @RiskValue OR IsEnabled <> @IsEnabled)
                 """, type, transaction);
         }
+        // D-413: the application score is worked out when shown, so these need no recalculation. Null: left as they are.
+        if (request.ApplicationRiskFloorPercent is { } floor)
+            await connection.ExecuteAsync("UPDATE web.app_config SET ApplicationRiskFloorPercent = @floor", new { floor }, transaction);
+        foreach (var method in request.AuthMethodDiscounts ?? [])
+            await connection.ExecuteAsync("UPDATE web.app_auth_method_discount SET DiscountPercent = @DiscountPercent WHERE MethodKind = @MethodKind",
+                method, transaction);
         if (changed > 0)
             await connection.ExecuteAsync(
                 "UPDATE web.dim_access_group SET IsRiskScoreStale = 1; UPDATE web.account_risk_score SET IsRiskScoreStale = 1;", transaction: transaction);
         transaction.Commit();
         return changed > 0;
+    }
+
+    public async Task<IReadOnlySet<string>> GetAuthMethodKindsAsync()
+    {
+        using var connection = connectionFactory.Create();
+        return (await connection.QueryAsync<string>("SELECT MethodKind FROM web.app_auth_method_discount")).ToHashSet(StringComparer.Ordinal);
     }
 
     public async Task<IReadOnlySet<string>> GetFindingTypeNamesAsync()
@@ -105,6 +123,23 @@ public sealed class RiskDefaults
     public int DefaultTargetRiskScore { get; init; }
     public int DefaultAccessGroupRiskScore { get; init; }
     public IReadOnlyList<RiskFindingTypeSetting> FindingTypes { get; init; } = [];
+    /// <summary>D-413: how much each kind of authentication method lowers a CyberArk Application's risk score.</summary>
+    public IReadOnlyList<AuthMethodDiscountSetting> AuthMethodDiscounts { get; init; } = [];
+    public int ApplicationRiskFloorPercent { get; init; }
+}
+
+public sealed class AuthMethodDiscountSetting
+{
+    public string MethodKind { get; init; } = "";
+    public string DisplayName { get; init; } = "";
+    public string Description { get; init; } = "";
+    public int DiscountPercent { get; init; }
+}
+
+public sealed class SaveAuthMethodDiscount
+{
+    public string MethodKind { get; init; } = "";
+    public int DiscountPercent { get; init; }
 }
 
 public sealed class RiskFindingTypeSetting
@@ -122,6 +157,8 @@ public sealed class SaveRiskDefaultsRequest
     public int DefaultTargetRiskScore { get; init; }
     public int DefaultAccessGroupRiskScore { get; init; }
     public IReadOnlyList<SaveRiskFindingType> FindingTypes { get; init; } = [];
+    public IReadOnlyList<SaveAuthMethodDiscount>? AuthMethodDiscounts { get; init; }
+    public int? ApplicationRiskFloorPercent { get; init; }
 }
 
 public sealed class SaveRiskFindingType

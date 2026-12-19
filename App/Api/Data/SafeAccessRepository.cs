@@ -131,10 +131,20 @@ public sealed class SafeAccessRepository(IDbConnectionFactory connectionFactory)
             FROM dbo.dim_cyberark_application_authentication
             WHERE @Key IS NULL OR CyberArkApplicationKey = @Key
             ORDER BY CyberArkApplicationKey, AuthType, AuthId;
+
+            SELECT MethodKind, DiscountPercent FROM web.app_auth_method_discount;
+            SELECT TOP (1) ApplicationRiskFloorPercent FROM web.app_config;
             """, new { Key = key });
         var apps = (await multi.ReadAsync<CyberArkApplicationSummary>()).ToList();
         var authentications = (await multi.ReadAsync<CyberArkApplicationAuthentication>()).ToLookup(a => a.CyberArkApplicationKey);
-        foreach (var app in apps) app.Authentications = authentications[app.CyberArkApplicationKey].ToList();
+        var discounts = (await multi.ReadAsync<(string MethodKind, int DiscountPercent)>()).ToDictionary(d => d.MethodKind, d => d.DiscountPercent, StringComparer.Ordinal);
+        var floor = await multi.ReadSingleOrDefaultAsync<int?>() ?? 100;
+        foreach (var app in apps)
+        {
+            app.Authentications = authentications[app.CyberArkApplicationKey].ToList();
+            app.RiskFactorPercent = ApplicationRiskScore.FactorPercent(app.Authentications, discounts, floor);
+            app.ApplicationRiskScore = ApplicationRiskScore.Score(app.HighestRiskScore, app.RiskFactorPercent);
+        }
         return apps;
     }
 }

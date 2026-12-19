@@ -25,7 +25,7 @@ const DETAIL = {
   application: {
     cyberArkApplicationKey: 1, appId: 'APP_Pay', description: 'Payroll', location: '\\Applications', disabled: false, expirationDate: null,
     accessPermittedFrom: 8, accessPermittedTo: 18, businessOwnerName: 'Olga Ray', businessOwnerEmail: 'o@example.com', businessOwnerPhone: null,
-    isDeletedInSource: false, accountCount: 5, safeCount: 2, highestRiskScore: 820,
+    isDeletedInSource: false, accountCount: 5, safeCount: 2, highestRiskScore: 820, riskFactorPercent: 65, applicationRiskScore: 533,
     authentications: [{ authType: 'machineAddress', authValue: '192.0.2.10', comment: 'app server' }, { authType: 'hash', authValue: null }]
   },
   safes: [
@@ -50,6 +50,7 @@ describe('CyberArkApplicationDetail.vue', () => {
     expect(wrapper.text()).toContain('Olga Ray, o@example.com')
     expect(wrapper.findAll('.methods li').map(li => li.text())).toEqual(['machineAddress: 192.0.2.10 (app server)', 'hash'])
     expect(wrapper.find('.app-risk').text()).toBe('820')
+    expect(wrapper.find('.app-score').text()).toBe('533: 65% of 820, after its authentication methods (Admin > Risk Score > Defaults)')
     const rows = wrapper.findAll('tbody tr').map(r => r.findAll('td').map(td => td.text()))
     expect(rows).toEqual([['WIN_Prod', '3', '820', 'Direct'], ['LIN_Test', '2', '', 'Via Vault group: App Readers']])
     const links = wrapper.findAll('tbody tr')[0].findAll('a').map(a => a.attributes('href'))
@@ -57,11 +58,13 @@ describe('CyberArkApplicationDetail.vue', () => {
   })
 
   it('says when no account it can reach is scored, and when it reaches no Safe', async () => {
-    globalThis.fetch = vi.fn(() => Promise.resolve(jsonResponse({ application: { ...DETAIL.application, highestRiskScore: null, isDeletedInSource: true }, safes: [] })))
+    globalThis.fetch = vi.fn(() => Promise.resolve(jsonResponse({ application: { ...DETAIL.application, highestRiskScore: null, applicationRiskScore: null, isDeletedInSource: true, authentications: [] }, safes: [] })))
     const wrapper = mountIt()
     await flushPromises()
     expect(wrapper.find('.app-risk').text()).toBe('None of its accounts is scored')
     expect(wrapper.find('.app-status').text()).toBe('Deleted in CyberArk')
+    expect(wrapper.find('.app-score').exists()).toBe(false)
+    expect(wrapper.find('.no-methods').text()).toContain('CyberArk advises against')
     expect(wrapper.text()).toContain("It can't retrieve from any Safe.")
   })
 

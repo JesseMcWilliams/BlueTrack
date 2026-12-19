@@ -3,6 +3,7 @@
 // IDs the nightly Self-Hosted Direct pull read from PVWA, with their authentication methods (no hash values) and how
 // many accounts and Safes each can retrieve from. Applications deleted in CyberArk are kept, marked, at the end.
 // D-412: each AppID opens its page; the highest risk score among the accounts it can retrieve.
+// D-413: the application's risk score: that score, lowered for its authentication methods.
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '../../utils/formatDate'
@@ -49,6 +50,7 @@ onMounted(async () => {
           <th>{{ t('reports.cyberArkApplications.colAccounts') }}</th>
           <th>{{ t('reports.cyberArkApplications.colSafes') }}</th>
           <th>{{ t('reports.cyberArkApplications.colHighestRisk') }}</th>
+          <th>{{ t('reports.cyberArkApplications.colAppRisk') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -72,6 +74,9 @@ onMounted(async () => {
           <td>{{ formatCount(app.accountCount) }}</td>
           <td>{{ formatCount(app.safeCount) }}</td>
           <td>{{ app.highestRiskScore ?? '' }}</td>
+          <td class="app-risk">
+            <template v-if="app.applicationRiskScore != null">{{ app.applicationRiskScore }}<br /><small>{{ t('reports.cyberArkApplications.factor', { percent: app.riskFactorPercent }) }}</small></template>
+          </td>
         </tr>
       </tbody>
     </table>

@@ -83,4 +83,61 @@ public class RiskDefaultsControllerTests(BlueTrackWebApplicationFactory factory)
                 """, new { a = original.Item1, t = original.Item2, g = original.Item3, originalValue });
         }
     }
+
+    // D-413: each authentication method's discount and the floor for a CyberArk Application's score: validated, audited,
+    // and left alone by a save that doesn't send them. They need no recalculation (worked out when shown).
+    [Fact]
+    public async Task ApplicationDiscounts_AreValidated_Audited_AndKeptWhenNotSent()
+    {
+        await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        var scores = await connection.QuerySingleAsync<(int, int, int)>(
+            "SELECT TOP (1) DefaultAddressTargetRiskScore, DefaultTargetRiskScore, DefaultAccessGroupRiskScore FROM web.app_config");
+        var hash = await connection.QuerySingleAsync<int>("SELECT DiscountPercent FROM web.app_auth_method_discount WHERE MethodKind = 'hash'");
+        var floor = await connection.QuerySingleAsync<int>("SELECT TOP (1) ApplicationRiskFloorPercent FROM web.app_config");
+        var since = await connection.QuerySingleAsync<DateTime>("SELECT SYSUTCDATETIME()");
+        var admin = Client("TestUser.Admin");
+        object Request(object? methods, int? floorPercent) => new
+        {
+            defaultAddressTargetRiskScore = scores.Item1, defaultTargetRiskScore = scores.Item2, defaultAccessGroupRiskScore = scores.Item3,
+            findingTypes = Array.Empty<object>(), authMethodDiscounts = methods, applicationRiskFloorPercent = floorPercent
+        };
+        try
+        {
+            var defaults = JsonNode.Parse(await admin.GetStringAsync("/api/admin/risk-score/defaults"))!;
+            Assert.Equal(["machineAddress", "osUser", "path", "hash", "certificate"],
+                defaults["authMethodDiscounts"]!.AsArray().Select(m => (string)m!["methodKind"]!));
+
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/admin/risk-score/defaults", Request(null, 101))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/admin/risk-score/defaults",
+                Request(new[] { new { methodKind = "hash", discountPercent = -1 } }, null))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/admin/risk-score/defaults",
+                Request(new[] { new { methodKind = "fingerprint", discountPercent = 5 } }, null))).StatusCode);
+
+            var newHash = hash == 22 ? 23 : 22;
+            var newFloor = floor == 35 ? 36 : 35;
+            var response = await admin.PutAsJsonAsync("/api/admin/risk-score/defaults", Request(new[] { new { methodKind = "hash", discountPercent = newHash } }, newFloor));
+            response.EnsureSuccessStatusCode();
+            var body = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+            Assert.False((bool)body["rescore"]!);
+            Assert.Equal(newFloor, (int)body["defaults"]!["applicationRiskFloorPercent"]!);
+
+            // A save without them (as before D-413) keeps them.
+            (await admin.PutAsJsonAsync("/api/admin/risk-score/defaults", Request(null, null))).EnsureSuccessStatusCode();
+            Assert.Equal((newHash, newFloor), await connection.QuerySingleAsync<(int, int)>(
+                "SELECT (SELECT DiscountPercent FROM web.app_auth_method_discount WHERE MethodKind = 'hash'), (SELECT TOP (1) ApplicationRiskFloorPercent FROM web.app_config)"));
+
+            var detail = await connection.QuerySingleAsync<string>("""
+                SELECT TOP (1) e.Detail FROM web.audit_event e JOIN web.dim_audit_event_type t ON t.AuditEventTypeKey = e.AuditEventTypeKey
+                WHERE t.EventTypeName = 'RiskDefaultsChanged' AND e.OccurredAt >= @since AND e.Detail LIKE '%Application%' ORDER BY e.AuditEventKey DESC
+                """, new { since });
+            Assert.Contains($"Application method Hash: {hash}% -> {newHash}%", detail);
+            Assert.Contains($"Application score floor: {floor}% -> {newFloor}%", detail);
+        }
+        finally
+        {
+            await connection.ExecuteAsync(
+                "UPDATE web.app_auth_method_discount SET DiscountPercent = @hash WHERE MethodKind = 'hash'; UPDATE web.app_config SET ApplicationRiskFloorPercent = @floor;",
+                new { hash, floor });
+        }
+    }
 }
