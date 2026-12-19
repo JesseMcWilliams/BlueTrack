@@ -483,6 +483,35 @@ function Get-BlueTrackPreloadBlocker {
     }
 }
 
+function Get-BlueTrackTaskLastRun {
+    <#
+    .SYNOPSIS
+        A scheduled task's last run time and result, from the Task Scheduler
+        COM API (D-417).
+    .DESCRIPTION
+        Get-ScheduledTaskInfo gave wrong times on the dev host (Windows Server
+        2019, build 17763; 2026-12-18): the seconds were the minutes (22:45:45
+        for a run the Task Scheduler history logged at 22:45:01). Compared
+        with the time just before registering, a run could look like it hadn't
+        happened. The COM API's times matched the history.
+    .OUTPUTS
+        An object with LastRunTime (local time; 1899-12-30 if it never ran)
+        and LastTaskResult.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)] [string]$TaskPath,
+        [Parameter(Mandatory)] [string]$TaskName
+    )
+    $service = New-Object -ComObject 'Schedule.Service'
+    $service.Connect()
+    $folder = $TaskPath.TrimEnd('\')
+    if (-not $folder) { $folder = '\' }
+    $task = $service.GetFolder($folder).GetTask($TaskName)
+    [pscustomobject]@{ LastRunTime = $task.LastRunTime; LastTaskResult = $task.LastTaskResult }
+}
+
 function Register-BlueTrackKeepAliveTask {
     <#
     .SYNOPSIS
@@ -545,7 +574,7 @@ function Register-BlueTrackKeepAliveTask {
     $deadline = (Get-Date).AddSeconds(120)
     do {
         Start-Sleep -Seconds 3
-        $info = Get-ScheduledTaskInfo -TaskPath $taskPath -TaskName $taskName
+        $info = Get-BlueTrackTaskLastRun -TaskPath $taskPath -TaskName $taskName
         $state = (Get-ScheduledTask -TaskPath $taskPath -TaskName $taskName).State
     } while (($state -eq 'Running' -or $info.LastRunTime -lt $since) -and (Get-Date) -lt $deadline)
 
