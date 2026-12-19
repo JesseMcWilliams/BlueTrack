@@ -191,6 +191,25 @@ public sealed class DnaController(
         return Ok(rows.Select(r => DnaColumns.Blank(r, hidden)));
     }
 
+    /// <summary>D-419: every DNA account the page's filters and sort match, as CSV or Excel; restricted columns stay blank (D-344).</summary>
+    [HttpGet("api/reports/dna-accounts/export")]
+    [Authorize(Policy = Permissions.ViewDiscoveredAccounts)]
+    public async Task<IActionResult> ExportAccounts([FromQuery] string? format, [FromQuery] string? sheet = null, [FromQuery] bool? tracked = null,
+        [FromQuery] string? search = null, [FromQuery] string? sort = null, [FromQuery] bool? unresolvedSid = null)
+    {
+        var hidden = await HiddenColumnsAsync();
+        var (_, matching, _) = await repository.GetPageAsync(sheet, tracked, search, 1, 1, sort, hidden, unresolvedSid);
+        var parameters = new Dictionary<string, string?>
+        {
+            ["sheet"] = sheet, ["tracked"] = tracked?.ToString(), ["search"] = search, ["sort"] = sort, ["unresolvedSid"] = unresolvedSid?.ToString()
+        };
+        return await exportService.ExportAsync(this, ReportExports.DnaAccounts, format, parameters, matching, async limit =>
+        {
+            var (rows, _, _) = await repository.GetPageAsync(sheet, tracked, search, 1, limit, sort, hidden, unresolvedSid);
+            return ReportTable.From(ReportExports.DnaAccountsColumns, rows.Select(r => DnaColumns.Blank(r, hidden)).ToList());
+        });
+    }
+
     [HttpGet("api/reports/dna-accounts/sheets")]
     [Authorize(Policy = Permissions.ViewDiscoveredAccounts)]
     public async Task<IActionResult> GetSheets() => Ok(await repository.GetSheetsAsync());

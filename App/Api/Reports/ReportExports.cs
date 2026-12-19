@@ -36,6 +36,10 @@ public static class ReportExports
     public static readonly ReportExportInfo SafeAdministrators = new("safe-administrators", "SafeAdministrators", "Safe Administrators");   // D-335
     public static readonly ReportExportInfo SafeAdministratorsByPerson = new("safe-administrators-by-person", "SafeAdministratorsByPerson", "Safe Administrators by person");   // D-335
     public static readonly ReportExportInfo DnaHardCodedCredentials = new("dna-hard-coded-credentials", "DnaHardCodedCredentials", "DNA Hard-Coded Credentials");   // D-345
+    public static readonly ReportExportInfo CyberArkApplications = new("cyberark-applications", "CyberArkApplications", "CyberArk Applications");   // D-419
+    public static readonly ReportExportInfo CyberArkApplicationSafes = new("cyberark-application-safes", "CyberArkApplicationSafes", "CyberArk Application Safes");   // D-419
+    public static readonly ReportExportInfo SafeAccess = new("safe-access", "SafeAccess", "Safe Access");   // D-419
+    public static readonly ReportExportInfo DnaAccounts = new("dna-accounts", "DnaAccounts", "DNA Accounts");   // D-419
 
     // The pages show every date as yyyy-MM-dd (formatDate), so the exports do too.
     private static DateOnly? Day(DateTime? value) => value is { } v ? DateOnly.FromDateTime(v) : null;
@@ -262,6 +266,90 @@ public static class ReportExports
         new("Target type", r => r.TargetSystemType),
         new("Details", r => r.Details)
     ];
+
+    /// <summary>D-419: as CyberArkApplications.vue's grid. Each cell's second line follows in parentheses.</summary>
+    public static readonly IReadOnlyList<ExportColumn<CyberArkApplicationSummary>> CyberArkApplicationsColumns =
+    [
+        new("AppID", r => string.IsNullOrEmpty(r.Location) ? r.AppId : $"{r.AppId} ({r.Location})"),
+        new("Description", r => r.Description),
+        new("Business owner", r => string.IsNullOrEmpty(r.BusinessOwnerEmail) ? r.BusinessOwnerName : $"{r.BusinessOwnerName} ({r.BusinessOwnerEmail})".TrimStart()),
+        new("Status", r => ApplicationStatus(r)),
+        new("Allowed hours", r => AllowedHours(r.AccessPermittedFrom, r.AccessPermittedTo)),
+        new("Authentication", r => r.Authentications.Count == 0 ? "None read" : string.Join("; ", r.Authentications.Select(AuthMethod))),
+        new("Accounts it can retrieve", r => r.AccountCount),
+        new("Safes", r => r.SafeCount),
+        new("Highest risk score", r => r.HighestRiskScore),
+        new("Application risk score", r => r.ApplicationRiskScore),
+        new("Percent after its methods", r => r.ApplicationRiskScore is null ? null : r.RiskFactorPercent)
+    ];
+
+    /// <summary>D-419: as CyberArkApplicationDetail.vue's Safes grid.</summary>
+    public static readonly IReadOnlyList<ExportColumn<CyberArkApplicationSafe>> CyberArkApplicationSafesColumns =
+    [
+        new("Safe", r => r.SafeName),
+        new("Accounts", r => r.AccountCount),
+        new("Highest risk score", r => r.HighestRiskScore),
+        new("How", r => r.AccessPaths)
+    ];
+
+    /// <summary>D-419: as SafeAccessReport.vue's grid; "Accounts reviewed" is split into its two numbers.</summary>
+    public static readonly IReadOnlyList<ExportColumn<SafeAccessReportRow>> SafeAccessColumns =
+    [
+        new("Safe", r => r.SafeName),
+        new("Source", r => r.Source),
+        new("Policy", r => r.PolicyName),
+        new("Result", r => r.IsCompliant switch { true => "Passed", false => "Failed", null => "No policy" }),
+        new("What failed", r => r.Problems.Count == 0 ? null : string.Join("; ", r.Problems)),
+        new("Accounts reviewed", r => r.ReviewedCount),
+        new("Accounts", r => r.AccountCount)
+    ];
+
+    /// <summary>D-419: as DnaAccounts.vue's grid; restricted columns arrive already blanked (DnaColumns.Blank).</summary>
+    public static readonly IReadOnlyList<ExportColumn<Dna.DnaAccount>> DnaAccountsColumns =
+    [
+        new("Finding", r => r.SheetCode),
+        new("Machine", r => JoinNonEmpty(" / ", r.MachineName, r.InstanceName, r.DatabaseName)),
+        new("Machine type and OS", r => JoinNonEmpty(" · ", r.MachineType, r.OsVersion)),
+        new("Account", r => r.AccountName),
+        new("Display name", r => r.DisplayName == r.AccountName ? null : r.DisplayName),
+        new("Description", r => r.AccountDescription),
+        new("Unresolved SID", r => r.IsUnresolvedSid ? "Yes" : null),
+        new("Category", r => r.AccountCategory),
+        new("Group", r => FirstNonEmpty(r.PrivilegedDomainGroup, r.AccountGroup, r.Roles)),
+        new("State", r => r.AccountState),
+        new("Password age (days)", r => r.PasswordAgeDays),
+        new("Last login", r => Day(r.LastLoginDate)),
+        new("In BlueTrack", r => r.TrackedAccountKey is null ? "No" : r.TrackedAccountName),
+        new("Tracked by", r => r.TrackedBy)
+    ];
+
+    // D-419: the same words as cyberArkApplicationFormat.js and the page's status cell.
+    private static string ApplicationStatus(CyberArkApplicationSummary r)
+    {
+        var status = r.IsDeletedInSource ? "Deleted in CyberArk" : r.Disabled == true ? "Disabled" : "Enabled";
+        if (string.IsNullOrEmpty(r.ExpirationDate)) return status;
+        var expires = DateTime.TryParse(r.ExpirationDate, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date)
+            ? date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+            : r.ExpirationDate;
+        return $"{status} (expires {expires})";
+    }
+
+    private static string? AllowedHours(int? from, int? to) =>
+        from is null || to is null ? null : from == 0 && to == 24 ? "Any time" : $"{from}:00 to {to}:00";
+
+    private static string AuthMethod(CyberArkApplicationAuthentication a)
+    {
+        var value = a.AuthValue ?? JoinNonEmpty("; ", a.Subject, a.Issuer, a.SubjectAlternativeName);
+        return string.IsNullOrEmpty(value) ? a.AuthType : $"{a.AuthType}: {value}";
+    }
+
+    private static string? JoinNonEmpty(string separator, params string?[] values)
+    {
+        var parts = values.Where(v => !string.IsNullOrEmpty(v)).ToList();
+        return parts.Count == 0 ? null : string.Join(separator, parts);
+    }
+
+    private static string? FirstNonEmpty(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrEmpty(v));
 
     /// <summary>D-335: as SafeAdministrators.vue's By Safe grid.</summary>
     public static readonly IReadOnlyList<ExportColumn<SafeAdministratorRow>> SafeAdministratorsColumns =

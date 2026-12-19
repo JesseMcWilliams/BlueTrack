@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-19 | Export on CyberArk Applications (and an application's Safes), Safe Access and DNA Accounts (D-419) | User_Guide.md (Reports): done; release notes: done |
 | 2026-12-18 | Installer: no false "did not run within 2 minutes" keep-alive warning (D-417) | Release notes: done |
 | 2026-12-18 | Target Inventory import reads Domain and Tags columns; Access Group Inventory reads Tags (D-416) | User_Guide.md (Targets, Access Groups: Bulk Actions): done; release notes: done |
 | 2026-12-18 | Help in the top navigation: the user guides inside BlueTrack, searchable (D-415) | User_Guide.md (Getting Around), User_GettingStarted.md: done; release notes: done |

@@ -17,6 +17,7 @@ import { formatDate } from '../../utils/formatDate'
 import { formatCount } from '../../utils/formatCount'
 import { byLabel } from '../../utils/sortOptions'
 import { problemMessage } from '../../utils/problemText'
+import ReportExportButtons from '../../components/ReportExportButtons.vue'
 
 const { t } = useI18n()
 const { totalCount, filteredCount, readTotalCount } = useTotalCount()
@@ -86,6 +87,14 @@ function toggleSort(field, event) {
 
 const sortQuery = computed(() => sortColumns.value.map(s => `${s.field}:${s.descending ? 'desc' : 'asc'}`).join(','))
 const isHidden = field => hiddenColumns.value.includes(field)
+// D-419: the export gets the page's filters and sort, not its page.
+const exportParams = computed(() => ({
+  sheet: sheet.value || undefined,
+  tracked: tracked.value || undefined,
+  unresolvedSid: unresolvedOnly.value || undefined,
+  search: search.value.trim() || undefined,
+  sort: sortQuery.value || undefined
+}))
 
 async function load() {
   loading.value = true
@@ -195,6 +204,7 @@ onMounted(async () => {
       </button>
       <small>{{ ' ' + t('reports.dnaAccounts.trackHint') }}</small>
     </p>
+    <ReportExportButtons path="/api/reports/dna-accounts/export" :params="exportParams" />
     <FilterCountSummary :shown="rows.length" :filtered-count="filteredCount" :total="totalCount" :page="page" :page-size="pageSizeStore.current" />
     <Pager :page="page" :page-count="pageCount" @update:page="onPageChange" @page-size-change="applyFilters" />
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>

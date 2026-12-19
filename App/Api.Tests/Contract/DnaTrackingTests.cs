@@ -409,6 +409,11 @@ public class DnaTrackingTests(BlueTrackWebApplicationFactory factory) : IClassFi
             Assert.Null(row["machineName"]);
             Assert.Null(row["osVersion"]);
             Assert.Equal("Server", row["machineType"]!.GetValue<string>());
+            // D-419: nor does it leave the API in an export.
+            var viewerCsv = await viewer.GetStringAsync($"/api/reports/dna-accounts/export?format=csv&search={_token}_local");
+            Assert.Contains($"{_token}_local", viewerCsv);
+            Assert.DoesNotContain("SRV01", viewerCsv);
+            Assert.Contains("SRV01.corp.example", await admin.GetStringAsync($"/api/reports/dna-accounts/export?format=csv&search={_token}_local"));
             // A hidden column isn't searched, so its value can't be guessed through the search box.
             Assert.Empty((await viewer.GetFromJsonAsync<JsonArray>("/api/reports/dna-accounts?search=SRV01&pageSize=100"))!);
 
@@ -427,6 +432,13 @@ public class DnaTrackingTests(BlueTrackWebApplicationFactory factory) : IClassFi
         var sorted = (await admin.GetFromJsonAsync<JsonArray>($"/api/reports/dna-accounts?search={_token}&sort=AccountName:desc&pageSize=100"))!
             .Select(r => r!["accountName"]!.GetValue<string>()).ToList();
         Assert.Equal(sorted.OrderByDescending(n => n, StringComparer.OrdinalIgnoreCase).ToList(), sorted);
+
+        // D-419: the export keeps the filter and the sort, across every page.
+        var exported = (await admin.GetStringAsync($"/api/reports/dna-accounts/export?format=csv&search={_token}&sort=AccountName:desc")).TrimStart('\uFEFF')
+            .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
+        Assert.StartsWith("Finding,Machine,Machine type and OS,Account,Display name,Description,Unresolved SID,Category,Group,State,Password age (days),Last login,In BlueTrack,Tracked by", exported[0]);
+        Assert.Equal(sorted.Count, exported.Length - 1);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Client("TestUser.DoesNotExist").GetAsync("/api/reports/dna-accounts/export?format=csv")).StatusCode);
     }
 
     // D-355: the pages (keys sorted and paged first, then their columns read) are the full sorted list cut into pieces.

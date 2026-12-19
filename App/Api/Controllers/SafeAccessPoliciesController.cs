@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using BlueTrack.Api.Audit;
 using BlueTrack.Api.Auth;
 using BlueTrack.Api.Data;
+using BlueTrack.Api.Reports;
 using BlueTrack.Api.Models;
 
 namespace BlueTrack.Api.Controllers;
@@ -157,13 +158,25 @@ public sealed class SafeAccessPoliciesController(
 public sealed class AccountComplianceController(
     SafeAccessPolicyRepository repository,
     CurrentUserResolver currentUserResolver,
-    AuditLogger auditLogger) : ControllerBase
+    AuditLogger auditLogger,
+    ReportExportService exportService) : ControllerBase
 {
     private const string AuditEventType = "AccountComplianceReviewed";
 
     [HttpGet("api/reports/safe-access")]
     [Authorize(Policy = Permissions.ViewDashboard)]
     public async Task<IActionResult> GetReport() => Ok(await repository.GetReportAsync());
+
+    /// <summary>D-419: the report as CSV or Excel, failing Safes only when the page shows only those; audit-logged as a ReportExport.</summary>
+    [HttpGet("api/reports/safe-access/export")]
+    [Authorize(Policy = Permissions.ViewDashboard)]
+    public async Task<IActionResult> Export([FromQuery] string? format, [FromQuery] bool failingOnly = false)
+    {
+        var rows = await repository.GetReportAsync();
+        if (failingOnly) rows = rows.Where(r => r.IsCompliant == false).ToList();
+        var parameters = new Dictionary<string, string?> { ["failingOnly"] = failingOnly ? "true" : null };
+        return await exportService.ExportAsync(this, ReportExports.SafeAccess, format, parameters, rows, ReportExports.SafeAccessColumns);
+    }
 
     [HttpGet("api/account-progress/{accountKey:long}/compliance")]
     [Authorize(Policy = Permissions.ViewDashboard)]

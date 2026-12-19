@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
+import ReportExportButtons from '../../components/ReportExportButtons.vue'
 import CyberArkApplications from './CyberArkApplications.vue'
 
 // D-282: Reports > CyberArk Applications. D-412: each AppID opens its page.
@@ -55,6 +56,8 @@ describe('CyberArkApplications.vue', () => {
     expect(rows[1].slice(8)).toEqual(['', ''])
     expect(wrapper.findAll('tbody tr')[0].find('a').attributes('href')).toBe('/reports/cyberark-applications/1')
     expect(rows[1].slice(3, 6)).toEqual(['Deleted in CyberArk', '8:00 to 18:00', 'None read'])
+    // D-419: the report exports.
+    expect(wrapper.findComponent(ReportExportButtons).props('path')).toBe('/api/reports/cyberark-applications/export')
   })
 
   it('explains an empty list', async () => {

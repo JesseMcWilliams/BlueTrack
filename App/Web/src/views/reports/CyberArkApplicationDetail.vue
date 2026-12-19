@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { formatDate } from '../../utils/formatDate'
 import { formatCount } from '../../utils/formatCount'
 import { allowedHours, authMethod } from './cyberArkApplicationFormat'
+import ReportExportButtons from '../../components/ReportExportButtons.vue'
 
 const props = defineProps({ appKey: { type: [String, Number], required: true } })
 const { t } = useI18n()
@@ -85,26 +86,29 @@ watch(() => props.appKey, load, { immediate: true })
         <h3>{{ t('reports.cyberArkApplicationDetail.safesTitle') }}</h3>
         <p>{{ t('reports.cyberArkApplicationDetail.safesSummary', { accounts: formatCount(detail.application.accountCount), safes: formatCount(detail.application.safeCount) }) }}</p>
         <p v-if="detail.safes.length === 0">{{ t('reports.cyberArkApplicationDetail.noSafes') }}</p>
-        <table v-else>
-          <thead>
-            <tr>
-              <th>{{ t('reports.cyberArkApplicationDetail.colSafe') }}</th>
-              <th>{{ t('reports.cyberArkApplicationDetail.colAccounts') }}</th>
-              <th>{{ t('reports.cyberArkApplicationDetail.colHighestRisk') }}</th>
-              <th>{{ t('reports.cyberArkApplicationDetail.colHow') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="safe in detail.safes" :key="safe.safeKey">
-              <td><router-link :to="{ name: 'safe-detail', params: { safeKey: safe.safeKey } }">{{ safe.safeName }}</router-link></td>
-              <td>
-                <router-link :to="{ name: 'account-progress-list', query: { safe: String(safe.safeKey) } }">{{ formatCount(safe.accountCount) }}</router-link>
-              </td>
-              <td>{{ safe.highestRiskScore ?? '' }}</td>
-              <td>{{ safe.accessPaths }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <template v-else>
+          <ReportExportButtons :path="`/api/reports/cyberark-applications/${encodeURIComponent(appKey)}/safes/export`" />
+          <table>
+            <thead>
+              <tr>
+                <th>{{ t('reports.cyberArkApplicationDetail.colSafe') }}</th>
+                <th>{{ t('reports.cyberArkApplicationDetail.colAccounts') }}</th>
+                <th>{{ t('reports.cyberArkApplicationDetail.colHighestRisk') }}</th>
+                <th>{{ t('reports.cyberArkApplicationDetail.colHow') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="safe in detail.safes" :key="safe.safeKey">
+                <td><router-link :to="{ name: 'safe-detail', params: { safeKey: safe.safeKey } }">{{ safe.safeName }}</router-link></td>
+                <td>
+                  <router-link :to="{ name: 'account-progress-list', query: { safe: String(safe.safeKey) } }">{{ formatCount(safe.accountCount) }}</router-link>
+                </td>
+                <td>{{ safe.highestRiskScore ?? '' }}</td>
+                <td>{{ safe.accessPaths }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </template>
       </section>
     </template>
   </div>
