@@ -1,0 +1,172 @@
+# BlueTrack: Feature Gaps Plan
+
+> **Stage: Planning.** The plan for the gaps found in the 2026-12-18 review of the code (two code surveys, the main claims checked by hand) and the user's answers of 2026-12-19 (D-418). Items keep the review's numbers (1 to 23), which the user answered by. When an item ships, record it in its `Design_` doc, give it its own `D-n`, and mark it **Done** in the order table below; when all are done, rename this file `Archive_Planning_Feature-Gaps.md`.
+
+## Decisions already made (the user, 2026-12-19)
+
+| # | Item | Answer |
+|---|---|---|
+| 1 | Two-step exception approval | Configurable number of approvals: 0, 1, 2 or 3; **default 1**. |
+| 2 | Exceptions that expire | A setting for when the reminder email goes out; the customer chooses what happens at expiry, e.g. status **Rejected** with reason **Expiration**. |
+| 3 | Limiting what a user can see | Scope by Safe permissions pulled from the PVWA; Auditors and admins need roles that see everything. Options below; **awaiting the user's choice**. |
+| 4 | Owners | Owners aren't necessarily BlueTrack users, but they are in the company directory (AD, Entra ID). |
+| 5 | Scheduled report delivery | Needed. |
+| 6 | Ticketing integration | Future use case; not planned now (backlog). |
+| 7 | Program goals and forecast | Needed. |
+| 8 | A Safes list page | Needed. |
+| 9 | One record's change history | Needed. |
+| 10 | Changing CyberArk | **No: BlueTrack is only for reporting.** It never writes to CyberArk. |
+| 11 | Backlog items (Privilege Cloud Direct, PSM for Privilege Cloud, discovered-data page, Bulk Onboarding import) | Needed. |
+| 12 | Exports | Add them where needed. |
+| 13 | Notifications | Needed. |
+| 14 | Exception worklists | Needed. |
+| 15 | Correcting records | An exception can be edited until it's approved; **any edit removes the approvals it has**. The admin lists without edit get one. |
+| 16 | Dashboard and KPI filters | Needed. |
+| 17 | Links between pages | Needed; design them from the flow an analyst follows. |
+| 18 | Saved views, column chooser | Needed. |
+| 19 | A schedule per data feed | Needed. |
+| 20 | Monitoring | Needed. |
+| 21 | Safe Access Policies | May need to be expanded (proposal below). |
+| 22 | API-key limits (doc and code disagree) | Options below; **awaiting the user's choice**. |
+| 23 | Backlog cleanup | Done with this plan. |
+
+## Order
+
+Small, consistent changes first (they touch many pages but carry little risk), then the exception lifecycle (the biggest control gap), then notifications that build on it, then access and ownership, then the reporting features that build on saved views and scoping. Items 22 and 3 wait for the user's choice; if it comes earlier, they move up to right after step 7.
+
+| Step | Item | Piece | Depends on | Status |
+|---|---|---|---|---|
+| 1 | 12 | Exports on every list and report that lacks one | | |
+| 2 | 14 | Exception worklists: filter, sort, paging, export | 12 | |
+| 3 | 15 | Edit for Group Role Mapping, Break Glass Accounts, API Client Mappings | | |
+| 4 | 8 | Safes list page | 12 | |
+| 5 | 17 | The analyst's flow: links, back to the filtered list, next and previous | 8 | |
+| 6 | 1, 15 | Exception approvals (0 to 3) and edit until approved | | |
+| 7 | 2 | Exception reminders and what happens at expiry | 6 | |
+| 8 | 13 | Notifications: failures, exception events, digests, a webhook channel | 6, 7 | |
+| 9 | 20 | Monitoring: status-only health endpoint, backup results | 8 | |
+| 10 | 19 | A schedule per data feed | | |
+| 11 | 22 | API-key limits | the user's choice | |
+| 12 | 3 | Scoping by Safe permissions; Auditor and admin roles | the user's choice | |
+| 13 | 4 | Owners from the directory | | |
+| 14 | 16 | Dashboard and KPI filters, period comparison | 12 (scope) | |
+| 15 | 18 | Saved views and column chooser | | |
+| 16 | 9 | One record's change history | | |
+| 17 | 7 | Program goals and forecast | 16 | |
+| 18 | 5 | Scheduled report delivery | 18, 12 | |
+| 19 | 11 | What each source discovered; Privilege Cloud Direct and PSM; Bulk Onboarding | a Privilege Cloud lab tenant; the customer's answer | |
+| 20 | 21 | Safe Access Policies: more than first match | the customer's example | |
+
+## Items
+
+### 12. Exports (step 1)
+Add CSV and Excel export, with the page's current filters and sort, through the shared `ReportExportButtons` and an `/export` endpoint like the others:
+- **Lists:** Targets, Access Groups, Risk Exceptions, Applications (Admin > Application Mapping). Where the list has an import, the export uses the import template's columns, so a file can be exported, changed and imported back.
+- **Reports:** CyberArk Applications (and an AppID's Safes), Safe Access, DNA Accounts.
+- Later steps add theirs as they're built: the worklists (14), Safes (8).
+
+### 14. Exception worklists (step 2)
+The approval and overdue worklists get the overdue report's filter, sort, paging and export. After step 6 the approval worklist lists the exceptions waiting for the signed-in user's approval.
+
+### 15. Correcting records (steps 3 and 6)
+- **Step 3:** edit pages for Group Role Mapping, Break Glass Accounts and API Client Mappings (today create and delete only), audited like the others.
+- **Step 6:** a Pending exception can be edited by its requester or anyone with ApproveExceptions; any edit clears its approvals (audited, and the approvers are told, step 8). An Active exception stays as today: extend review or revoke.
+
+### 8. Safes list (step 4)
+`/safes`: Safe name, Application, number of accounts, highest risk score, CPM, number of members, Safe Access Policy result; filter, sort, paging, export; each row opens the Safe's page.
+
+### 17. The analyst's flow (step 5)
+Walk the flow first and write it into `Design_Application-Structure.md`: Dashboard KPI, then the filtered Accounts list, an account, its Safe, Target, Application, exception, and back. Then add what's missing:
+- Account to its exception; Safe to its Application; Access Group to its targets and members; Safe Access report to the Safe; SoD report to the exception and the account; a report's names to their pages throughout.
+- "Back to the list" keeps the list's filters and page (they're in the address already); next and previous record on a detail page opened from a list.
+
+### 1 and 15. Exception approvals (step 6)
+- Setting **Approvals required**, 0 to 3, default 1 (with the other exception settings). 0 keeps today's behaviour: a new exception is Active at once.
+- New statuses **Pending** and **Rejected** (with a reason: *Rejected by approver* or *Expiration*). A new exception is Pending until it has the required number of approvals, each from a different user with ApproveExceptions who isn't the requester; then Active, with the date of the last approval. An approver can reject with a comment.
+- The number required is stored on each exception when it's requested, so changing the setting doesn't change exceptions already waiting.
+- Only an Active exception can be linked to an account for Risk Accepted or Excluded (D-77, unchanged).
+- Imported exceptions (D-183) were approved in another tool and stay Active on import.
+
+### 2. Reminders and expiry (step 7)
+- Settings: **remind before the review date** (a list of days, e.g. 30, 7, 1; extends today's single `OwnerReminderDays`) and who gets the reminder (requester, approvers, Application owner, a notification list); the time it goes out is the daily digest time that exists today.
+- Setting **at expiry**, applied after a grace period of N days past the review date:
+  - *Notify only* (today's behaviour);
+  - *Reject*: status Rejected, reason Expiration; each linked account's Risk Accepted or Excluded status changes to a status the customer chooses, and the link is removed. Audited and emailed.
+- The unused `Expired` status in `web.dim_exception_status` is retired in favour of Rejected with reason Expiration (old filters mapped).
+
+### 13. Notifications (step 8)
+- **Failures:** a data feed, a scheduled backup, an AD discovery run or a DNA import that fails.
+- **Exceptions:** requested (to approvers), approved, rejected, edited (approvals cleared), expiring, expired.
+- **Digests:** accounts past their target remediation date; Safes newly failing their Safe Access Policy.
+- **Recipients by Application or Safe:** a recipient can be limited to chosen Applications.
+- **A webhook channel** beside email (a JSON POST to a URL kept in the Secrets Store). Teams and Slack message formats are checked against their current documentation when this is built.
+
+### 20. Monitoring (step 9)
+- A status-only health endpoint for load balancers and monitoring: `Healthy` or `Unhealthy`, no detail, with a setting to turn it off. The detailed checks stay on the signed-in Deployment page (D-96).
+- The backup check reports the last scheduled backup's result and age, not only the folder's permissions; a failed or missing backup is a warning and an email (step 8).
+- Optional: `RESTORE VERIFYONLY` on the newest backup after it's written.
+
+### 19. A schedule per data feed (step 10)
+Each feed gets its own time (or times, or an interval); `DataFeedRunTime` stays as the default for feeds that don't set one.
+
+### 22. API-key limits (step 11): options
+
+Today a key gets its role's permissions minus nine that are never granted (`ApiAccessRules.NeverGranted`) and can't be given the Admin role. `Design_API-Access.md` says keys can't reach Admin pages at all, which the code doesn't enforce: a key can, for example, start a pull or a data feed (`ManageDataSources`).
+
+| Option | What a key can do | Security effect |
+|---|---|---|
+| A. Make the code match the doc: no admin permission at all | Read data, edit records its role allows; no settings, sources, feeds or pulls | Smallest damage from a leaked key. Breaks any automation that starts a pull or a feed. |
+| B. Keep the code, correct the doc | Everything its role can, except the nine | A leaked key tied to a broad role can change data sources and settings outside the nine. Relies on the admin choosing a narrow role. |
+| C. **Per-key permissions** (recommended) | Chosen when the key is made: a subset of its role's permissions (never the nine); read-only by default | Least privilege per caller; a leak exposes only what that caller needed. Small UI and table change; existing keys keep their current rights until edited. |
+| D. Read-only keys only | View permissions only | Safest; no writes by script at all. Rules out imports and starting pulls by script. |
+
+### 3. Scoping by Safe permissions (step 12): options
+
+**Roles (suggested).** The seeded roles are Admin, Viewer, Analyst, Approver and Auditor (today: the Audit Log only). Proposed:
+- **Admin:** every permission, sees everything (unscoped).
+- **Auditor:** read-only, sees everything (unscoped): every page, report and export, the Audit Log and the settings, no changes. Replaces today's Audit-Log-only Auditor (or a new role beside it).
+- **PAM Team:** today's Approver, unscoped: works across all Safes.
+- **Application Owner / Analyst:** scoped: sees and edits only what their Safe permissions reach.
+- A role gets a **Sees all data** switch; every other role is scoped.
+
+**What scoping is based on:**
+
+| Option | How a scoped user's data is found | For | Against |
+|---|---|---|---|
+| A. **Safe membership from the PVWA** (recommended) | The Safes the user is a member of, directly, through a Vault group or through a directory group (already pulled for "Who can use this account", from Self-Hosted Direct's Safe members and Privilege Cloud's entitlements), with a chosen permission (e.g. List accounts); their accounts, targets and exceptions follow | No upkeep in BlueTrack; matches CyberArk | Safe membership isn't ownership; PAM admins are members of every Safe (give them an unscoped role); changes show after the next pull |
+| B. Application assignment in BlueTrack | The Applications a user (or directory group) is assigned to, and their Safes | Matches ownership | Someone has to keep the assignments |
+| C. Both (union) | Either rule grants | Covers Safes without an Application | Two places to check when access looks wrong |
+
+Scoping applies everywhere data is read: lists, reports, exports, the dashboard, API keys (by their role) and scheduled reports (by the subscriber).
+
+### 4. Owners from the directory (step 13)
+- Owner picked from the directory: the LDAP domains already set up for AD discovery, and Entra ID through Microsoft Graph (a new integration: its app registration and permissions are checked against Microsoft's documentation when built).
+- Stored: display name, UPN, email, directory object ID and which directory. The free-text `OwnerName` stays for imports and is matched to the directory where it can be.
+- Uses: emails to the owner (step 8's recipients), a **My accounts** filter for a BlueTrack user whose UPN matches, owner columns in exports and imports.
+
+### 16. Dashboard and KPIs (step 14)
+Filters on the dashboard and KPI Summary: Application, business unit, Safe, tag, owner. KPI breakdown by Application or business unit. Comparison with 7 or 30 days earlier, from `fact_account_progress_history`. The Accounts list gets Application and business unit filters.
+
+### 18. Saved views and column chooser (step 15)
+Per user, per list: save the current filters, sort and columns under a name; optionally share a view with everyone; choose and order columns, remembered per user. Stored server-side.
+
+### 9. One record's change history (step 16)
+The Audit Log filters by record (entity and key). A **History** tab on Account, Target, Access Group, Exception, Application and Safe pages lists who changed what, with before and after values, from the audit log.
+
+### 7. Program goals and forecast (step 17)
+Goals: a target share of accounts at a stage or status by a date, overall or per Application or business unit. Trends shows the goal line, the actual, the pace (over the last N weeks) and the projected completion date; the dashboard shows each goal as on track or at risk.
+
+### 5. Scheduled report delivery (step 18)
+Subscriptions: a report or saved view, a format (CSV or Excel), a schedule (daily, weekly, monthly, a time), recipients. The report runs with the rights and scope of the user who made the subscription. Size limit on attachments; a link instead when it's over.
+
+### 11. Backlog items (step 19)
+- **What each source discovered:** a page per source run (LDAP objects found, a pull's accounts, Safes and members), like DNA's.
+- **Privilege Cloud Direct and PSM for Privilege Cloud:** need a Privilege Cloud lab tenant and its API sign-in (backlog).
+- **Bulk Onboarding Template import:** waiting on the customer's answer (backlog).
+
+### 21. Safe Access Policies (step 20): proposal
+A setting for how policies combine: *first match* (today), *all matching must pass*, or *any matching passes*; the report shows every policy that applies to a Safe and which failed; rule templates. Waiting on the customer's example Safe to confirm which mode they expect.
+
+## Not planned
+- **6. Ticketing (ServiceNow, Jira):** future; kept in the backlog.
+- **10. Changing CyberArk:** BlueTrack is reporting-only (D-418).
