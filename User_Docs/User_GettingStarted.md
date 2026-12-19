@@ -50,7 +50,7 @@ The usual flow looks like this:
 
 Open the BlueTrack address your administrator gave you, such as `https://<server>/`. Depending on how your organization set it up, you're signed in with your Windows account straight away, or sent to your organization's sign-in page and back. If the **Sign in** page lists several methods (one box each), choose yours. You start on **Home**, which has a card for each area you can open and, on the Accounts and Exceptions cards, how many items need action.
 
-The top navigation has **Home**, **Dashboard**, **Access Groups**, **Accounts**, **Exceptions**, **Targets**, **Reports** and **Admin**, and marks the area you're in. On a narrow screen it wraps onto more lines. Your name is on the right. Its menu has **Profile & Preferences**, **About** (BlueTrack's version) and **Sign out**.
+The top navigation has **Home**, **Dashboard**, **Access Groups**, **Accounts**, **Exceptions**, **Targets**, **Reports**, **Admin** and **Help** (these guides, searchable), and marks the area you're in. On a narrow screen it wraps onto more lines. Your name is on the right. Its menu has **Profile & Preferences**, **About** (BlueTrack's version) and **Sign out**.
 
 ### Roles decide what you see
 

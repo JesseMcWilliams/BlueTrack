@@ -6,6 +6,7 @@
   },
   "nav": {
     "ariaLabel": "Primary",
+    "help": "Help",
     "home": "Home",
     "dashboard": "Dashboard",
     "accessGroups": "Access Groups",
@@ -19,6 +20,7 @@
     "ariaLabel": "Breadcrumb"
   },
   "routes": {
+    "help": "Help",
     "login": "Login",
     "loginProvider": "Login",
     "dashboard": "Dashboard",

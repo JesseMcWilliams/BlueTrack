@@ -40,7 +40,8 @@ const NAV_SECTIONS = [
   ['exceptions', /^\/exceptions(\/|$)/],
   ['targets', /^\/targets(\/|$)/],
   ['reports', /^\/reports(\/|$)/],
-  ['admin', /^\/admin(\/|$)/]
+  ['admin', /^\/admin(\/|$)/],
+  ['help', /^\/help(\/|$)/]
 ]
 const currentSection = computed(() => {
   if (route.path === '/') return 'home'
@@ -144,6 +145,8 @@ onMounted(async () => {
       <router-link v-if="canOpenReports" :to="{ name: 'reports' }" :class="navClass('reports')">{{ t('shell.nav.reports') }}</router-link>
       <router-link v-if="canOpenAdmin" :to="{ name: 'admin' }" :class="navClass('admin')">{{ t('shell.nav.admin') }}</router-link>
       </template>
+      <!-- D-415 -->
+      <router-link v-if="signedIn" :to="{ name: 'help' }" :class="navClass('help')">{{ t('shell.nav.help') }}</router-link>
       <UserMenu v-if="rights.authenticated" />
     </nav>
     <!-- D-330: Home's trail would be "Home" alone, and the sign-in page's leads back to it. -->

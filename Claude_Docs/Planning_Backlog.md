@@ -18,7 +18,6 @@ Raw requests from a customer, checked against the code on 2026-12-16 (v1.5.5 and
 - **A page of what each source discovered**: raw LDAP objects and a pull's data (DNA has one).
 - **Pending (discovered) accounts**: Direct skips them on purpose. Check in the PVWA docs whether REST returns them before promising.
 - **Bulk Onboarding Template import**: asked the customer what it should do.
-- **Searchable help**: no in-app help; the docs are Markdown and Word files.
 
 ## From the requirements review (2026-10-21)
 Gaps against the original design (commit f0561ce) and the Blueprint theme. Built from that review: Progress Rules (D-283), editable stages (D-284), rejected sign-in logging (D-285), the SAML certificate reminder (D-287); step-up MFA is left to the SSO provider (D-286).

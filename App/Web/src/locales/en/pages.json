@@ -9,6 +9,18 @@
     "done": "Read {rows} rows: {updated} accounts changed, {unchanged} already as the file says, {problems} not applied.",
     "problem": "Row {row}: {reason}"
   },
+  "help": {
+    "title": "Help",
+    "searchLabel": "Search the help:",
+    "searchPlaceholder": "For example: risk exception approval",
+    "resultsLabel": "Search results",
+    "noResults": "Nothing in the help has all of those words. Try fewer or other words.",
+    "resultCount": "{count} sections found, best first.",
+    "docsLabel": "Help documents",
+    "userDocs": "Using BlueTrack",
+    "adminDocs": "Administering BlueTrack",
+    "notFound": "There's no such help page."
+  },
   "safeDetail": {
     "loadFailed": "Couldn't load the Safe: {error}",
     "notFound": "There is no Safe with this key.",

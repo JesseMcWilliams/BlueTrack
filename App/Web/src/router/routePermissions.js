@@ -102,9 +102,9 @@ export function canOpenAdmin(rights) {
   return ADMIN_SECTIONS.some(s => rights.hasPermission(s.permission))
 }
 
-// Pages a user with no permissions may still open: signing in, the profile (it shows their roles), and the two
-// pages that explain.
-const OPEN_TO_ANYONE = ['login', 'login-provider', 'my-profile', 'access-denied', 'no-access']
+// Pages a user with no permissions may still open: signing in, the profile (it shows their roles), the two pages
+// that explain, and Help (D-415).
+const OPEN_TO_ANYONE = ['login', 'login-provider', 'my-profile', 'access-denied', 'no-access', 'help']
 
 /**
  * Where the router should send a signed-in user instead of `to`, or null to let them through.

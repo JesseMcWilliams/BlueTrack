@@ -63,6 +63,14 @@ const routes = [
     meta: { breadcrumb: 'shell.routes.accountProgressBulkEdit', breadcrumbParent: 'account-progress-list' },
     component: () => import('../views/AccountProgressBulkEdit.vue')
   },
+  // D-415: Help, the user documentation, searchable; :doc is a document's file name without .md.
+  {
+    path: '/help/:doc?',
+    name: 'help',
+    meta: { breadcrumb: 'shell.routes.help' },
+    component: () => import('../views/Help.vue'),
+    props: true
+  },
   // D-308: one Safe's page (its application, flags and accounts).
   {
     path: '/safes/:safeKey',
