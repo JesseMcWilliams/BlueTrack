@@ -145,6 +145,7 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 | Web | @vue/devtools-api | ^8.2.1 | Required peer of Pinia 4 (D-396) |
 | Web | chart.js | ^4.5.1 | Canvas charts on Reports > Trends (D-221). MIT. Brings `@kurkle/color` (MIT) |
 | Web | vue-chartjs | ^5.3.4 | Vue components for Chart.js (D-221). MIT. Peer: chart.js ^4.1.1, vue ^3 |
+| Web | markdown-it | ^15.1.1 | Renders the user documentation on the Help page (D-415), raw HTML off. MIT. Brings `mdurl`, `uc.micro`, `linkify-it`, `punycode.js` (MIT), `entities` (BSD-2-Clause) and `argparse` (PSF-2.0, used only by its command line, not bundled) |
 | Web | vue-i18n | ^11.5.2 | UI text localization (D-227, `Design_Localization.md`). MIT. Brings `@intlify/core-base`, `@intlify/message-compiler`, `@intlify/shared`, `@intlify/devtools-types` (11.4.14, MIT) and `@vue/devtools-api` 6.6.4 (MIT) |
 | Web (dev) | vite | ^8.4.4 | Dev server / build |
 | Web (dev) | @vitejs/plugin-vue | ^6.1.2 | Vue SFC compilation under Vite |

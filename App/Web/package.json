@@ -12,6 +12,7 @@
   "dependencies": {
     "@vue/devtools-api": "^8.2.1",
     "chart.js": "^4.5.1",
+    "markdown-it": "^15.1.1",
     "pinia": "^4.1.1",
     "vue": "^3.5.48",
     "vue-chartjs": "^5.3.4",

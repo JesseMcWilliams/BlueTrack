@@ -79,6 +79,9 @@ export default defineConfig({
     __INTLIFY_DROP_MESSAGE_COMPILER__: false,
     __INTLIFY_PROD_DEVTOOLS__: false
   },
+  // D-415: the Help page's chunk is the user documentation (User_Docs/*.md, about 0.55 MB of text, 0.22 MB gzipped),
+  // loaded only when Help opens; the warning would otherwise show in every install log.
+  build: { chunkSizeWarningLimit: 800 },
   server: { proxy: devApiProxy },
   preview: { proxy: e2eApiProxy }
 })
