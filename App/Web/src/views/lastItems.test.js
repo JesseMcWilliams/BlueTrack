@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import RiskExceptionsApprovalWorklist from './RiskExceptionsApprovalWorklist.vue'
 import TargetsBulkImport from './TargetsBulkImport.vue'
+import { useRightsStore } from '../stores/rights'
 
 // UI review W3-6 (the worklist links the account), W3-7 (the worklist says why there is no pending state) and W4-5
 // (an import's pending matches link to their queue).
@@ -26,10 +27,11 @@ describe('last review items', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('the approval worklist links an account-scoped exception to its account, and explains its purpose', async () => {
-    globalThis.fetch = vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([
+    globalThis.fetch = vi.fn(() => Promise.resolve({ ok: true, status: 200, headers: { get: () => '2' }, json: () => Promise.resolve([
       { exceptionKey: 1, exceptionID: 'EX-1', scopeType: 'Account', scopeName: 'svc_pay', accountKey: 41, justification: 'x', approvedByName: 'Pat', reviewDate: '2026-12-01' },
       { exceptionKey: 2, exceptionID: 'EX-2', scopeType: 'Application', scopeName: 'Payroll', applicationKey: 3, justification: 'y', approvedByName: 'Pat', reviewDate: '2026-12-01' }
     ]) }))
+    useRightsStore().permissionNames = ['ApproveExceptions']   // D-421: the shared worklist checks it
     const wrapper = mount(RiskExceptionsApprovalWorklist, { global: { plugins: [makeRouter()] } })
     await flushPromises()
 

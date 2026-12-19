@@ -20,7 +20,8 @@
 - **Bulk actions** — tick **Select exceptions for bulk actions**, select exceptions, then **Extend review…** (a new review date for all of them) or **Revoke…** (needs a reason). Exceptions that aren't Active are skipped and listed.
 - **Importing from another tool** — **Bulk Actions** opens a CSV import for exceptions approved elsewhere: **Download template**, fill it, then **Import**. Each row gets a new BlueTrack Exception ID and keeps its source tool, ID and link; it can also link an account exception to its account. See `User_Guide.md`, "Importing exceptions approved in another tool".
 - **Approval Worklist** (`Exceptions > Approval Worklist`) — every currently-Active exception.
-- **Overdue Reviews** (`Exceptions > Overdue Reviews`) — Active exceptions past their Review Date.
+- **Overdue Reviews** (`Exceptions > Overdue Reviews`) — Active exceptions past their Review Date, oldest first.
+- Both worklists can be filtered by Scope, sorted by column, paged and exported (**Export CSV** / **Export Excel**).
 
 ## Linking an exception to an account
 

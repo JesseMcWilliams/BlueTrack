@@ -11,6 +11,8 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Changed
 
+- **Filter, sort, page and export the exception worklists.** Exceptions > Approval Worklist and Overdue Reviews now have the Scope filter, sortable columns (shift-click a second column to add it), pages, and **Export CSV** and **Export Excel**, like the Exceptions list. Overdue Reviews starts with the oldest review date first. (Exceptions)
+
 ### Fixed
 
 - **No false keep-alive warning when installing or upgrading, again.** On some servers (seen on Windows Server 2019) the installer could warn that the keep-alive task "did not run within 2 minutes" when it had run and worked, because Windows reported the wrong time for the run. The installer now reads the time another way. Nothing to do: the task itself was working. (Installation)
