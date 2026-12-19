@@ -3,6 +3,7 @@
 // status, so they get the list's scope filter, sort, paging and export. Each page passes its status, its own text
 // (already translated, so every key stays greppable in the page), whether to show Approved By, the sort it starts
 // with, and the permission it needs (shown as noPermission without it; the API still enforces its own).
+import RecordLink from './RecordLink.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRightsStore } from '../stores/rights'
@@ -160,7 +161,7 @@ onMounted(load)
             <td>
               {{ exception.scopeType }}:
               <router-link v-if="exception.accountKey" :to="{ name: 'account-progress-detail', params: { accountKey: exception.accountKey } }">{{ exception.scopeName }}</router-link>
-              <template v-else>{{ exception.scopeName }}</template>
+              <RecordLink v-else kind="application" :record-key="exception.applicationKey ?? null" :label="exception.scopeName" />
             </td>
             <td v-if="showApprovedBy">{{ exception.approvedByName }}</td>
             <td>{{ formatDate(exception.reviewDate) }}</td>

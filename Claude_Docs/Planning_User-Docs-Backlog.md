@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-19 | Record names link to their pages across lists, reports and detail pages (D-424) | User_Guide.md (Getting Around): done; release notes: done |
 | 2026-12-19 | The Safes list at `/safes`, top nav **Safes** (D-423) | User_Guide.md (Getting Around; Safes): done; release notes: done |
 | 2026-12-19 | Edit Group → Role Mappings (role), break-glass accounts (name, notes) and API client mappings (role, order, name) (D-422) | Admin_SettingsReference.md (Break-glass accounts, Group → Role Mapping): done; Admin_SettingsReference_Notifications.md (API client mappings): done; Admin_Configuration.md: done; release notes: done |
 | 2026-12-19 | Exception worklists get the Scope filter, sort, paging and export (D-421) | User_Guide.md (Risk Exceptions, Worklists): done; User_Approver.md: done; release notes: done |

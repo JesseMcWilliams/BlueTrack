@@ -2,6 +2,7 @@
 // D-186: GET /api/reports/decom-safes (web.vw_decom_safe) -- safes whose
 // name matches the safe decommission pattern on Global Application
 // Configuration. Ignored safes aren't listed. Read-only, no permission gate.
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, onMounted } from 'vue'
 import { formatCount } from '../../utils/formatCount'
 import { useRightsStore } from '../../stores/rights'
@@ -48,7 +49,7 @@ onMounted(async () => {
       </thead>
       <tbody>
         <tr v-for="item in items" :key="item.safeKey">
-          <td>{{ item.safeName }}</td>
+          <td><RecordLink kind="safe" :record-key="item.safeKey" :label="item.safeName" /></td>
           <td>{{ item.sourceSystemName }}</td>
           <td>
             <router-link v-if="item.applicationKey && item.applicationName && rights.hasPermission('CurateApplicationMapping')" :to="{ name: 'admin-application-edit', params: { applicationKey: item.applicationKey } }">{{ item.applicationName }}</router-link>

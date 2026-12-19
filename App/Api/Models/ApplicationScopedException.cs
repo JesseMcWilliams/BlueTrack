@@ -9,6 +9,7 @@ namespace BlueTrack.Api.Models;
 /// </summary>
 public sealed class ApplicationScopedException
 {
+    public int ExceptionKey { get; init; }   // D-424: the link to the exception
     public required string ExceptionID { get; init; }
     public int ApplicationKey { get; init; }
     public required string ApplicationName { get; init; }

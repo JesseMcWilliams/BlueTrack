@@ -24,6 +24,7 @@
 // D-407: the target's accounts (web.account_target_map: from the account's address, an import or a feed), the first
 // ACCOUNTS_SHOWN of them, with a link to all of them on Accounts (?target=), as a Safe's page does (D-308).
 import { ref, computed, onMounted } from 'vue'
+import RecordLink from '../components/RecordLink.vue'
 import { useRouter } from 'vue-router'
 import { useListStateStore } from '../stores/listState'
 import { flash, savedMessage } from '../composables/useFlash'
@@ -332,7 +333,7 @@ function cancel() {
                 <tr v-for="account in accounts" :key="account.accountKey">
                   <td><router-link :to="{ name: 'account-progress-detail', params: { accountKey: account.accountKey } }">{{ account.userName || account.accountName }}</router-link></td>
                   <td>{{ account.address }}</td>
-                  <td>{{ account.safeName }}</td>
+                  <td><RecordLink kind="safe" :record-key="account.safeKey" :label="account.safeName" /></td>
                   <td>{{ account.stageName }}</td>
                   <td>{{ account.statusName }}</td>
                 </tr>

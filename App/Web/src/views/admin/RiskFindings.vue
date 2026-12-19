@@ -2,6 +2,7 @@
 // D-349: Admin > Risk Score, Findings: what raises risk scores now, one row per kind of finding and target or account,
 // with how many DNA rows gave it. Names only; a hard-coded credential's file and line are on Reports > DNA Hard-Coded
 // Credentials (ViewDnaSensitiveColumns). Refresh rebuilds them from the DNA data now (a DNA import does it too).
+import RecordLink from '../../components/RecordLink.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EmptyListMessage from '../../components/EmptyListMessage.vue'
@@ -95,7 +96,7 @@ const shown = computed(() => (typeFilter.value ? findings.value.filter(f => f.fi
                 {{ t('admin.riskFindings.account') }}
                 <router-link :to="{ name: 'account-progress-detail', params: { accountKey: f.accountKey } }">{{ f.userName ?? f.accountName }}</router-link>
                 <template v-if="f.address">{{ ' ' + t('admin.riskFindings.at', { address: f.address }) }}</template>
-                <template v-if="f.safeName"><br /><small>{{ f.safeName }}</small></template>
+                <template v-if="f.safeName"><br /><small><RecordLink kind="safe" :record-key="f.safeKey" :label="f.safeName" /></small></template>
               </template>
             </td>
             <td>{{ formatCount(f.findingCount) }}</td>

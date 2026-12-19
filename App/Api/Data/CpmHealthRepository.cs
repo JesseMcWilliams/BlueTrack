@@ -7,7 +7,7 @@ namespace BlueTrack.Api.Data;
 public sealed class CpmHealthRepository(IDbConnectionFactory connectionFactory)
 {
     private const string Columns = """
-        AccountKey, AccountName, UserName, Address, SafeName, PlatformID AS PlatformId, SourceSystemName, CPMStatus, CpmFailureSince,
+        AccountKey, AccountName, UserName, Address, (SELECT fa.SafeKey FROM dbo.fact_account fa WHERE fa.AccountKey = v.AccountKey) AS SafeKey, SafeName, PlatformID AS PlatformId, SourceSystemName, CPMStatus, CpmFailureSince,
         AutoManaged, ManualReason, LastCPMAction, LastCPMActionResult, LastCPMActionTime, LastVerifiedDate, LastReconciledDate,
         LastCPMModifiedDate, OwnerName, StageName, StatusName
         """;
@@ -17,7 +17,7 @@ public sealed class CpmHealthRepository(IDbConnectionFactory connectionFactory)
     {
         using var connection = connectionFactory.Create();
         return (await connection.QueryAsync<CpmHealthRow>(
-            $"SELECT {Columns} FROM dbo.vw_cpm_health ORDER BY CpmFailureSince, AccountName, AccountKey")).ToList();
+            $"SELECT {Columns} FROM dbo.vw_cpm_health v ORDER BY CpmFailureSince, AccountName, AccountKey")).ToList();
     }
 
     /// <summary>
@@ -32,7 +32,7 @@ public sealed class CpmHealthRepository(IDbConnectionFactory connectionFactory)
                 (SELECT MAX(nl.SentDate) FROM web.notification_log nl
                  JOIN web.dim_notification_type nt ON nt.NotificationTypeKey = nl.NotificationTypeKey AND nt.NotificationTypeName = 'CpmHealth'),
                 DATEADD(DAY, -1, SYSUTCDATETIME()));
-            SELECT {Columns} FROM dbo.vw_cpm_health WHERE CpmFailureSince > @Since ORDER BY AccountName, AccountKey
+            SELECT {Columns} FROM dbo.vw_cpm_health v WHERE CpmFailureSince > @Since ORDER BY AccountName, AccountKey
             """)).ToList();
     }
 }

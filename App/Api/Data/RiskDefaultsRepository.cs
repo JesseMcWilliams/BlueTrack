@@ -132,7 +132,7 @@ public sealed class RiskDefaultsRepository(IDbConnectionFactory connectionFactor
         using var connection = connectionFactory.Create();
         return (await connection.QueryAsync<RiskFindingRow>("""
             SELECT TOP (@max) f.FindingType, ft.DisplayName AS FindingName, ft.RiskValue, ft.IsEnabled,
-                   f.TargetKey, t.TargetName, f.AccountKey, fa.AccountName, fa.UserName, fa.Address, s.SafeName, f.FindingCount
+                   f.TargetKey, t.TargetName, f.AccountKey, fa.AccountName, fa.UserName, fa.Address, s.SafeKey, s.SafeName, f.FindingCount
             FROM (SELECT FindingType, TargetKey, AccountKey, COUNT(*) AS FindingCount
                   FROM web.risk_finding GROUP BY FindingType, TargetKey, AccountKey) f
             JOIN web.risk_finding_type ft ON ft.FindingType = f.FindingType
@@ -230,6 +230,7 @@ public sealed class RiskFindingRow
     public string? AccountName { get; init; }
     public string? UserName { get; init; }
     public string? Address { get; init; }
+    public int? SafeKey { get; init; }   // D-424: the link to the Safe
     public string? SafeName { get; init; }
     public int FindingCount { get; init; }
 }

@@ -40,7 +40,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 2 | 14 | Exception worklists: filter, sort, paging, export | 12 | **Done** (D-421) |
 | 3 | 15 | Edit for Group Role Mapping, Break Glass Accounts, API Client Mappings | | **Done** (D-422) |
 | 4 | 8 | Safes list page | 12 | **Done** (D-423) |
-| 5 | 17 | The analyst's flow: links, back to the filtered list, next and previous | 8 | |
+| 5 | 17 | The analyst's flow: links, back to the filtered list, next and previous | 8 | Links done (D-424); Access Group targets and members, next and previous, the write-up next |
 | 6 | 1, 15 | Exception approvals (0 to 3) and edit until approved | | |
 | 7 | 2 | Exception reminders and what happens at expiry | 1 | |
 | 8 | 22 | API-key limits: per-key permissions | | |

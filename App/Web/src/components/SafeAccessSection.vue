@@ -5,6 +5,7 @@
 // as a Safe can have many members; the count is in the summary.
 // D-339: direct members are listed one by one; each group that is a member (Vault or AD) is one row with the rights it
 // gives, which opens to list its members. A group whose AD members weren't read says so instead of disappearing.
+import RecordLink from './RecordLink.vue'
 import { ref, computed, onMounted } from 'vue'
 import { formatUtcDateTime } from '../utils/formatLocale'
 import { useI18n } from 'vue-i18n'
@@ -136,7 +137,7 @@ onMounted(async () => {
       <p v-if="applications.length === 0">{{ t('pages.safeAccess.noApplications') }}</p>
       <ul v-else>
         <li v-for="app in applications" :key="app.cyberArkApplicationKey + '|' + app.accessPath">
-          <router-link :to="{ name: 'reports-cyberark-applications' }">{{ app.appId }}</router-link>
+          <RecordLink kind="cyberArkApplication" :record-key="app.cyberArkApplicationKey" :label="app.appId" />
           <template v-if="app.description"> ({{ app.description }})</template>
           — {{ app.accessPath }}<template v-if="app.disabled"> · {{ t('pages.safeAccess.applicationDisabled') }}</template>
         </li>

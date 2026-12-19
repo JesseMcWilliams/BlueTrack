@@ -2,6 +2,7 @@
 // D-423: the Safes list. Every Safe with its Application, active accounts, highest risk score, CPM, direct members
 // and Safe Access Policy result; filter, sort (shift-click adds a second key), paging and export. The filters, sort
 // and page are kept in the address (useAddressState), and remembered for the way back from a Safe's page.
+import RecordLink from '../components/RecordLink.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTotalCount } from '../composables/useTotalCount'
@@ -212,7 +213,7 @@ onMounted(async () => {
         <tr v-for="safe in safes" :key="safe.safeKey">
           <td><router-link :to="{ name: 'safe-detail', params: { safeKey: safe.safeKey } }">{{ safe.safeName }}</router-link></td>
           <td>{{ safe.source }}</td>
-          <td><template v-if="safe.applicationKey">{{ t('pages.safeDetail.applicationValue', { name: safe.applicationName, code: safe.applicationCode }) }}</template></td>
+          <td><RecordLink v-if="safe.applicationKey" kind="application" :record-key="safe.applicationKey" :label="t('pages.safeDetail.applicationValue', { name: safe.applicationName, code: safe.applicationCode })" /></td>
           <td>{{ safe.accountCount }}</td>
           <td>
             <template v-if="safe.highestRiskScore !== null">{{ safe.highestRiskScore }}<template v-if="safe.highestRiskBandName"> ({{ safe.highestRiskBandName }})</template></template>

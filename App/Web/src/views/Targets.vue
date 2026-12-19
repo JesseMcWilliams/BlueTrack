@@ -36,6 +36,7 @@
 // D-229: a target linked to another (Target Match Review's Link) is hidden
 // unless "Linked targets: Show" is chosen, as Account Progress's linked feed
 // accounts (D-212); a shown one carries a Linked badge to its primary.
+import RecordLink from '../components/RecordLink.vue'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useListStateStore } from '../stores/listState'
@@ -478,7 +479,7 @@ async function remove(item) {
                 :title="t('pages.targets.linkedTitle', { name: item.linkedToTargetName })">{{ t('pages.targets.linkedBadge') }}<span class="visually-hidden">{{ t('pages.targets.linkedHidden', { name: item.linkedToTargetName }) }}</span></router-link>
             </td>
             <td>{{ item.targetTypeDisplayName }}</td>
-            <td>{{ item.applicationName }}</td>
+            <td><RecordLink kind="application" :record-key="item.applicationKey ?? null" :label="item.applicationName ?? ''" /></td>
             <!-- D-408: set by hand, or read from the FQDN (marked). -->
             <td>{{ item.domain }}<span v-if="item.domain && !item.domainName" class="domain-derived" :title="t('pages.targets.domainFromFqdn')"> {{ t('pages.targets.domainFromFqdnMark') }}</span></td>
             <td>{{ formatCount(item.riskScore) }}</td>
