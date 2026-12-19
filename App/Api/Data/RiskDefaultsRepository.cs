@@ -70,6 +70,47 @@ public sealed class RiskDefaultsRepository(IDbConnectionFactory connectionFactor
         return changed > 0;
     }
 
+    public async Task<string> GetActiveRiskAlgorithmAsync()
+    {
+        using var connection = connectionFactory.Create();
+        return await connection.QuerySingleAsync<string>("SELECT TOP (1) ActiveRiskAlgorithm FROM web.app_config");
+    }
+
+    public async Task SetActiveRiskAlgorithmAsync(string algorithm)
+    {
+        using var connection = connectionFactory.Create();
+        await connection.ExecuteAsync("UPDATE web.app_config SET ActiveRiskAlgorithm = @algorithm", new { algorithm });
+    }
+
+    /// <summary>
+    /// D-414: every item that sets a base score, highest first: Targets (RiskScore), Access Groups (BaseRiskScore) and the
+    /// discovery OUs that search (not Exclude). Kind and a name search narrow it; at most max rows, with the total.
+    /// </summary>
+    public async Task<(int Total, IReadOnlyList<RiskItemScore> Items)> GetItemScoresAsync(string? kind, string? search, int max)
+    {
+        using var connection = connectionFactory.Create();
+        using var grid = await connection.QueryMultipleAsync("""
+            WITH items AS (
+                SELECT N'Target' AS Kind, t.TargetKey AS ItemKey, t.TargetName AS Name, t.RiskScore AS Score, tt.DisplayName AS Detail
+                FROM web.dim_target t JOIN web.dim_target_type tt ON tt.TargetTypeKey = t.TargetTypeKey
+                UNION ALL
+                SELECT N'AccessGroup', g.AccessGroupKey, g.GroupName, g.BaseRiskScore, g.GroupScope
+                FROM web.dim_access_group g
+                UNION ALL
+                SELECT N'DiscoveryOu', s.AdDiscoveryScopeKey, s.DistinguishedName, s.BaseRiskScore,
+                       l.DomainName + CASE WHEN s.IsEnabled = 0 THEN N' (off)' ELSE N'' END
+                FROM web.ad_discovery_scope s JOIN web.ldap_config l ON l.LdapConfigKey = s.LdapConfigKey
+                WHERE s.IsExclude = 0
+            )
+            SELECT * INTO #items FROM items
+            WHERE (@kind IS NULL OR Kind = @kind) AND (@search IS NULL OR Name LIKE N'%' + @search + N'%');
+            SELECT COUNT(*) FROM #items;
+            SELECT TOP (@max) Kind, ItemKey, Name, Score, Detail FROM #items ORDER BY Score DESC, Kind, Name;
+            """, new { kind, search = search?.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]"), max });
+        var total = await grid.ReadSingleAsync<int>();
+        return (total, (await grid.ReadAsync<RiskItemScore>()).ToList());
+    }
+
     public async Task<IReadOnlySet<string>> GetAuthMethodKindsAsync()
     {
         using var connection = connectionFactory.Create();
@@ -126,6 +167,15 @@ public sealed class RiskDefaults
     /// <summary>D-413: how much each kind of authentication method lowers a CyberArk Application's risk score.</summary>
     public IReadOnlyList<AuthMethodDiscountSetting> AuthMethodDiscounts { get; init; } = [];
     public int ApplicationRiskFloorPercent { get; init; }
+}
+
+public sealed class RiskItemScore
+{
+    public string Kind { get; init; } = "";
+    public int ItemKey { get; init; }
+    public string Name { get; init; } = "";
+    public int Score { get; init; }
+    public string? Detail { get; init; }
 }
 
 public sealed class AuthMethodDiscountSetting

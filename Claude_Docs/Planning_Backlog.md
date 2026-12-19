@@ -15,7 +15,6 @@ Raw requests from a customer, checked against the code on 2026-12-16 (v1.5.5 and
 - **Targets**: built: each target's accounts (D-407), a Domain (D-408), tags on targets and Access Groups (D-409). Not yet: the Target Inventory and Access Group Inventory imports don't read a Domain or Tags column.
 - **Unlink from Application**: possible for a Safe or an account (set to None), but the CSV import can't clear it. Asked the customer which they meant.
 - **Safe Access Policies**: a Safe they expect to comply doesn't. Policies are first match by sort order, not additive; asked for their example and whether every matching policy should apply. Templates for rules (duplicating exists).
-- **One place for risk settings**: today Admin > Risk Score (Bands, Defaults, Findings), the algorithm in Global Application Configuration, and each item's score on its own page.
 - **A page of what each source discovered**: raw LDAP objects and a pull's data (DNA has one).
 - **Pending (discovered) accounts**: Direct skips them on purpose. Check in the PVWA docs whether REST returns them before promising.
 - **Bulk Onboarding Template import**: asked the customer what it should do.

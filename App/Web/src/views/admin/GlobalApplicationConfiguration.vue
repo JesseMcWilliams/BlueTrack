@@ -187,15 +187,11 @@ async function save() {
         <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.scheduledBackupRetentionLabel') }}</span> <input v-model.number="config.scheduledBackupRetentionDays" type="number" min="1" max="3650" required /></label>
         <small>{{ t('admin.globalApplicationConfiguration.scheduledBackupRetentionHint') }}</small>
       </p>
-      <p>
-        <label class="field-label">
-          <span class="field-label-text">{{ t('admin.globalApplicationConfiguration.riskAlgorithmLabel') }}</span>
-          <select v-model="config.activeRiskAlgorithm">
-            <option value="DominantPlusTail">{{ t('admin.globalApplicationConfiguration.dominantPlusTail') }}</option>
-            <option value="CombinedExposure">{{ t('admin.globalApplicationConfiguration.combinedExposure') }}</option>
-          </select>
-        </label>
-        <small>{{ t('admin.globalApplicationConfiguration.riskAlgorithmHint') }}</small>
+      <!-- D-414: the risk algorithm moved to Admin > Risk Score > Algorithm. -->
+      <p class="risk-algorithm-moved">
+        <i18n-t keypath="admin.globalApplicationConfiguration.riskAlgorithmMoved" scope="global">
+          <template #link><router-link :to="{ name: 'admin-risk-score-bands', query: { tab: 'algorithm' } }">{{ t('admin.globalApplicationConfiguration.riskAlgorithmMovedLink') }}</router-link></template>
+        </i18n-t>
       </p>
       <p>
         <label><input v-model="config.enforceRiskExceptionSegregationOfDuties" type="checkbox" /> {{ t('admin.globalApplicationConfiguration.enforceSod') }}</label>

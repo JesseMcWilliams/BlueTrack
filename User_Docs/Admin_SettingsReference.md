@@ -82,11 +82,7 @@ Notes:
 
 ### Risk scoring
 
-| Setting | What it does | Default | Recommended | Why |
-|---|---|---|---|---|
-| Risk Score Algorithm | How an account's risk score (0 to 1000) is combined from the targets and access groups it can reach. Dominant Plus Tail: the highest reachable risk plus a shrinking amount for each additional one. Combined Exposure: the chance that at least one reachable item is exposed. | Dominant Plus Tail | Dominant Plus Tail | Easier to explain to analysts: the score is mostly the single riskiest thing an account can reach. Choose Combined Exposure if you prefer scores that rise more steeply as access accumulates. |
-
-Changing the algorithm changes the scores shown after the next recalculation, so review the bands on Admin > Risk Score at the same time.
+The Risk Score Algorithm moved to **Admin > Risk Score > Algorithm** (permission `ManageRiskScoreBands`); see `Admin_SettingsReference_Data.md`, Risk Score.
 
 ### Decommissioned and ignored safes
 

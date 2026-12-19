@@ -263,7 +263,7 @@ BEGIN
 END
 ```
 
-Built: both candidates and the dispatcher are in `Database/06_BlueTrack_Baseline_WebLogic.sql`. `ActiveRiskAlgorithm NVARCHAR(50) NOT NULL DEFAULT 'DominantPlusTail'` (Candidate A is the default) is a column on the `web.app_config` singleton (`04`) (surfaced on the existing Global Application Configuration admin page — no new settings page needed for just this one switch), so comparing the two candidates is an admin-configurable choice, not a deployment.
+Built: both candidates and the dispatcher are in `Database/06_BlueTrack_Baseline_WebLogic.sql`. `ActiveRiskAlgorithm NVARCHAR(50) NOT NULL DEFAULT 'DominantPlusTail'` (Candidate A is the default) is a column on the `web.app_config` singleton (`04`) (surfaced on the existing Global Application Configuration admin page — no new settings page needed for just this one switch; moved to Admin > Risk Score > Algorithm by D-414), so comparing the two candidates is an admin-configurable choice, not a deployment.
 
 ## Import Mechanics and Field Mapping
 

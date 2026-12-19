@@ -248,7 +248,7 @@ Deleting either a Target or an Access Group still referenced by a mapping fails 
 **Where**: **Admin** in the top nav (`/admin`) — a single hub page with a sidebar listing only the sections you hold permission for, in five groups:
 - **Access and identity**: Identity Providers, Group → Role Mapping, Roles & Permissions, Credentials & LDAP, API Keys.
 - **Data**: Data Sources, Application ↔ Safe Mapping, Platform Mapping, Target Match Review, Import Mapping Profiles, Account Classification, Field Metadata Management.
-- **Rules and scoring**: Progress Rules, Blueprint Stages, Safe Access Policies, Risk Score (bands, default scores, DNA findings).
+- **Rules and scoring**: Progress Rules, Blueprint Stages, Safe Access Policies, Risk Score (bands, default scores, the algorithm, every item's base score, DNA findings).
 - **Integrations**: Secrets Store Configuration, Notifications, SIEM Forwarding, Power BI.
 - **System**: Global Application Configuration, Audit Log Viewer, Deployment.
 
@@ -318,7 +318,7 @@ Every admin-wide setting on one form, saved together with a single **Save** butt
 - **Backup Folder**: where the Deployment page's **Backup App** button and scheduled backups write the database backup file.
 - **Scheduled backup time**: a daily backup of the BlueTrack database into the Backup Folder, at this server-local time. Leave blank for none (the default).
 - **Keep scheduled backups (days)**: 1 to 3650. After each scheduled backup, older scheduled backup files are deleted; backups made with **Backup App** are never deleted.
-- The Risk Score Algorithm (Dominant Plus Tail / Combined Exposure — see `Design_Risk-Scoring.md`) and the segregation-of-duties checkbox (below).
+- The segregation-of-duties checkbox (below). The Risk Score Algorithm is now on **Admin > Risk Score > Algorithm**; the page links there.
 - **Bulk edit limit (accounts)**: 1 to 10000; the most accounts one Account Progress bulk action may change.
 - **Export Max Rows**: 1 to 1,000,000 (100,000 on a new install); the most rows one report or Audit Log export (**Export CSV** / **Export Excel**) may hold. When more rows match, the export is refused with the count rather than cut short.
 - **API key default lifetime (days)**: 1 to 365 (90 on a new install); how long a new API key lasts. See **Admin > API Keys**.
@@ -389,7 +389,7 @@ One named profile per distinct source file shape for the risk-scoring import fee
 
 ### Risk Score
 
-Three tabs. **Defaults** sets the starting scores and how much each DNA finding (a hard-coded secret, a privileged one, Pass-the-Hash, non-compliant) adds; **Findings** lists the findings now, on their target or account. **Bands** are named ranges over the computed risk score (e.g. Low/Medium/High/Critical) — the resulting band name is what shows up on the Account Progress list and the Risk Score report. List shows Name/Min Score/Max Score/Order. **+ New Band** opens a blank form, and clicking a band's **Name** opens it for editing (Name, Min Score, Max Score, Risk Order); **a new or edited range can't overlap any other existing band** — saving an overlapping range shows a message saying why rather than a generic failure.
+The one place for risk settings, in five tabs. **Defaults** sets the starting scores, how much each DNA finding (a hard-coded secret, a privileged one, Pass-the-Hash, non-compliant) adds, and how much each authentication method lowers a CyberArk Application's score. **Algorithm** chooses how an account's score is combined from what it can reach (Dominant Plus Tail or Combined Exposure); a change marks every score to recalculate. **Scores** lists every item that sets a base score, highest first: targets, access groups and the discovery OUs that search, with **Kind:** and **Name:** filters; each name opens the page where it's changed, if you may change it (scores are still changed on those pages). **Findings** lists the findings now, on their target or account. Below the tabs, **Also about risk:** links Reports > Risk Score, Data Sources (the OUs' base scores), Target Match Review and Import Mapping Profiles, as your permissions allow. **Bands** are named ranges over the computed risk score (e.g. Low/Medium/High/Critical) — the resulting band name is what shows up on the Account Progress list and the Risk Score report. List shows Name/Min Score/Max Score/Order. **+ New Band** opens a blank form, and clicking a band's **Name** opens it for editing (Name, Min Score, Max Score, Risk Order); **a new or edited range can't overlap any other existing band** — saving an overlapping range shows a message saying why rather than a generic failure.
 
 ### Account Classification
 

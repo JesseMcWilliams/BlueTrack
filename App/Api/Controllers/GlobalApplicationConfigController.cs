@@ -16,8 +16,7 @@ public sealed class GlobalApplicationConfigController(
     AuditLogger auditLogger,
     DecommissionRepository decommissionRepository,
     Security.AllowedFileRoots allowedFileRoots,
-    Microsoft.Extensions.Caching.Memory.IMemoryCache memoryCache,
-    RiskScoreReportRepository riskScoreReportRepository) : ControllerBase
+    Microsoft.Extensions.Caching.Memory.IMemoryCache memoryCache) : ControllerBase
 {
     /// <summary>
     /// D-186: the settings page's pattern helper -- which sample names each
@@ -172,6 +171,7 @@ public sealed class GlobalApplicationConfigController(
         }
 
         var before = await repository.GetAsync();
+        // D-414: the risk algorithm is set on Admin > Risk Score > Algorithm (ManageRiskScoreBands); this save ignores it.
         await repository.UpdateAsync(request, user.UserKey);
         memoryCache.Remove(ApiAccess.ApiTokenAuthenticationMiddleware.RateLimitCacheKey);   // D-243: the next request reads the new limit
 
@@ -190,11 +190,6 @@ public sealed class GlobalApplicationConfigController(
             changes.Add(new FieldChange("LogReadEvents", before.LogReadEvents.ToString(), request.LogReadEvents.ToString()));
         if (before.BackupFolder != request.BackupFolder)
             changes.Add(new FieldChange("BackupFolder", before.BackupFolder, request.BackupFolder));
-        if (before.ActiveRiskAlgorithm != request.ActiveRiskAlgorithm)
-        {
-            changes.Add(new FieldChange("ActiveRiskAlgorithm", before.ActiveRiskAlgorithm, request.ActiveRiskAlgorithm));
-            await riskScoreReportRepository.MarkAllStaleAsync();   // D-306: every score changes with the algorithm
-        }
         if (before.EnforceRiskExceptionSegregationOfDuties != request.EnforceRiskExceptionSegregationOfDuties)
             changes.Add(new FieldChange("EnforceRiskExceptionSegregationOfDuties", before.EnforceRiskExceptionSegregationOfDuties.ToString(), request.EnforceRiskExceptionSegregationOfDuties.ToString()));
 

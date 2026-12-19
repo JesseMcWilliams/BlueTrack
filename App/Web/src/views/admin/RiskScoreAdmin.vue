@@ -2,12 +2,17 @@
 // D-349: Admin > Risk Score (was Risk Score Bands): Bands (RiskScoreBands.vue, unchanged), Defaults (the default
 // scores and each kind of finding's risk value) and Findings (what the findings are now). The tab is in the address
 // (?tab=defaults), so a link or a reload opens it; Bands has none, so /admin/risk-score-bands is still Bands.
+// D-414: one place for risk settings: Algorithm (moved from Global Application Configuration), Scores (every item's
+// base score, read-only), and links to the other pages that set or review scores, for a user who may open them.
 import { computed, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import RiskScoreBands from './RiskScoreBands.vue'
 import RiskScoreDefaults from './RiskScoreDefaults.vue'
 import RiskFindings from './RiskFindings.vue'
+import RiskAlgorithm from './RiskAlgorithm.vue'
+import RiskItemScores from './RiskItemScores.vue'
+import { useRightsStore } from '../../stores/rights'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -16,8 +21,19 @@ const router = useRouter()
 const tabs = [
   { key: 'bands', labelKey: 'admin.riskScoreAdmin.tabBands' },
   { key: 'defaults', labelKey: 'admin.riskScoreAdmin.tabDefaults' },
+  { key: 'algorithm', labelKey: 'admin.riskScoreAdmin.tabAlgorithm' },
+  { key: 'scores', labelKey: 'admin.riskScoreAdmin.tabScores' },
   { key: 'findings', labelKey: 'admin.riskScoreAdmin.tabFindings' }
 ]
+
+const rights = useRightsStore()
+const RELATED = [
+  { name: 'reports-risk-score', labelKey: 'admin.riskScoreAdmin.relatedReport', permission: 'ViewRiskReport' },
+  { name: 'admin-data-sources', labelKey: 'admin.riskScoreAdmin.relatedOus', permission: 'ManageDataSources' },
+  { name: 'admin-target-match-review', labelKey: 'admin.riskScoreAdmin.relatedMatchReview', permission: 'ManageTargets' },
+  { name: 'admin-import-mapping-profiles', labelKey: 'admin.riskScoreAdmin.relatedImportProfiles', permission: 'ManageTargets' }
+]
+const related = computed(() => RELATED.filter(r => rights.hasPermission(r.permission)))
 
 const activeTab = computed(() => (tabs.some(tab => tab.key === route.query.tab) ? route.query.tab : 'bands'))
 
@@ -64,8 +80,14 @@ function onTabKeydown(event) {
     <div :id="`risk-score-panel-${activeTab}`" role="tabpanel" :aria-labelledby="`risk-score-tab-${activeTab}`">
       <RiskScoreBands v-if="activeTab === 'bands'" />
       <RiskScoreDefaults v-else-if="activeTab === 'defaults'" />
+      <RiskAlgorithm v-else-if="activeTab === 'algorithm'" />
+      <RiskItemScores v-else-if="activeTab === 'scores'" />
       <RiskFindings v-else />
     </div>
+    <p v-if="related.length" class="risk-related">
+      {{ t('admin.riskScoreAdmin.related') }}
+      <template v-for="(r, i) in related" :key="r.name"><template v-if="i > 0"> · </template><router-link :to="{ name: r.name }">{{ t(r.labelKey) }}</router-link></template>
+    </p>
   </div>
 </template>
 
@@ -83,6 +105,9 @@ function onTabKeydown(event) {
   background: transparent;
   margin-right: 0;
   margin-bottom: -1px;
+}
+.risk-related {
+  margin-top: var(--space-4);
 }
 .risk-score-tab--active {
   border-bottom-color: var(--color-link);

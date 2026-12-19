@@ -102,7 +102,8 @@ public sealed class SaveGlobalApplicationConfigRequest
     public int? RetentionDays { get; init; }
     public bool LogReadEvents { get; init; }
     public string? BackupFolder { get; init; }
-    public required string ActiveRiskAlgorithm { get; init; }
+    /// <summary>D-414: ignored: the algorithm is set on Admin > Risk Score > Algorithm. Kept so older callers' requests still bind.</summary>
+    public string? ActiveRiskAlgorithm { get; init; }
     public bool EnforceRiskExceptionSegregationOfDuties { get; init; }
 
     // D-181: optional, so a caller sending the older shape leaves these
