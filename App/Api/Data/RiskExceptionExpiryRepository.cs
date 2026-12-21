@@ -137,6 +137,25 @@ public sealed class RiskExceptionExpiryRepository(IDbConnectionFactory connectio
         return rows.AsList();
     }
 
+    /// <summary>D-431: the Active exceptions due for review in one of <paramref name="days"/> days, whoever asked for them (Email empty).</summary>
+    public async Task<IReadOnlyList<ExceptionRecipientRow>> GetDueForReminderAsync(IReadOnlyList<int> days)
+    {
+        if (days.Count == 0) return [];
+        using var connection = connectionFactory.Create();
+        var rows = await connection.QueryAsync<ExceptionRecipientRow>($"""
+            DECLARE @Today DATE = CAST(SYSUTCDATETIME() AS DATE);
+            SELECT N'' AS Email, CAST(NULL AS NVARCHAR(300)) AS DisplayName, re.ExceptionKey, re.ExceptionID, re.ReviewDate,
+                   CAST(NULL AS NVARCHAR(2000)) AS RejectedComment, {ScopeColumnsSql}
+            FROM web.risk_exception re
+            JOIN web.dim_exception_status des ON des.ExceptionStatusKey = re.ExceptionStatusKey
+            LEFT JOIN dbo.fact_account fa ON fa.AccountKey = re.AccountKey
+            LEFT JOIN web.dim_application da ON da.ApplicationKey = re.ApplicationKey
+            WHERE des.StatusName = 'Active' AND DATEDIFF(DAY, @Today, re.ReviewDate) IN @Days
+            ORDER BY re.ReviewDate, re.ExceptionID
+            """, new { Days = days });
+        return rows.AsList();
+    }
+
     /// <summary>The requesters and approvers of exceptions rejected for Expiration since <paramref name="sinceUtc"/>.</summary>
     public async Task<IReadOnlyList<ExceptionRecipientRow>> GetRecentExpiryRejectionRowsAsync(DateTime sinceUtc)
     {

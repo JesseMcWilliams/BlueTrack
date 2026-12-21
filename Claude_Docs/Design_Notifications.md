@@ -194,6 +194,15 @@ The feature gaps plan's step 10, part a (script 97; every type added off). Parts
 
 **Newly failing Safes.** `web.safe_access_failure_notified` (SafeKey, SafeAccessPolicyKey, DedupKey) records the email that named each failing pair. A pair counts as named only while that email's claim exists in `web.notification_log`, so when a send fails (the claim is released) the next cycle names it again. A pair that passes again is deleted, so failing again is news again. The first email after the type is turned on lists every Safe failing then.
 
+## D-431 (2026-12-21): recipients limited to Applications
+
+Step 10, part b (script 98). A recipient with rows in `web.notification_recipient_application` is **limited**; one without gets every email, as before. Set on Admin > Notifications > a recipient (the add page also edits, route `admin-notification-recipient-edit`); the list's Applications come from `GET /api/admin/notifications/recipients/application-choices` (ManageNotifications, since `/api/applications` needs ViewDashboard). A PUT without `applicationKeys` (the Active toggle) leaves them; an empty list clears them; an unknown key is a 400.
+
+- **System emails:** `GetActiveRecipientEmailsAsync` (the flat list every type and the resolver use) leaves limited recipients out, so failures, sign-in, audit and the other system types never reach them. Send Test Email still includes them.
+- **Which Application a row belongs to** (`ApplicationRecipients`): an account, its Safe's `ApplicationKey` and its progress record's; a Risk Exception, its own plus its account's; a Safe, its own. A row with no Application reaches no limited recipient.
+- **Digests and reminders** (OverdueRiskExceptions, CpmHealth, RemediationOverdue, SafeAccessPolicyFailing, RiskExceptionReminders): each limited recipient gets an email of their own with only their rows, the subject ending "(your Applications)", DedupKey `<base>|recipient:<RecipientKey>` so each is claimed, sent and retried on its own; none when they have no rows. SafeAccessPolicyFailing counts a pair as named when the main email's claim or any of these exists.
+- **Events** (RiskExceptionRequested, RiskExceptionEdited): the limited recipients whose Applications the exception belongs to are added to the one email. RiskExceptionDecided still goes to the requester only.
+
 ## Implementation Status
 
 **Implemented, D-115 (2026-09-06).** All four open questions resolved (dedicated admin-managed recipient list; .NET background service + MailKit, not Database Mail; STARTTLS + username/password only, not OAuth2; the general extensible framework, not a DevFakeAuth-only build) -- see the Decision Register entry for the full resolution and verification detail.

@@ -14,7 +14,7 @@ export const ADMIN_SECTIONS = [
   { list: 'admin-deployment', permission: 'ViewDeploymentInfo', routes: [] },
   { list: 'admin-database-usage', permission: 'ViewDeploymentInfo', routes: [] },   // D-392
   { list: 'admin-power-bi', permission: 'ViewDeploymentInfo', routes: [] },   // D-314
-  { list: 'admin-notifications', permission: 'ManageNotifications', routes: ['admin-notification-recipient-create'] },
+  { list: 'admin-notifications', permission: 'ManageNotifications', routes: ['admin-notification-recipient-create', 'admin-notification-recipient-edit'] },
   { list: 'admin-credentials', permission: 'ManageCredentials', routes: [] },
   { list: 'admin-target-match-review', permission: 'ManageTargets', routes: [] },
   { list: 'admin-import-mapping-profiles', permission: 'ManageTargets', routes: ['admin-import-mapping-profile-create', 'admin-import-mapping-profile-edit'] },

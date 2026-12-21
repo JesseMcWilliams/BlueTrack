@@ -45,7 +45,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 7 | 2 | Exception reminders and what happens at expiry | 1 | **Done** (D-427) |
 | 8 | 22 | API-key limits: per-key permissions | | **Done** (D-428) |
 | 9 | 3 | Scoping by Safe membership; Auditor and admin roles | | **Done** (D-429) |
-| 10 | 13 | Notifications: failures, exception events, digests, a webhook channel | 1, 2, 3 | Part a **Done** (D-430); b, c to do |
+| 10 | 13 | Notifications: failures, exception events, digests, a webhook channel | 1, 2, 3 | Parts a, b **Done** (D-430, D-431); c to do |
 | 11 | 20 | Monitoring: status-only health endpoint, backup results | 13 | |
 | 12 | 19 | A schedule per data feed | | |
 | 13 | 4 | Owners from the directory | | |
@@ -104,6 +104,8 @@ Walk the flow first and write it into `Design_Application-Structure.md`: Dashboa
 **Answers (the user, 2026-12-21).** Three PRs: (a) failures, exception events and the two digests; (b) recipients limited to Applications; (c) the webhook channel. "Requested" goes to the type's recipients, with target role Approver at first (who holds ApproveExceptions isn't stored). A recipient limited to Applications gets only the Application-related emails (exception events, reminders and overdue reviews, overdue remediation, newly failing Safes, CPM health), each listing only their Applications' rows; system emails go to unlimited recipients only. Each webhook picks its notification types and a format: generic JSON, Microsoft Teams (Workflows webhook, Adaptive Card) or Slack (incoming webhook); the URL is kept in the Secrets Store.
 
 **Part a built (D-430, 2026-12-21):** DataFeedFailed, BackupFailed, AdDiscoveryFailed, RiskExceptionRequested, RiskExceptionDecided, RiskExceptionEdited, RemediationOverdue, SafeAccessPolicyFailing (`Design_Notifications.md`). A *missing* scheduled backup is step 11's.
+
+**Part b built (D-431, 2026-12-21):** a recipient can be limited to chosen Applications (`Design_Notifications.md`).
 
 ### 20. Monitoring (step 11)
 - A status-only health endpoint for load balancers and monitoring: `Healthy` or `Unhealthy`, no detail, with a setting to turn it off. The detailed checks stay on the signed-in Deployment page (D-96).

@@ -526,6 +526,14 @@ const routes = [
         meta: { breadcrumb: 'shell.routes.adminNotificationRecipientCreate', breadcrumbParent: 'admin' },
         component: () => import('../views/admin/NotificationRecipientCreate.vue')
       },
+      // D-431: the same page edits a recipient (and the Applications it is limited to).
+      {
+        path: 'notifications/recipients/:recipientKey',
+        name: 'admin-notification-recipient-edit',
+        meta: { breadcrumb: 'shell.routes.adminNotificationRecipientEdit', breadcrumbParent: 'admin' },
+        component: () => import('../views/admin/NotificationRecipientCreate.vue'),
+        props: true
+      },
       {
         path: 'credentials',
         name: 'admin-credentials',

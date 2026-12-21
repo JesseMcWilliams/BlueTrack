@@ -12,7 +12,8 @@ public sealed class RemediationOverdueCheck(
     NotificationRepository notificationRepository,
     IDbConnectionFactory connectionFactory,
     AppConfigRepository appConfigRepository,
-    TimeProvider timeProvider) : INotificationCheck
+    TimeProvider timeProvider,
+    ApplicationRecipients applicationRecipients) : INotificationCheck
 {
     public const string TypeName = "RemediationOverdue";
     public const int MaxListed = 100;
@@ -26,10 +27,26 @@ public sealed class RemediationOverdueCheck(
         var schedule = await notificationRepository.GetScheduleAsync();
         if (DigestSchedule.DailyDueKey(timeProvider.GetLocalNow().DateTime, schedule.DailyDigestTime) is not { } dueKey) return [];
         var dedupKey = $"overdue-{dueKey}";
-        if (await notificationRepository.WasSentAsync(TypeName, dedupKey)) return [];
+        var siteUrl = await appConfigRepository.GetSiteUrlAsync();
+        var results = new List<NotificationCheckResult>();
+        if (!await notificationRepository.WasSentAsync(TypeName, dedupKey) && await BuildAsync(null, siteUrl, dedupKey) is { } all) results.Add(all);
 
+        // D-431: each recipient limited to Applications gets their Applications' accounts only.
+        foreach (var recipient in await applicationRecipients.GetAsync())
+        {
+            var key = ApplicationRecipients.DedupKeyFor(dedupKey, recipient.RecipientKey);
+            if (await notificationRepository.WasSentAsync(TypeName, key)) continue;
+            if (await BuildAsync(recipient.ApplicationKeys, siteUrl, key) is { } theirs)
+                results.Add(theirs with { Subject = theirs.Subject + " (your Applications)", Recipients = [recipient.Email] });
+        }
+        return results;
+    }
+
+    private async Task<NotificationCheckResult?> BuildAsync(IReadOnlySet<int>? applicationKeys, string? siteUrl, string dedupKey)
+    {
         using var connection = connectionFactory.Create();
-        // The same rows as ReportsRepository.GetOverdueAtRiskListAsync, oldest target first.
+        // The same rows as ReportsRepository.GetOverdueAtRiskListAsync, oldest target first; for a limited recipient
+        // (D-431) only the accounts whose Safe or progress record belongs to one of their Applications.
         var rows = (await connection.QueryAsync<Row>("""
             SELECT TOP (@max) fa.AccountName, ds.SafeName, da.ApplicationName, stg.StageName, fap.OwnerName, fap.TargetRemediationDate,
                    COUNT(*) OVER () AS Total
@@ -43,12 +60,13 @@ public sealed class RemediationOverdueCheck(
               AND fap.ActualCompletionDate IS NULL
               AND fap.TargetRemediationDate IS NOT NULL
               AND fap.TargetRemediationDate < CAST(SYSUTCDATETIME() AS DATE)
+              AND (@apps IS NULL OR ds.ApplicationKey IN (SELECT CAST(value AS INT) FROM STRING_SPLIT(@apps, ','))
+                                 OR fap.ApplicationKey IN (SELECT CAST(value AS INT) FROM STRING_SPLIT(@apps, ',')))
             ORDER BY fap.TargetRemediationDate, fa.AccountName
-            """, new { max = MaxListed })).ToList();
-        if (rows.Count == 0) return [];
+            """, new { max = MaxListed, apps = applicationKeys is null ? null : string.Join(',', applicationKeys) })).ToList();
+        if (rows.Count == 0) return null;
 
         var total = rows[0].Total;
-        var siteUrl = await appConfigRepository.GetSiteUrlAsync();
         var heading = total == 1 ? "1 account is past its target remediation date" : $"{ServerTextCulture.Count(total)} accounts are past their target remediation date";
         var email = new NotificationEmail(heading, siteUrl)
             .Paragraph("These accounts aren't complete and their target remediation date has passed, oldest first.")
@@ -57,7 +75,7 @@ public sealed class RemediationOverdueCheck(
                     ServerTextCulture.Date(r.TargetRemediationDate)]));
         if (total > rows.Count) email.Paragraph($"... and {ServerTextCulture.Count(total - rows.Count)} more.");
         email.SeePage(SiteLinks.OverdueAtRisk);
-        return [new NotificationCheckResult($"BlueTrack: {heading}", email.Text, $"{total} overdue ({dedupKey})", email.Html, dedupKey)];
+        return new NotificationCheckResult($"BlueTrack: {heading}", email.Text, $"{total} overdue ({dedupKey})", email.Html, dedupKey);
     }
 }
 
@@ -73,7 +91,8 @@ public sealed class SafeAccessPolicyFailingCheck(
     NotificationRepository notificationRepository,
     IDbConnectionFactory connectionFactory,
     AppConfigRepository appConfigRepository,
-    TimeProvider timeProvider) : INotificationCheck
+    TimeProvider timeProvider,
+    ApplicationRecipients applicationRecipients) : INotificationCheck
 {
     public const string TypeName = "SafeAccessPolicyFailing";
     public const int MaxListed = 100;
@@ -111,7 +130,7 @@ public sealed class SafeAccessPolicyFailingCheck(
             WHERE r.IsCompliant = 0
               AND NOT EXISTS (
                   SELECT 1 FROM web.safe_access_failure_notified n
-                  JOIN web.notification_log nl ON nl.DedupKey = n.DedupKey
+                  JOIN web.notification_log nl ON nl.DedupKey = n.DedupKey OR nl.DedupKey LIKE n.DedupKey + N'|recipient:%'
                   JOIN web.dim_notification_type nt ON nt.NotificationTypeKey = nl.NotificationTypeKey AND nt.NotificationTypeName = @TypeName
                   WHERE n.SafeKey = r.SafeKey AND n.SafeAccessPolicyKey = r.SafeAccessPolicyKey)
             ORDER BY s.SafeName, p.PolicyName
@@ -131,6 +150,27 @@ public sealed class SafeAccessPolicyFailingCheck(
         if (rows.Count == 0) return [];
 
         var siteUrl = await appConfigRepository.GetSiteUrlAsync();
+        var results = new List<NotificationCheckResult> { Build(rows, siteUrl, dedupKey) };
+
+        // D-431: each recipient limited to Applications gets their Applications' Safes only. A pair counts as named
+        // when the team's email or a limited recipient's was sent (the LIKE above).
+        var limited = await applicationRecipients.GetAsync();
+        if (limited.Count > 0)
+        {
+            var applications = await applicationRecipients.ForSafesAsync(rows.Select(r => r.SafeKey));
+            foreach (var recipient in limited)
+            {
+                var theirs = ApplicationRecipients.RowsFor(recipient, rows, r => r.SafeKey, applications);
+                if (theirs.Count == 0) continue;
+                var result = Build(theirs, siteUrl, ApplicationRecipients.DedupKeyFor(dedupKey, recipient.RecipientKey));
+                results.Add(result with { Subject = result.Subject + " (your Applications)", Recipients = [recipient.Email] });
+            }
+        }
+        return results;
+    }
+
+    private static NotificationCheckResult Build(IReadOnlyList<Row> rows, string? siteUrl, string dedupKey)
+    {
         var safes = rows.Select(r => r.SafeKey).Distinct().Count();
         var heading = safes == 1 ? "1 Safe started failing a Safe Access Policy" : $"{ServerTextCulture.Count(safes)} Safes started failing a Safe Access Policy";
         var email = new NotificationEmail(heading, siteUrl)
@@ -139,7 +179,7 @@ public sealed class SafeAccessPolicyFailingCheck(
                 rows.Take(MaxListed).Select(r => (IReadOnlyList<string>)[r.SafeName, r.PolicyName, r.Problems ?? ""]));
         if (rows.Count > MaxListed) email.Paragraph($"... and {ServerTextCulture.Count(rows.Count - MaxListed)} more.");
         email.SeePage(SafeAccessReport);
-        return [new NotificationCheckResult($"BlueTrack: {heading}", email.Text, $"{rows.Count} newly failing ({dedupKey})", email.Html, dedupKey)];
+        return new NotificationCheckResult($"BlueTrack: {heading}", email.Text, $"{rows.Count} newly failing ({dedupKey})", email.Html, dedupKey);
     }
 
     public static readonly SitePage SafeAccessReport = new("Reports > Safe Access", "/reports/safe-access");

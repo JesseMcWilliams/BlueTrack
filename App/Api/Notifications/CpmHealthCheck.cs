@@ -13,7 +13,8 @@ public sealed class CpmHealthCheck(
     NotificationRepository notificationRepository,
     CpmHealthRepository cpmHealthRepository,
     AppConfigRepository appConfigRepository,
-    TimeProvider timeProvider) : INotificationCheck
+    TimeProvider timeProvider,
+    ApplicationRecipients applicationRecipients) : INotificationCheck
 {
     public const string TypeName = "CpmHealth";
     public const int MaxListed = 100;
@@ -32,6 +33,26 @@ public sealed class CpmHealthCheck(
         if (failing.Count == 0) return [];
 
         var siteUrl = await appConfigRepository.GetSiteUrlAsync();
+        var results = new List<NotificationCheckResult> { Build(failing, siteUrl, dedupKey) };
+
+        // D-431: each recipient limited to Applications gets their Applications' accounts only.
+        var limited = await applicationRecipients.GetAsync();
+        if (limited.Count > 0)
+        {
+            var applications = await applicationRecipients.ForAccountsAsync(failing.Select(r => r.AccountKey));
+            foreach (var recipient in limited)
+            {
+                var theirs = ApplicationRecipients.RowsFor(recipient, failing, r => r.AccountKey, applications);
+                if (theirs.Count == 0) continue;
+                var result = Build(theirs, siteUrl, ApplicationRecipients.DedupKeyFor(dedupKey, recipient.RecipientKey));
+                results.Add(result with { Subject = result.Subject + " (your Applications)", Recipients = [recipient.Email] });
+            }
+        }
+        return results;
+    }
+
+    private NotificationCheckResult Build(IReadOnlyList<Models.CpmHealthRow> failing, string? siteUrl, string dedupKey)
+    {
         var heading = failing.Count == 1 ? "1 account's CPM status is now failure" : $"{ServerTextCulture.Count(failing.Count)} accounts' CPM status is now failure";
         var email = new NotificationEmail(heading, siteUrl)
             .Paragraph("The CPM couldn't verify, change or reconcile these accounts at its last try. Until it can, their passwords may not match what the Vault holds.")
@@ -42,6 +63,6 @@ public sealed class CpmHealthCheck(
                     r.CpmFailureSince is { } since ? NotificationEmail.ServerTime(since, timeProvider) : ""]));
         if (failing.Count > MaxListed) email.Paragraph($"... and {ServerTextCulture.Count(failing.Count - MaxListed)} more.");
         email.SeePage(SiteLinks.CpmHealth);
-        return [new NotificationCheckResult($"BlueTrack: {heading}", email.Text, $"{failing.Count} newly failing ({dedupKey})", email.Html, dedupKey)];
+        return new NotificationCheckResult($"BlueTrack: {heading}", email.Text, $"{failing.Count} newly failing ({dedupKey})", email.Html, dedupKey);
     }
 }

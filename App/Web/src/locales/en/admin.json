@@ -1123,7 +1123,15 @@
     "title": "Add Recipient",
     "email": "Email:",
     "displayName": "Display Name:",
-    "addRecipient": "Add Recipient"
+    "addRecipient": "Add Recipient",
+    "editTitle": "Edit Recipient",
+    "notFound": "Recipient not found.",
+    "limitLegend": "Emails this recipient gets:",
+    "everyEmail": "Every email",
+    "onlyApplications": "Only emails about these Applications",
+    "applications": "Applications:",
+    "chooseApplication": "Choose at least one Application, or Every email.",
+    "limitHint": "Limited to Applications: Risk Exception requests and edits, overdue reviews and reminders, overdue remediation, newly failing Safes and CPM health, each listing only these Applications' rows; none of the system emails (failures, sign-in, audit). Hold Ctrl to choose several."
   },
   "secretsStoreConfiguration": {
     "credentialFor": "Credential for {backend}",
@@ -1293,7 +1301,9 @@
     "deactivate": "Deactivate",
     "activate": "Activate",
     "noRecipients": "No recipients configured yet -- alerts have nowhere to go until at least one is added below.",
-    "addRecipient": "+ Add Recipient"
+    "addRecipient": "+ Add Recipient",
+    "limitedTo": "Emails",
+    "everyEmail": "Every email"
   },
   "riskScoreBandEdit": {
     "notFound": "Band not found.",

@@ -20,7 +20,8 @@ public sealed class RiskExceptionRemindersCheck(
     NotificationRepository notificationRepository,
     RiskExceptionExpiryRepository expiryRepository,
     AppConfigRepository appConfigRepository,
-    TimeProvider timeProvider) : INotificationCheck
+    TimeProvider timeProvider,
+    ApplicationRecipients applicationRecipients) : INotificationCheck
 {
     public const string TypeName = "RiskExceptionReminders";
     public const int MaxListed = 100;
@@ -48,6 +49,22 @@ public sealed class RiskExceptionRemindersCheck(
             results.Add(Reminder(person.Key, person.ToList(), settings, todayUtc, siteUrl, dedupKey));
         }
 
+        // D-431: each recipient limited to Applications is reminded of their Applications' exceptions due on a reminder day.
+        var limited = await applicationRecipients.GetAsync();
+        if (limited.Count > 0)
+        {
+            var due = await expiryRepository.GetDueForReminderAsync(ExceptionReminderDays.Parse(settings.ReminderDays));
+            var applications = await applicationRecipients.ForExceptionsAsync(due.Select(r => r.ExceptionKey));
+            foreach (var recipient in limited)
+            {
+                var theirs = ApplicationRecipients.RowsFor(recipient, due, r => r.ExceptionKey, applications);
+                var dedupKey = ApplicationRecipients.DedupKeyFor($"{dayKey}|reminder", recipient.RecipientKey);
+                if (theirs.Count == 0 || await notificationRepository.WasSentAsync(TypeName, dedupKey)) continue;
+                var reminder = Reminder(recipient.Email, theirs, settings, todayUtc, siteUrl, dedupKey, forApplications: true);
+                results.Add(reminder with { Subject = reminder.Subject + " (your Applications)" });
+            }
+        }
+
         var rejected = await expiryRepository.GetRecentExpiryRejectionRowsAsync(timeProvider.GetUtcNow().UtcDateTime.AddDays(-RejectedWithinDays));
         foreach (var row in rejected)
         {
@@ -59,7 +76,7 @@ public sealed class RiskExceptionRemindersCheck(
     }
 
     private static NotificationCheckResult Reminder(string email, IReadOnlyList<ExceptionRecipientRow> rows, ExceptionExpirySettings settings,
-        DateTime todayUtc, string? siteUrl, string dedupKey)
+        DateTime todayUtc, string? siteUrl, string dedupKey, bool forApplications = false)
     {
         var count = rows.Select(r => r.ExceptionKey).Distinct().Count();
         var title = $"{NotificationEmail.Count(count)} Risk {(count == 1 ? "Exception" : "Exceptions")} due for review soon";
@@ -69,7 +86,9 @@ public sealed class RiskExceptionRemindersCheck(
             ? $"Extend each one's review date, or revoke it, before then. An exception still past its review date {NotificationEmail.Count(settings.GraceDays)} {(settings.GraceDays == 1 ? "day" : "days")} later is rejected, and the accounts linked to it are set to {settings.AccountStatusName}."
             : "Extend each one's review date, or revoke it, before then.";
         var body = new NotificationEmail(title, siteUrl)
-            .Paragraph($"{(name is null ? "Hello" : "Hello " + name.Trim())}, you requested or approved these Active Risk Exceptions. Their review date is coming up.")
+            .Paragraph(forApplications
+                ? "These Active Risk Exceptions belong to the Applications you get BlueTrack's emails for. Their review date is coming up."
+                : $"{(name is null ? "Hello" : "Hello " + name.Trim())}, you requested or approved these Active Risk Exceptions. Their review date is coming up.")
             .Paragraph(advice)
             .Table(reject ? ["Exception", "Applies to", "Review date", "Days left", "Rejected on"] : ["Exception", "Applies to", "Review date", "Days left"],
                 rows.DistinctBy(r => r.ExceptionKey).Take(MaxListed).Select(r => (IReadOnlyList<string>)(reject

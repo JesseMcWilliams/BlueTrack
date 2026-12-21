@@ -113,6 +113,7 @@ instead.
 | 95 | `95_BlueTrack_ApiKeyPermissions.sql` | D-428: per-key API permissions. `web.api_key.LimitPermissions` (0 = the role's permissions, every existing key) and `web.api_key_permission` (the permissions chosen for a key; cascade delete with the key or the permission). |
 | 96 | `96_BlueTrack_SafeScoping.sql` | D-429: scoping by Safe membership. `web.app_role.SeesAllData` (upgrade: every role 1; new install: Admin, Auditor, Approver 1), the Auditor's data permissions, `web.user_scope_identity`, `web.user_safe_scope`, `web.usp_Refresh_UserSafeScope`, and the row-level security policy `web.SafeScopePolicy` with its predicate functions. Test seed `Test/08` turns every role's SeesAllData on. |
 | 97 | `97_BlueTrack_MoreNotifications.sql` | D-430: eight notification types, all off (DataFeedFailed, BackupFailed, AdDiscoveryFailed, RiskExceptionRequested, RiskExceptionDecided, RiskExceptionEdited, RemediationOverdue, SafeAccessPolicyFailing; the two "to approvers" types get target role Approver) and `web.safe_access_failure_notified`. |
+| 98 | `98_BlueTrack_RecipientApplications.sql` | D-431: `web.notification_recipient_application` (RecipientKey, ApplicationKey; both cascade on delete). A recipient with rows gets only its Applications' emails. |
 
 ## The baseline (D-195)
 
@@ -137,7 +138,7 @@ scripts but not up to `51` is refused; upgrade it first from the
 
 ## Adding a script
 
-1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`98` is next).
+1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`99` is next).
 2. Start with a header comment: the file name, `RUN THIS AFTER 01-NN.`, what
    it changes and why (with the `D-n` decision), and whether it's safe to
    re-run.

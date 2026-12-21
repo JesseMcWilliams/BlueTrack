@@ -113,13 +113,34 @@ public sealed class NotificationsController(
     [HttpGet("recipients")]
     public async Task<IActionResult> GetRecipients() => Ok(await repository.GetRecipientsAsync());
 
+    /// <summary>D-431: the Applications a recipient can be limited to.</summary>
+    [HttpGet("recipients/application-choices")]
+    public async Task<IActionResult> GetRecipientApplicationChoices() =>
+        Ok((await repository.GetRecipientApplicationChoicesAsync()).Select(a => new { a.ApplicationKey, a.ApplicationCode, a.ApplicationName }));
+
+    /// <summary>
+    /// D-431: an Application that no longer exists would be dropped, and a recipient left with none would get every email,
+    /// so an unknown key is refused instead.
+    /// </summary>
+    private async Task<IActionResult?> UnknownApplicationsAsync(IReadOnlyList<int>? applicationKeys)
+    {
+        if (applicationKeys is not { Count: > 0 }) return null;
+        var known = (await repository.GetRecipientApplicationChoicesAsync()).Select(a => a.ApplicationKey).ToHashSet();
+        var unknown = applicationKeys.Where(k => !known.Contains(k)).Distinct().ToList();
+        return unknown.Count == 0 ? null : Problem(title: "Unknown Application",
+            detail: $"No Application has the key {string.Join(", ", unknown)}. Reload the page and choose again.", statusCode: StatusCodes.Status400BadRequest);
+    }
+
     [HttpPost("recipients")]
     public async Task<IActionResult> CreateRecipient([FromBody] SaveNotificationRecipientRequest request)
     {
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
+        if (await UnknownApplicationsAsync(request.ApplicationKeys) is { } unknown) return unknown;
         var key = await repository.CreateRecipientAsync(request);
-        await auditLogger.LogAsync("FieldEdit", user.UserKey, "notification_recipient", key.ToString(), detail: $"Recipient '{request.Email}' added");   // D-198
+        if (request.ApplicationKeys is { Count: > 0 } apps) await repository.SetRecipientApplicationsAsync(key, apps);   // D-431
+        await auditLogger.LogAsync("FieldEdit", user.UserKey, "notification_recipient", key.ToString(),
+            detail: $"Recipient '{request.Email}' added{LimitText(request.ApplicationKeys)}");   // D-198
         return CreatedAtAction(nameof(GetRecipients), new { }, new { recipientKey = key });
     }
 
@@ -128,8 +149,11 @@ public sealed class NotificationsController(
     {
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
+        if (await UnknownApplicationsAsync(request.ApplicationKeys) is { } unknown) return unknown;
         await repository.UpdateRecipientAsync(recipientKey, request);
-        await auditLogger.LogAsync("FieldEdit", user.UserKey, "notification_recipient", recipientKey.ToString(), detail: $"Recipient '{request.Email}' updated");   // D-198
+        if (request.ApplicationKeys is { } apps) await repository.SetRecipientApplicationsAsync(recipientKey, apps);   // D-431
+        await auditLogger.LogAsync("FieldEdit", user.UserKey, "notification_recipient", recipientKey.ToString(),
+            detail: $"Recipient '{request.Email}' updated{LimitText(request.ApplicationKeys)}");   // D-198
         return NoContent();
     }
 
@@ -221,7 +245,7 @@ public sealed class NotificationsController(
     {
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
-        var recipients = await repository.GetActiveRecipientEmailsAsync();
+        var recipients = await repository.GetActiveRecipientEmailsAsync(includeLimited: true);
         if (recipients.Count == 0)
         {
             return Problem(title: "No active recipients", detail: "Add at least one active recipient before sending a test email.",
@@ -247,4 +271,13 @@ public sealed class NotificationsController(
             return Ok(new { success = false, error = ex.Message });
         }
     }
+
+    /// <summary>D-431: the audit detail's note of the Applications a recipient is limited to.</summary>
+    private static string LimitText(IReadOnlyList<int>? applicationKeys) => applicationKeys switch
+    {
+        null => "",
+        { Count: 0 } => "; every email",
+        _ => $"; limited to ApplicationKey {string.Join(", ", applicationKeys.Distinct().Order())}"
+    };
 }
+

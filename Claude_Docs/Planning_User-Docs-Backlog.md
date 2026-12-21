@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-21 | A notification recipient can be limited to chosen Applications: only Application-related emails, with only those Applications' rows (D-431) | Admin_SettingsReference_Notifications.md (Recipients and testing): done; release notes: done |
 | 2026-12-21 | Eight notification types (off until turned on): DataFeedFailed, BackupFailed, AdDiscoveryFailed, RiskExceptionRequested, RiskExceptionDecided, RiskExceptionEdited, RemediationOverdue, SafeAccessPolicyFailing (D-430) | Admin_SettingsReference_Notifications.md (Notification Types): done; User_Approver.md, User_Analyst.md: done; release notes: done |
 | 2026-12-21 | Scoping by Safe membership: a role's "Data this role sees" (all data, or only the Safes the user can list in the Vault); Data column on Roles; My Profile's "Data you see"; the Auditor reads every page, report and export (D-429) | Admin_SettingsReference.md (Roles & Permissions): done; User_Guide.md (Roles & Permissions): done; User_Auditor.md (Who this is for): done; Admin_ApiAccess.md (What a caller can do): done; release notes: done |
 | 2026-12-21 | Per-key API permissions: a key has only the permissions ticked for it (read-only by default), within its role; older keys keep their role's until edited; Permissions column on the list (D-428) | Admin_ApiAccess.md (What a caller can do; create the key): done; Admin_SettingsReference_Notifications.md (section 9): done; release notes: done |
