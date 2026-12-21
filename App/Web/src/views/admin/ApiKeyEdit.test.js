@@ -22,9 +22,22 @@ function makeRouter() {
 
 const key = {
   apiKeyKey: 7, displayName: 'Nightly sync', keyPrefix: 'bt_AbCdEfGh', appRoleKey: 4, roleName: 'Viewer', expiresAt: '2027-03-01T23:59:59',
-  isEnabled: true, createdAt: '2026-10-01T10:00:00', createdByName: 'Admin', lastUsedAt: null, lastUsedFrom: null, ownerEmail: 'owner@example.com', rateLimitPerMinute: 75
+  isEnabled: true, createdAt: '2026-10-01T10:00:00', createdByName: 'Admin', lastUsedAt: null, lastUsedFrom: null, ownerEmail: 'owner@example.com', rateLimitPerMinute: 75,
+  limitPermissions: true, permissionCount: 1, permissions: ['ViewDashboard']
 }
-const options = { roles: [{ appRoleKey: 4, roleName: 'Viewer' }, { appRoleKey: 3, roleName: 'Auditor' }], maxLifetimeDays: 365, maxRateLimitPerMinute: 100000 }
+const options = {
+  roles: [
+    { appRoleKey: 4, roleName: 'Viewer', permissionNames: ['EditAccountProgress', 'ViewDashboard'] },
+    { appRoleKey: 3, roleName: 'Auditor', permissionNames: ['ViewAuditLog', 'ViewDashboard'] }
+  ],
+  permissions: [
+    { permissionName: 'EditAccountProgress', description: 'Edit account progress', defaultForNewKey: false },
+    { permissionName: 'ViewAuditLog', description: 'View the audit log', defaultForNewKey: true },
+    { permissionName: 'ViewDashboard', description: 'View the dashboard', defaultForNewKey: true }
+  ],
+  maxLifetimeDays: 365,
+  maxRateLimitPerMinute: 100000
+}
 
 async function mountPage({ keyResponse = jsonResponse(key), putResponse = jsonResponse(null, true, 204) } = {}) {
   const router = makeRouter()
@@ -67,9 +80,30 @@ describe('ApiKeyEdit.vue', () => {
 
     const put = globalThis.fetch.mock.calls.find(([, init]) => init?.method === 'PUT')
     expect(put[0]).toBe('/api/admin/api-keys/7')
-    expect(JSON.parse(put[1].body)).toEqual({ displayName: 'Nightly sync', appRoleKey: 3, expiresOn: null, ownerEmail: 'new@example.com', rateLimitPerMinute: null })
+    expect(JSON.parse(put[1].body)).toEqual({ displayName: 'Nightly sync', appRoleKey: 3, expiresOn: null, ownerEmail: 'new@example.com', rateLimitPerMinute: null, permissions: ['ViewDashboard'] })
     expect(router.currentRoute.value.name).toBe('admin-api-keys')
     expect(useFlashState().message).toBe('Nightly sync saved.') // UI review theme 3: saved line on the list
+  })
+
+  // D-428
+  it('shows the key\'s permissions ticked and sends a changed choice', async () => {
+    const { wrapper } = await mountPage()
+    const boxes = () => wrapper.findAll('[data-testid="api-key-permissions"] input[type="checkbox"]')
+    expect(boxes().map(b => b.element.checked)).toEqual([false, true])
+    expect(wrapper.find('[data-testid="api-key-all-role"]').exists()).toBe(false)
+
+    await boxes()[0].setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    const put = globalThis.fetch.mock.calls.find(([, init]) => init?.method === 'PUT')
+    expect(JSON.parse(put[1].body).permissions).toEqual(['EditAccountProgress', 'ViewDashboard'])
+  })
+
+  it('says when an older key has all of its role\'s permissions', async () => {
+    const { wrapper } = await mountPage({ keyResponse: jsonResponse({ ...key, limitPermissions: false, permissions: ['EditAccountProgress', 'ViewDashboard'] }) })
+    expect(wrapper.get('[data-testid="api-key-all-role"]').text()).toContain('every permission of its role')
+    expect(wrapper.findAll('[data-testid="api-key-permissions"] input[type="checkbox"]').map(b => b.element.checked)).toEqual([true, true])
   })
 
   it('sends a changed expiry date', async () => {

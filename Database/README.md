@@ -110,6 +110,7 @@ instead.
 | 92 | `92_BlueTrack_ApplicationRiskScore.sql` | D-413: `web.app_auth_method_discount` (each kind of application authentication method and how much it lowers a CyberArk Application's risk score) and `web.app_config.ApplicationRiskFloorPercent`. |
 | 93 | `93_BlueTrack_ExceptionApprovals.sql` | D-426: Risk Exception approvals. `web.app_config.ExceptionApprovalsRequired` (0 to 3, default 1) and `RejectedExceptionsCanResubmit`; statuses Pending and Rejected; `web.risk_exception` gains `RequestedBy`, `RequestedAt`, `ApprovalsRequired`, `ApplyToAccountOnApproval` and the rejection columns (`ApprovalDate` becomes NULL-able, `CK_risk_exception_Approver` accepts a requester); `web.risk_exception_approval` (one row per approval, cascade delete); permission `RequestExceptions` (Admin and every role with `EditAccountProgress`); audit events ExceptionRequested, ExceptionRejected, ExceptionEdited. |
 | 94 | `94_BlueTrack_ExceptionExpiry.sql` | D-427: Risk Exception reminders and expiry. `web.app_config.ExceptionReminderDays` (default `30,7,1`), `ExceptionExpiryAction` (`NotifyOnly` or `Reject`), `ExceptionExpiryGraceDays` (7, 0 to 90) and `ExceptionExpiryAccountStatusKey` (In Progress); the 'BlueTrack Risk Exceptions (system)' user; notification type `RiskExceptionReminders` (off); the Expired status retired (its rows become Rejected, reason Expiration). |
+| 95 | `95_BlueTrack_ApiKeyPermissions.sql` | D-428: per-key API permissions. `web.api_key.LimitPermissions` (0 = the role's permissions, every existing key) and `web.api_key_permission` (the permissions chosen for a key; cascade delete with the key or the permission). |
 
 ## The baseline (D-195)
 
@@ -134,7 +135,7 @@ scripts but not up to `51` is refused; upgrade it first from the
 
 ## Adding a script
 
-1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`95` is next).
+1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`96` is next).
 2. Start with a header comment: the file name, `RUN THIS AFTER 01-NN.`, what
    it changes and why (with the `D-n` decision), and whether it's safe to
    re-run.

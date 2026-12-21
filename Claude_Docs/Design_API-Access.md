@@ -1,6 +1,13 @@
 # BlueTrack: API access for scripts and other systems
 
-> **Stage: Design.** Built as D-243, phases 1 to 5 (see the Decision Register row for what each phase built and the user's answers): API keys and identity-provider tokens exchanged for a short-lived BlueTrack JWT, Admin > API Keys and the client mappings page, expiry emails, rate limits, rotation and the purge of expired keys. User guide: `User_Docs/Admin_ApiAccess.md`. D-422 (2026-12-19) added editing a client mapping's role, order and name (not its provider, match type or value). Not yet proven live: identity provider tokens. Renamed from `Planning_API-Access-For-Scripts.md` on 2026-11-03; the sections below are the original proposal, kept for the reasoning.
+> **Stage: Design.** Built as D-243, phases 1 to 5 (see the Decision Register row for what each phase built and the user's answers): API keys and identity-provider tokens exchanged for a short-lived BlueTrack JWT, Admin > API Keys and the client mappings page, expiry emails, rate limits, rotation and the purge of expired keys. User guide: `User_Docs/Admin_ApiAccess.md`. D-422 (2026-12-19) added editing a client mapping's role, order and name (not its provider, match type or value). D-428 (2026-12-21) gave each key its own permissions (see "What a key can do" below). Not yet proven live: identity provider tokens. Renamed from `Planning_API-Access-For-Scripts.md` on 2026-11-03; the sections below are the original proposal, kept for the reasoning.
+
+## What a key can do (D-428, current)
+- A key holds one role that isn't Admin. It never gets `ApiAccessRules.NeverGranted`: the permissions that manage API keys, sign-in, group mapping, roles, the Secrets Store, Global Application Configuration and credentials, plus backups and Reload Rights.
+- **Since D-428** a key has only the permissions chosen for it (`web.api_key_permission`) that its role also has. A new key with none chosen gets its role's view permissions. A key made before D-428 (`LimitPermissions = 0`) keeps its role's permissions until it is edited with a choice.
+- So a key *can* reach an Admin page whose permission isn't in `NeverGranted`, for example `ManageDataSources` to start a pull, but only when its role has that permission and someone ticked it for the key. The "Reach" line of the original proposal below ("keys cannot reach the Admin pages") was never enforced as written.
+- Rights are looked up on every request (`UserRightsResolver.ResolveApiAccessAsync`), so a change of role or permissions applies to tokens already issued.
+- API client mappings (identity-provider tokens) still get their mapping's role's permissions minus `NeverGranted`.
 
 ## The need
 Scripts and other systems (a scheduler, a SIEM, a CMDB sync) should be able to call BlueTrack's API without a person signing in. Today sign-in is interactive: Windows, SAML and OIDC.

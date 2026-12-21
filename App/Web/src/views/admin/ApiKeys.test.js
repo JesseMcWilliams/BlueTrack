@@ -28,8 +28,8 @@ const future = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 19)
 const past = new Date(Date.now() - 86400000).toISOString().slice(0, 19)
 
 const keys = [
-  { apiKeyKey: 1, displayName: 'Nightly sync', keyPrefix: 'bt_AbCdEfGh', appRoleKey: 4, roleName: 'Viewer', expiresAt: future, isEnabled: true, createdAt: '2026-10-17T10:00:00', createdByName: 'Admin', lastUsedAt: '2026-10-17T12:30:15', lastUsedFrom: '10.0.0.5', ownerEmail: 'owner@example.com', rateLimitPerMinute: null },
-  { apiKeyKey: 2, displayName: 'Old report script', keyPrefix: 'bt_ZyXwVuTs', appRoleKey: 3, roleName: 'Auditor', expiresAt: future, isEnabled: false, createdAt: '2026-10-01T10:00:00', createdByName: 'Admin', lastUsedAt: null, lastUsedFrom: null },
+  { apiKeyKey: 1, displayName: 'Nightly sync', keyPrefix: 'bt_AbCdEfGh', appRoleKey: 4, roleName: 'Viewer', expiresAt: future, isEnabled: true, createdAt: '2026-10-17T10:00:00', createdByName: 'Admin', lastUsedAt: '2026-10-17T12:30:15', lastUsedFrom: '10.0.0.5', ownerEmail: 'owner@example.com', rateLimitPerMinute: null, limitPermissions: true, permissionCount: 2 },
+  { apiKeyKey: 2, displayName: 'Old report script', keyPrefix: 'bt_ZyXwVuTs', appRoleKey: 3, roleName: 'Auditor', expiresAt: future, isEnabled: false, createdAt: '2026-10-01T10:00:00', createdByName: 'Admin', lastUsedAt: null, lastUsedFrom: null, limitPermissions: false, permissionCount: 3 },
   { apiKeyKey: 3, displayName: 'Expired one', keyPrefix: 'bt_QqWwEeRr', appRoleKey: 4, roleName: 'Viewer', expiresAt: past, isEnabled: true, createdAt: '2026-07-01T10:00:00', createdByName: null, lastUsedAt: null, lastUsedFrom: null }
 ]
 
@@ -78,6 +78,9 @@ describe('ApiKeys.vue', () => {
     expect(rows[1].text()).toContain('Disabled')
     expect(rows[1].text()).toContain('Never')
     expect(rows[2].text()).toContain('Expired')
+    // D-428: how many permissions each key has.
+    expect(rows[0].text()).toContain('2 chosen')
+    expect(rows[1].text()).toContain('All of its role (3)')
   })
 
   it('says so when there are no keys', async () => {

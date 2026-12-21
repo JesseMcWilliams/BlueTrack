@@ -27,6 +27,13 @@ public static class ApiAccessRules
         Permissions.ReloadRights,
     };
 
+    /// <summary>
+    /// D-428: the permissions a new key gets when none are chosen, and the ones the New API Key page ticks first:
+    /// its role's view permissions, except the DNA sensitive columns. A key is read-only unless someone chooses more.
+    /// </summary>
+    public static bool IsDefaultForNewKey(string permissionName) =>
+        permissionName.StartsWith("View", StringComparison.Ordinal) && permissionName != Permissions.ViewDnaSensitiveColumns;
+
     /// <summary>The identifier an API key's app_user has (web.app_user.ExternalIdentifier).</summary>
     public static string ExternalIdentifierFor(int apiKeyKey) => $"apikey-{apiKeyKey}";
 }
