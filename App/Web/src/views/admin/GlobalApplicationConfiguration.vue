@@ -119,7 +119,9 @@ async function save() {
     body: JSON.stringify({
       ...config.value,
       scheduledBackupTime: config.value.scheduledBackupTime || '',
-      siteUrl: (config.value.siteUrl ?? '').trim()
+      siteUrl: (config.value.siteUrl ?? '').trim(),
+      // D-427: blank = no reminders ('').
+      exceptionReminderDays: (config.value.exceptionReminderDays ?? '').trim()
     })
   })
   if (!response.ok) {
@@ -131,7 +133,11 @@ async function save() {
   // D-224: the API stores the Site URL normalized (no trailing /, lower-case
   // host); show what it kept, without reloading the rest of the form.
   const refreshed = await fetch('/api/admin/configuration').catch(() => null)
-  if (refreshed?.ok) config.value.siteUrl = (await refreshed.json()).siteUrl
+  if (refreshed?.ok) {
+    const stored = await refreshed.json()
+    config.value.siteUrl = stored.siteUrl
+    config.value.exceptionReminderDays = stored.exceptionReminderDays   // D-427: stored as "30,7,1"
+  }
 }
 </script>
 
@@ -206,6 +212,36 @@ async function save() {
         <label><input v-model="config.rejectedExceptionsCanResubmit" type="checkbox" /> {{ t('admin.globalApplicationConfiguration.rejectedCanResubmit') }}</label>
         <small>{{ t('admin.globalApplicationConfiguration.rejectedCanResubmitHint') }}</small>
       </p>
+      <!-- D-427: reminders and what happens at expiry. -->
+      <p>
+        <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.reminderDaysLabel') }}</span> <input v-model="config.exceptionReminderDays" maxlength="100" placeholder="30, 7, 1" data-testid="exception-reminder-days" /></label>
+        <small>{{ t('admin.globalApplicationConfiguration.reminderDaysHint') }}</small>
+      </p>
+      <p>
+        <label class="field-label">
+          <span class="field-label-text">{{ t('admin.globalApplicationConfiguration.expiryActionLabel') }}</span>
+          <select v-model="config.exceptionExpiryAction" data-testid="exception-expiry-action">
+            <option value="NotifyOnly">{{ t('admin.globalApplicationConfiguration.expiryNotifyOnly') }}</option>
+            <option value="Reject">{{ t('admin.globalApplicationConfiguration.expiryReject') }}</option>
+          </select>
+        </label>
+        <small>{{ t('admin.globalApplicationConfiguration.expiryActionHint') }}</small>
+      </p>
+      <template v-if="config.exceptionExpiryAction === 'Reject'">
+        <p>
+          <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.expiryGraceLabel') }}</span> <input v-model.number="config.exceptionExpiryGraceDays" type="number" min="0" max="90" required /></label>
+          <small>{{ t('admin.globalApplicationConfiguration.expiryGraceHint') }}</small>
+        </p>
+        <p>
+          <label class="field-label">
+            <span class="field-label-text">{{ t('admin.globalApplicationConfiguration.expiryAccountStatusLabel') }}</span>
+            <select v-model.number="config.exceptionExpiryAccountStatusKey" required data-testid="exception-expiry-status">
+              <option v-for="option in config.exceptionExpiryAccountStatusOptions ?? []" :key="option.key" :value="option.key">{{ option.name }}</option>
+            </select>
+          </label>
+          <small>{{ t('admin.globalApplicationConfiguration.expiryAccountStatusHint') }}</small>
+        </p>
+      </template>
       <p>
         <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.bulkEditLimitLabel') }}</span> <input v-model.number="config.bulkEditMaxAccounts" type="number" min="1" max="10000" required /></label>
         <small>{{ t('admin.globalApplicationConfiguration.bulkEditLimitHint') }}</small>

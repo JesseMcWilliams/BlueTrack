@@ -142,7 +142,7 @@ Saving (or Cancel) returns you to the Accounts list as you left it.
 
 ### The list
 
-The list shows **Active** exceptions until you change the Status filter: **All**, **Active**, **Pending** (waiting for approval), **Rejected**, **Expired (past review date)** (Active exceptions whose review date has passed, and any imported as Expired) or **Revoked**. Filter by Scope (Account/Application) too. If you hold `RequestExceptions` or `ApproveExceptions`, a **+ New Exception** button appears above the filters. **Reviews overdue** and **Approval worklist** (the latter with `ApproveExceptions`) open the worklists below. Click an Exception ID to open it.
+The list shows **Active** exceptions until you change the Status filter: **All**, **Active**, **Pending** (waiting for approval), **Rejected**, **Expired (past review date, or rejected at expiry)** (Active exceptions whose review date has passed, and those rejected at expiry or imported as Expired) or **Revoked**. Filter by Scope (Account/Application) too. If you hold `RequestExceptions` or `ApproveExceptions`, a **+ New Exception** button appears above the filters. **Reviews overdue** and **Approval worklist** (the latter with `ApproveExceptions`) open the worklists below. Click an Exception ID to open it.
 
 **Export CSV** and **Export Excel** download every exception the Status and Scope filters match, in the list's sort, with its justification, ticket and source. (The exceptions import is for exceptions approved in another tool, so this file isn't meant to be imported back.)
 
@@ -156,7 +156,7 @@ With `ApproveExceptions`, **Bulk Actions** (next to **+ New Exception**) opens t
 - Each row gets a new BlueTrack Exception ID; the result lists the new IDs next to the source IDs.
 - **SourceTool** and **SourceExceptionId** are required; the same tool and ID imported twice is an error. **SourceUrl** (optional) is a link to it in that tool.
 - The exception covers either an account (**AccountUserName** + **AccountAddress**, both required, an exact match, so an account without an address can't be matched) or an application (**ApplicationCode**).
-- **Justification**, **ApprovedByName** (the approver in the other tool), **ApprovalDate** and **ReviewDate** are required, with dates as yyyy-MM-dd. **Status** (Active, Expired or Revoked) is optional and blank means Active; **ExternalTicketReference** is optional.
+- **Justification**, **ApprovedByName** (the approver in the other tool), **ApprovalDate** and **ReviewDate** are required, with dates as yyyy-MM-dd. **Status** (Active, Expired or Revoked) is optional and blank means Active; Expired is stored as Rejected, reason Expiration; **ExternalTicketReference** is optional.
 - **LinkToAccountProgress** = Yes also sets the account to Risk Accepted / Excluded, linked to the exception (Active account exceptions only).
 - A bad row is reported with its row number; the other rows still import.
 
@@ -187,6 +187,8 @@ An exception that's no longer Active can't be re-approved or revoked; if someone
 
 - **Approval Worklist** (`Exceptions > Approval Worklist`, requires `ApproveExceptions`) — the Pending exceptions waiting for your approval: ones you didn't request and haven't approved yet. It shows who requested each one; click a row to open it.
 - **Overdue Reviews** (`Exceptions > Overdue Reviews`) — Active exceptions past their Review Date, needing re-approval or revocation. It opens with the oldest Review Date first.
+
+**Reminders and expiry.** If your administrator turned on the RiskExceptionReminders notification and your BlueTrack user has an email address, you get an email 30, 7 and 1 days (or the days your organization set) before the review date of each Active exception you requested or approved. If your organization chose to reject exceptions at expiry, an exception still past its review date after the grace period (7 days by default) is **Rejected** with reason *Expiration*. Accounts set to Risk Accepted / Excluded with it move to the status your organization chose (In Progress by default), and you get an email. To keep an exception, extend its review date before then.
 
 Both worklists have the list's **Scope** filter, sortable columns (click a heading; shift-click another to add it as a second sort), pages, and **Export CSV** / **Export Excel** for every row the filter matches.
 
@@ -376,6 +378,8 @@ Use **Test patterns** at the top of the section to see which sample names (one p
 
 - **Approvals required for a Risk Exception** (0 to 3, default 1): how many approvals a new exception needs before it is Active. Each comes from a different person with `ApproveExceptions` who didn't request it. At 0 an exception is Active the moment it is created, and only approvers can create one. A change applies to exceptions requested after it; ones already waiting keep the number they were requested with.
 - **A rejected Risk Exception can be edited and sent back for approval** (off by default): when off, a rejection is final and the requester asks for a new exception.
+- **Remind before a Risk Exception's review date (days)** (30, 7, 1 by default): the requester and approvers are emailed on those days before the review date, at the daily digest time, once the RiskExceptionReminders notification is on. Blank sends none.
+- **When a Risk Exception is past its review date**: *Notify only* (the default) keeps it Active and lists it in the Overdue Reviews email. *Reject it after a grace period* rejects it (reason: Expiration) once it has been past its review date for longer than the **Grace period** (7 days by default, 0 to 90). Each account set to Risk Accepted / Excluded with it gets the **Status for its linked accounts** (In Progress by default), and the link is removed. The change is made by 'BlueTrack Risk Exceptions (system)', and it shows in the Audit Log.
 
 #### Enforcing Segregation of Duties on Risk Exception Approval
 
@@ -399,8 +403,8 @@ Read-only environment/version info, health checks, and SQL Server backup status.
 
 SMTP configuration, notification-type role targeting, and recipients, all on one page.
 - **SMTP Configuration**: Host, Port, "Enable STARTTLS," Auth Method (None (open relay), Basic (username/password), Microsoft 365 (OAuth2), Google Workspace (OAuth2) or Generic OAuth2 (client credentials); each shows only the fields it needs, and the password, client secret, certificate or key file is a credential chosen from the Credentials & LDAP page — setup per provider in `Admin_SettingsReference_Notifications.md`), From Address/Display Name, and two TLS-relaxation checkboxes ("Ignore CRL issues," "Ignore all SSL errors — use with caution").
-- **Notification Types**: a table where each notification type has an **Enabled** checkbox (the newer types, such as NightlyImportFailed, OverdueRiskExceptions, WeeklySummary, the API key expiry types and SelfHostedPullFailed, start turned off) and an optional Target Role via a per-row dropdown; both save immediately — that role's recipients are resolved from the role's own email plus (if LDAP is configured) every member of its mapped AD groups, *additive* to the flat recipient list below.
-- **Schedule**: **Daily digest time:** (the OverdueRiskExceptions digest), **Weekly summary day:** and **Weekly summary time:** (the WeeklySummary), in the server's local time; **Save Schedule** saves them.
+- **Notification Types**: a table where each notification type has an **Enabled** checkbox (the newer types, such as NightlyImportFailed, OverdueRiskExceptions, RiskExceptionReminders, WeeklySummary, the API key expiry types and SelfHostedPullFailed, start turned off; RiskExceptionReminders goes to each exception's requester and approvers, not to the recipient list) and an optional Target Role via a per-row dropdown; both save immediately — that role's recipients are resolved from the role's own email plus (if LDAP is configured) every member of its mapped AD groups, *additive* to the flat recipient list below.
+- **Schedule**: **Daily digest time:** (the OverdueRiskExceptions digest and the RiskExceptionReminders emails), **Weekly summary day:** and **Weekly summary time:** (the WeeklySummary), in the server's local time; **Save Schedule** saves them.
 - **Test Connection**: a **Send Test Email** button sends a real email, using the saved SMTP config, to every active recipient; it is recorded in the Audit Log as a `ConnectionTest` event. It's off while the SMTP form has unsaved changes: save first.
 - **Recipients**: Email / Display Name / Active, with Deactivate-or-Activate and Delete per row; **+ Add Recipient** opens its own small form (Email, Display Name).
 

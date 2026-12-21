@@ -18,7 +18,7 @@ namespace BlueTrack.Api.Imports;
 ///     ignoring case and surrounding spaces; both required, so a blank
 ///     address matches nothing) or an application by
 ///     ApplicationCode -- exactly one.
-///   - Status column: Active / Expired / Revoked; blank means Active.
+///   - Status column: Active / Expired / Revoked; blank means Active. D-427: Expired is stored as Rejected, reason Expiration.
 ///   - LinkToAccountProgress = Yes also links an Active account exception to
 ///     that account's progress record (status Risk Accepted / Excluded),
 ///     through the edit page's own save rules.
@@ -111,6 +111,7 @@ public sealed class RiskExceptionImportService(
                 var status = Cell("Status") ?? "Active";
                 status = new[] { "Active", "Expired", "Revoked" }.FirstOrDefault(s => string.Equals(s, status, StringComparison.OrdinalIgnoreCase))
                     ?? throw new InvalidOperationException("Status must be Active, Expired or Revoked (blank means Active).");
+                if (status == "Expired") status = "Rejected";   // D-427: stored as Rejected with reason Expiration.
 
                 link = ParseYesNo(Cell("LinkToAccountProgress"));
                 if (link && !isAccount) throw new InvalidOperationException("LinkToAccountProgress applies to account exceptions only.");

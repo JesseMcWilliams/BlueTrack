@@ -35,6 +35,21 @@ public sealed class GlobalApplicationConfig
     /// <summary>D-426: whether a Rejected exception can be edited and sent back for approval.</summary>
     public bool RejectedExceptionsCanResubmit { get; init; }
 
+    /// <summary>D-427: the days before an Active exception's review date its requester and approvers are reminded, as "30,7,1"; empty = none.</summary>
+    public string ExceptionReminderDays { get; init; } = "";
+
+    /// <summary>D-427: NotifyOnly (the Overdue Reviews digest only) or Reject (Rejected with reason Expiration after the grace period).</summary>
+    public string ExceptionExpiryAction { get; init; } = "NotifyOnly";
+
+    /// <summary>D-427: days past the review date before Reject applies, 0 to 90.</summary>
+    public int ExceptionExpiryGraceDays { get; init; }
+
+    /// <summary>D-427: the status an account linked to an exception rejected at expiry is given.</summary>
+    public int? ExceptionExpiryAccountStatusKey { get; init; }
+
+    /// <summary>D-427: the statuses ExceptionExpiryAccountStatusKey can be (every one but Risk Accepted / Excluded and Complete).</summary>
+    public IReadOnlyList<DropdownOption> ExceptionExpiryAccountStatusOptions { get; set; } = [];
+
     // D-181 (Data Sources phase 2): when the nightly data feeds run, how
     // long their run history is kept, and the business hours inside which
     // Run now warns. Times are "HH:mm", server local time; BusinessDays is
@@ -117,6 +132,18 @@ public sealed class SaveGlobalApplicationConfigRequest
 
     /// <summary>D-426: null = unchanged.</summary>
     public bool? RejectedExceptionsCanResubmit { get; init; }
+
+    /// <summary>D-427: null = unchanged; "" = no reminders. Normalized by the controller before it is saved.</summary>
+    public string? ExceptionReminderDays { get; set; }
+
+    /// <summary>D-427: null = unchanged.</summary>
+    public string? ExceptionExpiryAction { get; init; }
+
+    /// <summary>D-427: null = unchanged.</summary>
+    public int? ExceptionExpiryGraceDays { get; init; }
+
+    /// <summary>D-427: null = unchanged.</summary>
+    public int? ExceptionExpiryAccountStatusKey { get; init; }
 
     // D-181: optional, so a caller sending the older shape leaves these
     // settings as they are (null = unchanged), rather than resetting them.

@@ -43,7 +43,12 @@ const baseConfig = {
   safeIgnoreValue: null,
   regexSupported: false,
   siteUrl: null,
-  formatCulture: 'en-US'
+  formatCulture: 'en-US',
+  exceptionReminderDays: '30,7,1',
+  exceptionExpiryAction: 'NotifyOnly',
+  exceptionExpiryGraceDays: 7,
+  exceptionExpiryAccountStatusKey: 2,
+  exceptionExpiryAccountStatusOptions: [{ key: 3, name: 'Blocked' }, { key: 2, name: 'In Progress' }, { key: 1, name: 'Not Started' }]
 }
 
 // GETs return the queue in order (the last one repeats); PUTs go to putHandler.
@@ -172,5 +177,54 @@ describe('GlobalApplicationConfiguration.vue number and date format', () => {
     const wrapper = mount(GlobalApplicationConfiguration)
     await flushPromises()
     expect(wrapper.text()).toContain('Not a culture name this browser knows.')
+  })
+})
+
+// D-427: Risk Exception reminders and what happens at expiry.
+describe('GlobalApplicationConfiguration.vue exception expiry', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('hides the grace period and account status while the action is Notify only', async () => {
+    mockFetch([baseConfig])
+    const wrapper = mount(GlobalApplicationConfiguration)
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="exception-reminder-days"]').element.value).toBe('30,7,1')
+    expect(wrapper.find('[data-testid="exception-expiry-action"]').element.value).toBe('NotifyOnly')
+    expect(wrapper.find('[data-testid="exception-expiry-status"]').exists()).toBe(false)
+  })
+
+  it('saves Reject with a grace period and status, and shows the reminder days as the API stored them', async () => {
+    let sent = null
+    mockFetch([baseConfig, { ...baseConfig, exceptionReminderDays: '14,1' }], body => { sent = body; return { ok: true, status: 204 } })
+    const wrapper = mount(GlobalApplicationConfiguration)
+    await flushPromises()
+
+    await wrapper.find('[data-testid="exception-reminder-days"]').setValue(' 1, 14 ')
+    await wrapper.find('[data-testid="exception-expiry-action"]').setValue('Reject')
+    const status = wrapper.find('[data-testid="exception-expiry-status"]')
+    expect(status.findAll('option').map(o => o.text())).toEqual(['Blocked', 'In Progress', 'Not Started'])
+    await status.findAll('option')[0].setSelected()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(sent.exceptionReminderDays).toBe('1, 14')
+    expect(sent.exceptionExpiryAction).toBe('Reject')
+    expect(sent.exceptionExpiryGraceDays).toBe(7)
+    expect(sent.exceptionExpiryAccountStatusKey).toBe(3)
+    expect(wrapper.find('[data-testid="exception-reminder-days"]').element.value).toBe('14,1')
+  })
+
+  it('sends blank reminder days as "" (no reminders), never null (unchanged)', async () => {
+    let sent = null
+    mockFetch([baseConfig], body => { sent = body; return { ok: true, status: 204 } })
+    const wrapper = mount(GlobalApplicationConfiguration)
+    await flushPromises()
+
+    await wrapper.find('[data-testid="exception-reminder-days"]').setValue('')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(sent.exceptionReminderDays).toBe('')
   })
 })

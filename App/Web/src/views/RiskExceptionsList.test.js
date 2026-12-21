@@ -143,7 +143,7 @@ describe('RiskExceptionsList.vue', () => {
     await statusSelect.setValue('Expired')
     await flushPromises()
     expect(calls().at(-1)).toContain('status=Expired')
-    expect(statusSelect.text()).toContain('Expired (past review date)')
+    expect(statusSelect.text()).toContain('Expired (past review date, or rejected at expiry)')
   })
 
   // D-426: Pending and Rejected in the status filter; the approvals so far; bulk approve with an optional comment.

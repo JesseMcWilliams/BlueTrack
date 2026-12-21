@@ -115,7 +115,9 @@ public class RiskExceptionImportTests : IClassFixture<BlueTrackWebApplicationFac
             Assert.Equal("https://grc.example.com/A-1", row["sourceUrl"]!.GetValue<string>());
             Assert.Equal("Active", row["statusName"]!.GetValue<string>());
             var second = list!.Single(e => e!["exceptionID"]!.GetValue<string>() == result.Created.Single(c => c.SourceExceptionId == "A-2").ExceptionId)!;
-            Assert.Equal("Expired", second["statusName"]!.GetValue<string>());
+            Assert.Equal("Rejected", second["statusName"]!.GetValue<string>());   // D-427: Expired is stored as Rejected, reason Expiration
+            var secondDetail = await client.GetFromJsonAsync<JsonObject>($"/api/risk-exceptions/{second["exceptionKey"]!.GetValue<int>()}");
+            Assert.Equal("Expiration", secondDetail!["rejectedReason"]!.GetValue<string>());
 
             var detail = await client.GetFromJsonAsync<JsonObject>($"/api/risk-exceptions/{row["exceptionKey"]!.GetValue<int>()}");
             Assert.Null(detail!["approvedBy"]);

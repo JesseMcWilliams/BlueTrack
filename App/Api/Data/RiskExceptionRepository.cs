@@ -35,13 +35,13 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
     // list query's own WHERE clause exactly.
     /// <summary>
     /// D-384: "Expired" finds the Active exceptions past their review date (before today's UTC date, as
-    /// GetOverdueReviewAsync): nothing sets the Expired status (an exception past review stays Active until it is
-    /// re-approved or revoked), so the filter means "past review" instead, and what an exception covers is unchanged.
+    /// GetOverdueReviewAsync). D-427 retired the Expired status: those marked Expired became Rejected with reason
+    /// Expiration, as do those rejected at expiry, so the filter also finds those.
     /// </summary>
     private const string StatusConditionSql = """
         (@StatusName IS NULL
-             OR (@StatusName = 'Expired' AND (des.StatusName = 'Expired' OR (des.StatusName = 'Active' AND re.ReviewDate < CAST(SYSUTCDATETIME() AS DATE))))
-             -- D-421: the overdue worklist's exact set: Active and past review (as GetOverdueReviewAsync), not imported as Expired.
+             OR (@StatusName = 'Expired' AND ((des.StatusName = 'Rejected' AND re.RejectedReason = N'Expiration') OR (des.StatusName = 'Active' AND re.ReviewDate < CAST(SYSUTCDATETIME() AS DATE))))
+             -- D-421: the overdue worklist's exact set: Active and past review (as GetOverdueReviewAsync).
              OR (@StatusName = 'Overdue' AND des.StatusName = 'Active' AND re.ReviewDate < CAST(SYSUTCDATETIME() AS DATE))
              -- D-426: the approval worklist: Pending, not asked for by the signed-in user, and not yet approved by them.
              OR (@StatusName = 'AwaitingMe' AND des.StatusName = 'Pending' AND @UserKey IS NOT NULL
@@ -434,11 +434,15 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
         var key = await connection.QuerySingleAsync<int>("""
             INSERT INTO web.risk_exception
                 (ExceptionID, AccountKey, ApplicationKey, Justification, ApprovedBy, ApprovedByName, ApprovalDate, ReviewDate,
-                 ExceptionStatusKey, ExternalTicketReference, SourceTool, SourceExceptionId, SourceUrl, ImportedBy, ImportedDate)
+                 ExceptionStatusKey, ExternalTicketReference, SourceTool, SourceExceptionId, SourceUrl, ImportedBy, ImportedDate,
+                 RejectedReason, RejectedComment)
             OUTPUT inserted.ExceptionKey
             SELECT @ExceptionID, @AccountKey, @ApplicationKey, @Justification, NULL, @ApprovedByName, @ApprovalDate, @ReviewDate,
                    (SELECT ExceptionStatusKey FROM web.dim_exception_status WHERE StatusName = @StatusName),
-                   @ExternalTicketReference, @SourceTool, @SourceExceptionId, @SourceUrl, @ImportedBy, SYSUTCDATETIME()
+                   @ExternalTicketReference, @SourceTool, @SourceExceptionId, @SourceUrl, @ImportedBy, SYSUTCDATETIME(),
+                   -- D-427: the import's Expired is stored as Rejected with reason Expiration.
+                   CASE WHEN @StatusName = 'Rejected' THEN N'Expiration' END,
+                   CASE WHEN @StatusName = 'Rejected' THEN N'Imported as Expired.' END
             """, new
         {
             ExceptionID = exceptionId,

@@ -115,6 +115,29 @@ public sealed class GlobalApplicationConfigController(
         {
             return Problem(title: "Invalid number of approvals", detail: "ExceptionApprovalsRequired must be between 0 and 3.", statusCode: StatusCodes.Status400BadRequest);
         }
+        // D-427: reminders and what happens at expiry; the columns' CHECKs match.
+        if (request.ExceptionReminderDays is not null)
+        {
+            if (!RiskExceptions.ExceptionReminderDays.TryNormalize(request.ExceptionReminderDays, out var normalized, out var reminderError))
+            {
+                return Problem(title: "Invalid reminder days", detail: reminderError, statusCode: StatusCodes.Status400BadRequest);
+            }
+            request.ExceptionReminderDays = normalized;
+        }
+        if (request.ExceptionExpiryAction is not null && request.ExceptionExpiryAction is not ("NotifyOnly" or "Reject"))
+        {
+            return Problem(title: "Invalid expiry action", detail: "ExceptionExpiryAction must be NotifyOnly or Reject.", statusCode: StatusCodes.Status400BadRequest);
+        }
+        if (request.ExceptionExpiryGraceDays is < 0 or > 90)
+        {
+            return Problem(title: "Invalid grace period", detail: "ExceptionExpiryGraceDays must be between 0 and 90.", statusCode: StatusCodes.Status400BadRequest);
+        }
+        if (request.ExceptionExpiryAccountStatusKey is { } expiryStatusKey && !await repository.IsExpiryAccountStatusAllowedAsync(expiryStatusKey))
+        {
+            return Problem(title: "Invalid account status",
+                detail: $"ExceptionExpiryAccountStatusKey must name a status other than {string.Join(" or ", AppConfigRepository.ExpiryExcludedStatuses)}.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
         if (request.ProgressRuleLogDays is < 1 or > 3650)
         {
             return Problem(title: "Invalid Progress Rules log retention", detail: "ProgressRuleLogDays must be between 1 and 3650.", statusCode: StatusCodes.Status400BadRequest);
@@ -217,6 +240,10 @@ public sealed class GlobalApplicationConfigController(
         TrackIfSent("ApiKeyExpiredRetentionDays", before.ApiKeyExpiredRetentionDays.ToString(), request.ApiKeyExpiredRetentionDays?.ToString());   // D-243
         TrackIfSent("ExceptionApprovalsRequired", before.ExceptionApprovalsRequired.ToString(), request.ExceptionApprovalsRequired?.ToString());   // D-426
         TrackIfSent("RejectedExceptionsCanResubmit", before.RejectedExceptionsCanResubmit.ToString(), request.RejectedExceptionsCanResubmit?.ToString());   // D-426
+        TrackIfSent("ExceptionReminderDays", before.ExceptionReminderDays, request.ExceptionReminderDays);   // D-427
+        TrackIfSent("ExceptionExpiryAction", before.ExceptionExpiryAction, request.ExceptionExpiryAction);
+        TrackIfSent("ExceptionExpiryGraceDays", before.ExceptionExpiryGraceDays.ToString(), request.ExceptionExpiryGraceDays?.ToString());
+        TrackIfSent("ExceptionExpiryAccountStatusKey", before.ExceptionExpiryAccountStatusKey?.ToString() ?? "", request.ExceptionExpiryAccountStatusKey?.ToString());
         TrackIfSent("ProgressRuleLogDays", before.ProgressRuleLogDays.ToString(), request.ProgressRuleLogDays?.ToString());   // D-359
         TrackIfSent("DeletedAccountRetentionDays", before.DeletedAccountRetentionDays.ToString(), request.DeletedAccountRetentionDays?.ToString());   // D-393
         TrackIfSent("HistoryRetentionDays", before.HistoryRetentionDays.ToString(), request.HistoryRetentionDays?.ToString());   // D-393

@@ -18,6 +18,7 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
             SELECT ac.IdleTimeoutMinutes, ac.BreadcrumbPosition, ac.ExceptionIdPattern, ac.LockTimeoutMinutes,
                    ac.BackupFolder, ac.ActiveRiskAlgorithm, ac.EnforceRiskExceptionSegregationOfDuties,
                    CAST(ac.ExceptionApprovalsRequired AS INT) AS ExceptionApprovalsRequired, ac.RejectedExceptionsCanResubmit,
+                   ac.ExceptionReminderDays, ac.ExceptionExpiryAction, ac.ExceptionExpiryGraceDays, ac.ExceptionExpiryAccountStatusKey,
                    auc.RetentionDays, auc.LogReadEvents,
                    CONVERT(varchar(5), ac.DataFeedRunTime, 108) AS DataFeedRunTime, ac.DataFeedRunRetentionDays,
                    CONVERT(varchar(5), ac.ScheduledBackupTime, 108) AS ScheduledBackupTime, ac.ScheduledBackupRetentionDays,
@@ -33,7 +34,22 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
             """;
         var config = await connection.QuerySingleAsync<GlobalApplicationConfig>(sql);
         ServerTextCulture.Set(config.FormatCulture);   // D-294
+        config.ExceptionExpiryAccountStatusOptions = (await connection.QueryAsync<DropdownOption>(
+            $"SELECT StatusKey AS [Key], StatusName AS [Name] FROM dbo.dim_progress_status WHERE StatusName NOT IN ({ExpiryExcludedStatusList}) ORDER BY StatusName")).AsList();   // D-427
         return config;
+    }
+
+    /// <summary>D-427: statuses an account can't be given when its exception is rejected at expiry.</summary>
+    public static readonly string[] ExpiryExcludedStatuses = ["Risk Accepted / Excluded", "Complete"];
+    private const string ExpiryExcludedStatusList = "N'Risk Accepted / Excluded', N'Complete'";
+
+    /// <summary>D-427: whether <paramref name="statusKey"/> is a status an account can be given at expiry.</summary>
+    public async Task<bool> IsExpiryAccountStatusAllowedAsync(int statusKey)
+    {
+        using var connection = connectionFactory.Create();
+        return await connection.QuerySingleAsync<int>(
+            $"SELECT COUNT(*) FROM dbo.dim_progress_status WHERE StatusKey = @statusKey AND StatusName NOT IN ({ExpiryExcludedStatusList})",
+            new { statusKey }) > 0;
     }
 
     /// <summary>D-224: the address the emails link to pages under; null when not set.</summary>
@@ -78,6 +94,10 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
                 EnforceRiskExceptionSegregationOfDuties = @EnforceRiskExceptionSegregationOfDuties,
                 ExceptionApprovalsRequired = COALESCE(@ExceptionApprovalsRequired, ExceptionApprovalsRequired),   -- D-426
                 RejectedExceptionsCanResubmit = COALESCE(@RejectedExceptionsCanResubmit, RejectedExceptionsCanResubmit),   -- D-426
+                ExceptionReminderDays = COALESCE(@ExceptionReminderDays, ExceptionReminderDays),   -- D-427
+                ExceptionExpiryAction = COALESCE(@ExceptionExpiryAction, ExceptionExpiryAction),
+                ExceptionExpiryGraceDays = COALESCE(@ExceptionExpiryGraceDays, ExceptionExpiryGraceDays),
+                ExceptionExpiryAccountStatusKey = COALESCE(@ExceptionExpiryAccountStatusKey, ExceptionExpiryAccountStatusKey),
                 -- D-181: null = leave unchanged (older callers don't send these).
                 DataFeedRunTime = COALESCE(CAST(@DataFeedRunTime AS time(0)), DataFeedRunTime),
                 DataFeedRunRetentionDays = COALESCE(@DataFeedRunRetentionDays, DataFeedRunRetentionDays),
@@ -119,6 +139,10 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
             request.EnforceRiskExceptionSegregationOfDuties,
             request.ExceptionApprovalsRequired,
             request.RejectedExceptionsCanResubmit,
+            request.ExceptionReminderDays,
+            request.ExceptionExpiryAction,
+            request.ExceptionExpiryGraceDays,
+            request.ExceptionExpiryAccountStatusKey,
             request.DataFeedRunTime,
             request.DataFeedRunRetentionDays,
             request.ScheduledBackupTime,
