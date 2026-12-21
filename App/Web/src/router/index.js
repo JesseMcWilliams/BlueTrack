@@ -534,6 +534,20 @@ const routes = [
         component: () => import('../views/admin/NotificationRecipientCreate.vue'),
         props: true
       },
+      // D-432: a notification webhook, added or edited.
+      {
+        path: 'notifications/webhooks/new',
+        name: 'admin-notification-webhook-create',
+        meta: { breadcrumb: 'shell.routes.adminNotificationWebhookCreate', breadcrumbParent: 'admin' },
+        component: () => import('../views/admin/NotificationWebhookEdit.vue')
+      },
+      {
+        path: 'notifications/webhooks/:webhookKey',
+        name: 'admin-notification-webhook-edit',
+        meta: { breadcrumb: 'shell.routes.adminNotificationWebhookEdit', breadcrumbParent: 'admin' },
+        component: () => import('../views/admin/NotificationWebhookEdit.vue'),
+        props: true
+      },
       {
         path: 'credentials',
         name: 'admin-credentials',

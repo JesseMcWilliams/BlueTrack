@@ -27,4 +27,15 @@ public interface INotificationCheck
 /// Recipients, when set, are who it goes to instead of the type's own list
 /// (an API key's owner).
 /// </summary>
-public sealed record NotificationCheckResult(string Subject, string Body, string? Detail, string? HtmlBody = null, string? DedupKey = null, IReadOnlyList<string>? Recipients = null);
+public sealed record NotificationCheckResult(string Subject, string Body, string? Detail, string? HtmlBody = null, string? DedupKey = null, IReadOnlyList<string>? Recipients = null)
+{
+    /// <summary>
+    /// D-432: also posted to the type's webhooks although Recipients is set (the Risk Exception "to approvers" emails,
+    /// whose Recipients are the type's own plus some). An email to particular people (an owner, a requester, a
+    /// recipient limited to Applications) is never posted.
+    /// </summary>
+    public bool ToWebhooks { get; init; }
+
+    /// <summary>D-432: a result for the type's whole audience goes to its webhooks too.</summary>
+    public bool GoesToWebhooks => Recipients is null || ToWebhooks;
+}

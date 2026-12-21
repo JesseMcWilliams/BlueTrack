@@ -276,7 +276,14 @@ builder.Services.AddScoped<INotificationCheck, RunStalledCheck>();              
 builder.Services.AddScoped<INotificationCheck, AdDiscoveryNewOuAccountCheck>();  // D-385
 // D-430: failures, Risk Exception events and two more daily digests.
 builder.Services.AddScoped<RiskExceptionEventReader>();
-builder.Services.AddScoped<ApplicationRecipients>();   // D-431
+builder.Services.AddScoped<ApplicationRecipients>();
+// D-432: the webhook channel. No redirects (a 307 would re-post to another host) and a 15-second timeout.
+builder.Services.AddScoped<NotificationWebhookRepository>();
+builder.Services.AddScoped<BlueTrack.Api.Notifications.Webhooks.NotificationWebhookDispatcher>();
+builder.Services.AddSingleton<BlueTrack.Api.Notifications.Webhooks.IWebhookPoster, BlueTrack.Api.Notifications.Webhooks.HttpWebhookPoster>();
+builder.Services.AddHttpClient(BlueTrack.Api.Notifications.Webhooks.HttpWebhookPoster.HttpClientName)
+    .ConfigureHttpClient(c => c.Timeout = TimeSpan.FromSeconds(15))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });   // D-431
 builder.Services.AddScoped<INotificationCheck, DataFeedFailedCheck>();
 builder.Services.AddScoped<INotificationCheck, BackupFailedCheck>();
 builder.Services.AddScoped<INotificationCheck, AdDiscoveryFailedCheck>();

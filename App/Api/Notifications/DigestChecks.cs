@@ -130,7 +130,7 @@ public sealed class SafeAccessPolicyFailingCheck(
             WHERE r.IsCompliant = 0
               AND NOT EXISTS (
                   SELECT 1 FROM web.safe_access_failure_notified n
-                  JOIN web.notification_log nl ON nl.DedupKey = n.DedupKey OR nl.DedupKey LIKE n.DedupKey + N'|recipient:%'
+                  JOIN web.notification_log nl ON nl.DedupKey = n.DedupKey OR nl.DedupKey LIKE n.DedupKey + N'|%'
                   JOIN web.dim_notification_type nt ON nt.NotificationTypeKey = nl.NotificationTypeKey AND nt.NotificationTypeName = @TypeName
                   WHERE n.SafeKey = r.SafeKey AND n.SafeAccessPolicyKey = r.SafeAccessPolicyKey)
             ORDER BY s.SafeName, p.PolicyName

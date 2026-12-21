@@ -215,4 +215,23 @@ describe('Notifications.vue', () => {
     expect(JSON.parse(put[1].body)).toEqual({ targetRoleKey: 3 })
     expect(wrapper.text()).not.toContain('Save failed')
   })
+
+  it('lists the webhooks with their last post, and Test shows the outcome', async () => {
+    const hooks = [{ webhookKey: 9, displayName: 'PAM channel', format: 'Teams', credentialKey: 4, isActive: true, notificationTypeNames: ['BackupFailed', 'DataFeedFailed'], lastPostedAt: null, lastOutcome: null }]
+    globalThis.fetch = respond({
+      'GET /api/admin/notifications/webhooks': jsonResponse(hooks),
+      'POST /api/admin/notifications/webhooks/9/test': jsonResponse({ success: false, error: 'The webhook answered HTTP 404: no_service.' })
+    })
+    const wrapper = mount(Notifications, { global: { stubs: { 'router-link': true } } })
+    await flushPromises()
+
+    const table = wrapper.find('[data-testid="webhooks-table"]')
+    expect(table.text()).toContain('Microsoft Teams')
+    expect(table.text()).toContain('BackupFailed, DataFeedFailed')
+    expect(table.text()).toContain('Never')
+
+    await table.findAll('button').find(b => b.text() === 'Test').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="webhook-test-result"]').text()).toBe('Test post to PAM channel failed: The webhook answered HTTP 404: no_service.')
+  })
 })
