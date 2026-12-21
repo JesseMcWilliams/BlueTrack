@@ -89,7 +89,7 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 
 ### 2.7 Database
 
-**SQL Server is the only datastore.** `Microsoft.Data.SqlClient` + `Dapper` (no ORM) back every `App/Api/Data/*Repository.cs`; `dbup-sqlserver` (`App/Migrator`) applies `Database/*.sql` in filename order. `Microsoft.Extensions.Caching.SqlServer` backs a SQL-Server-based distributed cache (`web.distributed_cache`) used for per-user permission caching (`UserRightsCache`) — not an ASP.NET Core cookie session.
+**SQL Server is the only datastore.** `Microsoft.Data.SqlClient` + `Dapper` (no ORM) back every `App/Api/Data/*Repository.cs`; `dbup-sqlserver` (`App/Migrator`) applies `Database/*.sql` by script number (D-433: a custom sorter, so 100 runs after 99; the journal still matches names exactly). `Microsoft.Extensions.Caching.SqlServer` backs a SQL-Server-based distributed cache (`web.distributed_cache`) used for per-user permission caching (`UserRightsCache`) — not an ASP.NET Core cookie session.
 
 ## 3. NuGet packages — `App/Api`
 

@@ -172,6 +172,8 @@ if (baselineScriptNames.Any(name => File.Exists(Path.Combine(scriptsFolderPath, 
 var upgrader = DeployChanges.To
     .SqlDatabase(connectionString)
     .WithScriptsFromFileSystem(scriptsFolderPath, path => !skipScriptNames.Contains(Path.GetFileName(path)))
+    // D-433: by script number (99 before 100), not as text; names are still matched to the journal as before.
+    .WithScriptSorter(scripts => scripts.OrderBy(script => script.Name, BlueTrack.Migrator.NumberedScriptOrder.Instance))
     .WithVariable("DatabaseName", targetDatabaseName)
     .LogToConsole()
     .Build();
