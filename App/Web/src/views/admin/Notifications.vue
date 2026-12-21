@@ -30,6 +30,7 @@ import { confirmDelete } from '../../composables/useConfirmDialog'
 import { formatCount } from '../../utils/formatCount'
 import { useI18n } from 'vue-i18n'
 import { problemMessage } from '../../utils/problemText'
+import { formatUtcDateTime } from '../../utils/formatLocale'
 
 const { t } = useI18n()
 
@@ -44,6 +45,15 @@ const configSaved = ref(false)
 
 const credentials = ref([])
 const recipients = ref([])
+// D-432: the webhooks, each with the types it posts and its last post's outcome.
+const webhooks = ref([])
+const webhooksError = ref(null)
+const webhookTest = ref(null)
+const webhookFormatLabels = computed(() => ({
+  Teams: t('admin.notificationWebhookEdit.formats.Teams'),
+  Slack: t('admin.notificationWebhookEdit.formats.Slack'),
+  Json: t('admin.notificationWebhookEdit.formats.Json')
+}))
 const recipientsError = ref(null)
 
 const notificationTypes = ref([])
@@ -125,13 +135,14 @@ async function load() {
   loading.value = true
   loadError.value = null
   try {
-    const [configResponse, recipientsResponse, credentialsResponse, typesResponse, rolesResponse, scheduleResponse] = await Promise.all([
+    const [configResponse, recipientsResponse, credentialsResponse, typesResponse, rolesResponse, scheduleResponse, webhooksResponse] = await Promise.all([
       fetch('/api/admin/notifications/config'),
       fetch('/api/admin/notifications/recipients'),
       fetch('/api/admin/credentials'),
       fetch('/api/admin/notifications/types'),
       fetch('/api/admin/roles'),
-      fetch('/api/admin/notifications/schedule')
+      fetch('/api/admin/notifications/schedule'),
+      fetch('/api/admin/notifications/webhooks')
     ])
     if (!configResponse.ok) throw new Error(t('admin.notifications.configRequestFailed', { status: configResponse.status }))
     if (!recipientsResponse.ok) throw new Error(t('admin.notifications.recipientsRequestFailed', { status: recipientsResponse.status }))
@@ -142,6 +153,7 @@ async function load() {
     notificationTypes.value = typesResponse.ok ? await typesResponse.json() : []
     roles.value = rolesResponse.ok ? await rolesResponse.json() : []
     schedule.value = scheduleResponse.ok ? await scheduleResponse.json() : null
+    webhooks.value = webhooksResponse?.ok ? await webhooksResponse.json() : []
   } catch (err) {
     loadError.value = err.message
   } finally {
@@ -163,6 +175,35 @@ async function loadConfig() {
 async function loadTypes() {
   const response = await fetch('/api/admin/notifications/types')
   if (response.ok) notificationTypes.value = await response.json()
+}
+
+async function loadWebhooks() {
+  const response = await fetch('/api/admin/notifications/webhooks')
+  if (response.ok) webhooks.value = await response.json()
+}
+
+async function testWebhook(webhook) {
+  webhooksError.value = null
+  webhookTest.value = null
+  const response = await fetch(`/api/admin/notifications/webhooks/${webhook.webhookKey}/test`, { method: 'POST' })
+  if (!response.ok) {
+    webhooksError.value = await problemMessage(response, t('admin.notifications.webhookTestFailed', { status: response.status }))
+    return
+  }
+  const result = await response.json()
+  webhookTest.value = { name: webhook.displayName, ...result }
+  await loadWebhooks()
+}
+
+async function removeWebhook(webhook) {
+  if (!(await confirmDelete(t('admin.notifications.confirmDeleteWebhook', { name: webhook.displayName })))) return
+  webhooksError.value = null
+  const response = await fetch(`/api/admin/notifications/webhooks/${webhook.webhookKey}`, { method: 'DELETE' })
+  if (!response.ok) {
+    webhooksError.value = await problemMessage(response, t('common.deleteFailed', { status: response.status }))
+    return
+  }
+  await loadWebhooks()
 }
 
 async function loadRecipients() {
@@ -471,6 +512,33 @@ async function sendTestEmail() {
       <p v-else>{{ t('admin.notifications.noRecipients') }}</p>
 
       <p><button type="button" class="btn-primary" @click="router.push({ name: 'admin-notification-recipient-create' })">{{ t('admin.notifications.addRecipient') }}</button></p>
+
+      <h3>{{ t('admin.notifications.webhooksHeading') }}</h3>
+      <p>{{ t('admin.notifications.webhooksIntro') }}</p>
+      <p v-if="webhooksError" role="alert">{{ webhooksError }}</p>
+      <p v-if="webhookTest" :role="webhookTest.success ? 'status' : 'alert'" data-testid="webhook-test-result">
+        {{ webhookTest.success ? t('admin.notifications.webhookTestWorked', { name: webhookTest.name }) : t('admin.notifications.webhookTestError', { name: webhookTest.name, error: webhookTest.error }) }}
+      </p>
+      <table v-if="webhooks.length > 0" data-testid="webhooks-table">
+        <thead>
+          <tr><th>{{ t('admin.notifications.webhookName') }}</th><th>{{ t('admin.notifications.webhookFormat') }}</th><th>{{ t('admin.notifications.webhookTypes') }}</th><th>{{ t('common.active') }}</th><th>{{ t('admin.notifications.webhookLastPost') }}</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="webhook in webhooks" :key="webhook.webhookKey">
+            <td><router-link :to="{ name: 'admin-notification-webhook-edit', params: { webhookKey: webhook.webhookKey } }">{{ webhook.displayName }}</router-link></td>
+            <td>{{ webhookFormatLabels[webhook.format] ?? webhook.format }}</td>
+            <td>{{ webhook.notificationTypeNames.length ? webhook.notificationTypeNames.join(', ') : t('admin.notifications.webhookNoTypes') }}</td>
+            <td>{{ webhook.isActive ? t('admin.notifications.yes') : t('admin.notifications.no') }}</td>
+            <td>{{ webhook.lastPostedAt ? `${formatUtcDateTime(webhook.lastPostedAt)}: ${webhook.lastOutcome}` : t('admin.notifications.webhookNeverPosted') }}</td>
+            <td>
+              <button type="button" @click="testWebhook(webhook)">{{ t('admin.notifications.webhookTest') }}</button>
+              <button type="button" @click="removeWebhook(webhook)">{{ t('common.delete') }}</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else>{{ t('admin.notifications.noWebhooks') }}</p>
+      <p><button type="button" class="btn-primary" @click="router.push({ name: 'admin-notification-webhook-create' })">{{ t('admin.notifications.addWebhook') }}</button></p>
     </template>
   </div>
 </template>

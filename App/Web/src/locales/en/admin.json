@@ -1303,7 +1303,22 @@
     "noRecipients": "No recipients configured yet -- alerts have nowhere to go until at least one is added below.",
     "addRecipient": "+ Add Recipient",
     "limitedTo": "Emails",
-    "everyEmail": "Every email"
+    "everyEmail": "Every email",
+    "webhooksHeading": "Webhooks",
+    "webhooksIntro": "Post notifications to a Microsoft Teams channel, a Slack channel or any service that takes JSON, as well as by email. Each webhook posts the types it picks, whoever the emails go to.",
+    "webhookName": "Name",
+    "webhookFormat": "Format",
+    "webhookTypes": "Notification types",
+    "webhookLastPost": "Last post",
+    "webhookNoTypes": "None yet",
+    "webhookNeverPosted": "Never",
+    "webhookTest": "Test",
+    "webhookTestWorked": "Test message posted to {name}.",
+    "webhookTestError": "Test post to {name} failed: {error}",
+    "webhookTestFailed": "Test failed ({status})",
+    "confirmDeleteWebhook": "Delete the webhook {name}?",
+    "noWebhooks": "No webhooks.",
+    "addWebhook": "Add Webhook"
   },
   "riskScoreBandEdit": {
     "notFound": "Band not found.",
@@ -1844,5 +1859,32 @@
     "all": "All of the role",
     "chooseOne": "Choose at least one permission for the key.",
     "allOfRoleNote": "This key was made before keys had their own permissions, so it has every permission of its role. Saving gives it only the permissions ticked below."
+  },
+  "notificationWebhookEdit": {
+    "title": "Add Webhook",
+    "editTitle": "Edit Webhook",
+    "notFound": "Webhook not found.",
+    "name": "Name:",
+    "format": "Format:",
+    "formats": {
+      "Teams": "Microsoft Teams",
+      "Slack": "Slack",
+      "Json": "JSON"
+    },
+    "formatHints": {
+      "Teams": "A Teams Workflows webhook: in Teams, add the workflow \"Post to a channel when a webhook request is received\" and copy its URL. Posts an Adaptive Card. (Teams' old Office 365 connector webhooks were retired.)",
+      "Slack": "A Slack incoming webhook URL (Slack app > Incoming Webhooks). Posts the message as text.",
+      "Json": "Any HTTPS endpoint: posts the fields notificationType, subject, text and sentAtUtc as JSON."
+    },
+    "credential": "Credential holding the URL:",
+    "chooseCredentialOption": "Choose a credential",
+    "chooseCredential": "Choose the credential that holds the webhook URL.",
+    "credentialHint": "The URL is a secret (anyone with it can post to the channel), so it isn't typed here: on Admin > Credentials & LDAP, add a credential whose password is the https:// URL, then choose it.",
+    "credentialPermission": "Choosing the credential needs the ManageCredentials permission.",
+    "typesLegend": "Notification types it posts:",
+    "typeOff": "(off: turn it on under Notification Types)",
+    "typesHint": "A type posts only while it is on. Emails meant for particular people (an application owner, a requester, an API key's owner, a recipient limited to Applications) aren't posted.",
+    "saveFailed": "Save failed ({status})",
+    "add": "Add Webhook"
   }
 }

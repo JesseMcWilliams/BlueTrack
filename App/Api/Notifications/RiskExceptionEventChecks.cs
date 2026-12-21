@@ -156,14 +156,13 @@ public sealed class RiskExceptionRequestedCheck(RiskExceptionEventReader reader,
         {
             // D-431: plus the recipients limited to one of the exception's Applications.
             var recipients = RiskExceptionEventReader.WithLimited(typeRecipients, limited, applications, ev.ExceptionKey);
-            if (recipients.Count == 0) return null;
             var resubmitted = ev.EventTypeName == "ExceptionEdited";
             var heading = $"BlueTrack: Risk Exception {RiskExceptionEventReader.Name(ev)} {(resubmitted ? "resubmitted" : "requested")}, waiting for approval";
             var email = RiskExceptionEventReader.Email(heading, ev, siteUrl, timeProvider)
                 .Paragraph("An approver who didn't request it can approve or reject it on its page, or on Risk Exceptions > Approval Worklist.")
                 .SeePage(RiskExceptionEventReader.Page(ev), "to approve or reject it");
             return new NotificationCheckResult(heading, email.Text, $"{ev.EventTypeName} event {ev.AuditEventKey}", email.Html,
-                RiskExceptionEventReader.DedupKeyFor(ev.AuditEventKey), recipients);
+                RiskExceptionEventReader.DedupKeyFor(ev.AuditEventKey), recipients) { ToWebhooks = true };   // D-432
         }).OfType<NotificationCheckResult>().ToList();
     }
 }
@@ -225,14 +224,13 @@ public sealed class RiskExceptionEditedCheck(RiskExceptionEventReader reader, No
         {
             var recipients = new HashSet<string>(RiskExceptionEventReader.WithLimited(typeRecipients, limited, applications, ev.ExceptionKey), StringComparer.OrdinalIgnoreCase);
             foreach (var email in await reader.ClearedApproverEmailsAsync(ev.ExceptionKey, ev.AuditEventKey)) recipients.Add(email);
-            if (recipients.Count == 0) continue;
 
             var heading = $"BlueTrack: Risk Exception {RiskExceptionEventReader.Name(ev)} was changed and needs approval again";
             var body = RiskExceptionEventReader.Email(heading, ev, siteUrl, timeProvider)
                 .Paragraph($"It was edited while waiting for approval, so its approvals were cleared ({ev.Detail}). Each approver needs to approve it again.")
                 .SeePage(RiskExceptionEventReader.Page(ev), "to see the change in its history and approve or reject it");
             results.Add(new NotificationCheckResult(heading, body.Text, $"ExceptionEdited event {ev.AuditEventKey}", body.Html,
-                RiskExceptionEventReader.DedupKeyFor(ev.AuditEventKey), recipients.ToList()));
+                RiskExceptionEventReader.DedupKeyFor(ev.AuditEventKey), recipients.ToList()) { ToWebhooks = true });   // D-432
         }
         return results;
     }

@@ -54,6 +54,8 @@ public sealed class CredentialRepository(
             SELECT SmtpCredentialKey, N'Notifications (SMTP login)' FROM web.notification_config WHERE SmtpCredentialKey IS NOT NULL
             UNION ALL
             SELECT CredentialKey, N'LDAP configuration (' + DomainName + N')' FROM web.ldap_config WHERE CredentialKey IS NOT NULL
+            UNION ALL
+            SELECT CredentialKey, N'Notifications (webhook ' + DisplayName + N')' FROM web.notification_webhook
             """)).ToLookup(u => u.CredentialKey, u => u.UsedBy);
         return rows.Select(r => Redact(r, usage[r.CredentialKey].ToList())).ToList();
     }

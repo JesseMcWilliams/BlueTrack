@@ -189,6 +189,23 @@ Click **Save Schedule** to save the schedule; it is saved separately from the SM
 
 An account belongs to its Safe's Application and to the Application on its progress record; a Risk Exception to its own Application and its account's. Rows with no Application go only to recipients of every email. The **Emails** column on the list shows each recipient's Applications. **Send Test Email** goes to limited recipients too.
 
+### Webhooks
+
+Post notifications to a chat channel or another system as well as by email. Each webhook posts the notification types it picks, while each type is on, even when the type has no email recipients. Emails meant for particular people (an application owner, a requester, an API key's owner, a recipient limited to Applications) aren't posted.
+
+1. Get the webhook URL. **Microsoft Teams:** in the channel, add the Workflows template "Post to a channel when a webhook request is received" and copy its URL (Teams' older Office 365 connector webhooks no longer work). **Slack:** add an incoming webhook to your Slack app for the channel and copy its URL. **JSON:** any https:// endpoint that accepts a POST.
+2. The URL is a secret: anyone with it can post to the channel. On **Admin > Credentials & LDAP**, add a credential whose **password** is the URL (any Secrets Store backend works).
+3. Under **Webhooks**, click **Add Webhook**: a name, the **Format**, the credential, and the notification types. Choosing the credential needs the **ManageCredentials** permission as well as ManageNotifications.
+4. Click **Test** on the list: a test message should appear in the channel. The **Last post** column shows when each webhook last posted and whether it worked, for example "The webhook answered HTTP 404: no_service" when the Slack webhook was removed.
+
+| Format | What is posted |
+|---|---|
+| Microsoft Teams | An Adaptive Card: the notification's subject in bold, then its text. A long digest is cut to fit Teams' 28 KB limit. |
+| Slack | The subject in bold, then the text. A long digest is cut to Slack's limits. |
+| JSON | `{"notificationType": "...", "subject": "...", "text": "...", "sentAtUtc": "..."}` |
+
+The URL must start with https://. A failed post is tried again at the next check, about 5 minutes later; each notification is posted once.
+
 **Send Test Email** sends a real message to every active recipient using the saved settings. Use it after every SMTP change. Each test is recorded in the Audit Log as a `ConnectionTest` event, with the authentication method and whether it worked. A failed OAuth2 test says what went wrong, for example "Token endpoint returned invalid_client".
 
 ## 8. SIEM Forwarding

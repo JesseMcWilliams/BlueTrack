@@ -203,6 +203,20 @@ Step 10, part b (script 98). A recipient with rows in `web.notification_recipien
 - **Digests and reminders** (OverdueRiskExceptions, CpmHealth, RemediationOverdue, SafeAccessPolicyFailing, RiskExceptionReminders): each limited recipient gets an email of their own with only their rows, the subject ending "(your Applications)", DedupKey `<base>|recipient:<RecipientKey>` so each is claimed, sent and retried on its own; none when they have no rows. SafeAccessPolicyFailing counts a pair as named when the main email's claim or any of these exists.
 - **Events** (RiskExceptionRequested, RiskExceptionEdited): the limited recipients whose Applications the exception belongs to are added to the one email. RiskExceptionDecided still goes to the requester only.
 
+## D-432 (2026-12-21): webhooks
+
+Step 10, part c (script 99). Admin > Notifications > Webhooks: each webhook has a name, a format, the credential whose password is its URL, an Active flag and the types it posts; **Test** posts a test message (audit `ConnectionTest`). Endpoints: `api/admin/notifications/webhooks` (GET, POST, PUT/DELETE `{key}`, POST `{key}/test`), ManageNotifications, plus ManageCredentials to choose or change the credential. The list shows the last post's time and outcome ("OK" or what went wrong, never the URL).
+
+| Format | Body | Limits |
+|---|---|---|
+| `Teams` | `{"type":"message","attachments":[{"contentType":"application/vnd.microsoft.card.adaptive","contentUrl":null,"content":<AdaptiveCard 1.2>}]}`: the subject as a bold TextBlock, then one TextBlock per line. For a Teams Workflows "when a Teams webhook request is received" URL; the old Office 365 connector webhooks were retired (May 2026, per Microsoft's page). | 28 KB per message: lines are halved until it fits 27 KB, ending "(Cut short: open BlueTrack for the rest.)". Throttled above 4 requests a second. |
+| `Slack` | `{"text":<subject>,"blocks":[section mrkdwn...]}`, the subject in bold first. | 3,000 characters a section, 50 blocks; `&`, `<`, `>` escaped. 1 message a second per channel. |
+| `Json` | `{"notificationType","subject","text","sentAtUtc"}` | None of its own. |
+
+- **What is posted:** a result for the type's whole audience: `Recipients` null, or `ToWebhooks` (RiskExceptionRequested, RiskExceptionEdited). Emails to an application owner, a requester, an API key's owner or a recipient limited to Applications are not. A type posts only while it is on. With webhooks but no email recipients, the result is still posted.
+- **Once, and retried:** with a DedupKey, each webhook's post is claimed in `web.notification_log` as `<DedupKey>|webhook:<WebhookKey>` and released when it fails, separately from the email. A cooldown type's email and posts go together and are logged once when any worked. SafeAccessPolicyFailing counts a pair as named when any claim `<DedupKey>|...` exists.
+- **The URL:** read from the credential at each post (`CredentialRepository.ResolveForUseAsync`), accepted only as an absolute https:// URL; the poster (`HttpWebhookPoster`, named client `NotificationWebhooks`: no redirects, 15 seconds) words failures without it. Any 2xx is success (neither vendor's page states the exact code).
+
 ## Implementation Status
 
 **Implemented, D-115 (2026-09-06).** All four open questions resolved (dedicated admin-managed recipient list; .NET background service + MailKit, not Database Mail; STARTTLS + username/password only, not OAuth2; the general extensible framework, not a DevFakeAuth-only build) -- see the Decision Register entry for the full resolution and verification detail.
