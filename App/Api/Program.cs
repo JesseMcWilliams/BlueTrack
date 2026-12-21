@@ -60,6 +60,7 @@ builder.Services.AddScoped<AuthorizationRepository>();
 builder.Services.AddScoped<NegotiateProviderResolver>();
 builder.Services.AddScoped<UserRightsResolver>();
 builder.Services.AddScoped<CurrentUserResolver>();
+builder.Services.AddSingleton<SafeScopeResolver>();   // D-429
 builder.Services.AddScoped<RiskExceptionRepository>();
 builder.Services.AddScoped<RiskExceptionExpiryRepository>();   // D-427
 builder.Services.AddSingleton<BlueTrack.Api.RiskExceptions.RiskExceptionExpiryService>();
@@ -449,6 +450,10 @@ app.Use(async (context, next) =>
 app.UseMiddleware<BlueTrack.Api.ApiAccess.ApiTokenAuthenticationMiddleware>();
 
 app.UseAuthorization();
+
+// D-429: a scoped user's request sees only their Safes (row-level security). After authorization, so a request
+// that is refused never works the scope out.
+app.UseMiddleware<SafeScopeMiddleware>();
 
 app.MapControllers();
 

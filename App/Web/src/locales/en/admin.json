@@ -1322,7 +1322,11 @@
     "description": "Description:",
     "notificationEmail": "Notification Email:",
     "notificationEmailPlaceholder": "ops-team{'@'}company.com",
-    "permissions": "Permissions:"
+    "permissions": "Permissions:",
+    "dataLegend": "Data this role sees:",
+    "seesAllData": "All data",
+    "seesOwnSafes": "Only the Safes where the user can list accounts in the Vault",
+    "dataHint": "A user sees all data if any of their roles does. Settings, imports and other admin pages always work on all data, so give those permissions only to people you trust with it. An API key with a role limited to its users' Safes sees no accounts."
   },
   "rolesAndPermissions": {
     "emptyNone": "No roles are defined yet.",
@@ -1333,7 +1337,10 @@
     "newRole": "+ New Role",
     "role": "Role",
     "notificationEmail": "Notification Email",
-    "permissions": "Permissions"
+    "permissions": "Permissions",
+    "data": "Data",
+    "dataAll": "All data",
+    "dataOwnSafes": "Their Safes"
   },
   "accountClassification": {
     "title": "Account Classification",

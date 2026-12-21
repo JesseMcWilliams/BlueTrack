@@ -25,6 +25,7 @@ public sealed class MeController(
     UserPreferenceRepository userPreferenceRepository,
     NegotiateProviderResolver providerResolver,
     IdentityProviderRepository identityProviderRepository,
+    SafeScopeResolver safeScopeResolver,
     AuditLogger auditLogger) : ControllerBase
 {
     [HttpGet]
@@ -53,6 +54,10 @@ public sealed class MeController(
             AuthController.RememberLastSignIn(HttpContext, provider.ProviderType);
         }
 
+        // D-429: whether this user sees all data, or how many Safes they see.
+        var scopeUserKey = DataScope.ScopeUserKey;
+        int? scopedSafeCount = scopeUserKey is int scoped ? await safeScopeResolver.SafeCountAsync(scoped) : null;
+
         return Ok(new
         {
             user.UserKey,
@@ -62,6 +67,8 @@ public sealed class MeController(
             user.LastLogin,
             rights.RoleNames,
             rights.PermissionNames,
+            SeesAllData = scopeUserKey is null,
+            ScopedSafeCount = scopedSafeCount,
             Preferences = preferences
         });
     }
@@ -109,6 +116,7 @@ public sealed class MeController(
     public async Task<IActionResult> ReloadRights()
     {
         var reload = await rightsResolver.RefreshAsync(User);
+        safeScopeResolver.Forget(User);   // D-429: the Safes are worked out again on the next request
 
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is not null)

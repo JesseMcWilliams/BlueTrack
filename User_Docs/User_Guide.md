@@ -311,7 +311,7 @@ The Deployment page's SQL Server backup-status check needs a SQL Server account 
 
 ### Roles & Permissions
 
-Manages this app's own roles and which permissions each one bundles. The list shows Role, Description, Notification Email, and a comma-joined list of that role's permissions; Delete is blocked (with an explanation) if the role is still mapped to a group. **+ New Role** opens a blank form, and clicking a role's name opens it for editing: Role Name, Description, Notification Email, and a checklist of every permission in the (fixed, not editable here) permission catalog, each with its own description.
+Manages this app's own roles and which permissions each one bundles. The list shows Role, Description, Notification Email, and a comma-joined list of that role's permissions; Delete is blocked (with an explanation) if the role is still mapped to a group. **+ New Role** opens a blank form, and clicking a role's name opens it for editing: Role Name, Description, Notification Email, and a checklist of every permission in the (fixed, not editable here) permission catalog, each with its own description. **Data this role sees** (and the list's **Data** column) is **All data** or **Their Safes**: a limited user sees only the Safes where the Vault lets them list accounts, in every list, export, the dashboard and the reports built on accounts, Safes and Risk Exceptions. My Profile shows each user which data they see.
 
 ### Application ↔ Safe Mapping
 

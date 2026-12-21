@@ -44,7 +44,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 6 | 1, 15 | Exception approvals (0 to 3) and edit until approved | | **Done** (D-426) |
 | 7 | 2 | Exception reminders and what happens at expiry | 1 | **Done** (D-427) |
 | 8 | 22 | API-key limits: per-key permissions | | **Done** (D-428) |
-| 9 | 3 | Scoping by Safe membership; Auditor and admin roles | | |
+| 9 | 3 | Scoping by Safe membership; Auditor and admin roles | | **Done** (D-429) |
 | 10 | 13 | Notifications: failures, exception events, digests, a webhook channel | 1, 2, 3 | |
 | 11 | 20 | Monitoring: status-only health endpoint, backup results | 13 | |
 | 12 | 19 | A schedule per data feed | | |
@@ -138,6 +138,13 @@ Today a key gets its role's permissions minus nine that are never granted (`ApiA
 | C. Both (union) | Either rule grants | Covers Safes without an Application | Two places to check when access looks wrong |
 
 Scoping applies everywhere data is read: lists, reports, exports, the dashboard, API keys (by their role) and scheduled reports (by the subscriber).
+
+**Built (D-429, 2026-12-21).** Answers: nothing changes on upgrade (every role sees all data until an admin turns it off); the Safe right is List accounts; the Auditor gets every page, report and export now; the Approver keeps its name and sees all data. Row-level security scopes accounts, Safes, Safe members, progress and Risk Exceptions, so every list, export, dashboard figure and report built on them follows. How it works: `Design_Authorization-Model.md` ("Scoping by Safe membership"). Follow-ups, still to build:
+- Scope the pages not keyed by Safe or account: Pending Accounts, Discovered Accounts, Targets and Access Groups, DNA reports, Trends (daily snapshots), and the Audit Log's entries for out-of-scope records.
+- Read-only settings pages for the Auditor.
+- A scoped API key sees nothing today (it has no Vault identity): decide whether a key can be scoped to its owner's or a chosen set of Safes.
+- A sign-in through OIDC or SAML without a SID claim matches AD group members only by DOMAIN\user, which such tokens rarely carry; matching by UPN would need AD Discovery to store it.
+- Scheduled reports (when built) run with the subscriber's scope (`web.user_scope_identity` keeps what is needed).
 
 ### 4. Owners from the directory (step 13)
 - Owner picked from the directory: the LDAP domains already set up for AD discovery, and Entra ID through Microsoft Graph (a new integration: its app registration and permissions are checked against Microsoft's documentation when built).

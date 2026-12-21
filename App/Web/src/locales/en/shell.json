@@ -160,7 +160,10 @@
     "themeHighVisibility": "High Visibility",
     "language": "Language",
     "languageLegend": "Choose a display language",
-    "languageBrowserDefault": "Use browser default"
+    "languageBrowserDefault": "Use browser default",
+    "dataScope": "Data you see:",
+    "dataAll": "All data",
+    "dataOwnSafes": "Only the Safes where you can list accounts in the Vault ({count} found)"
   },
   "accessDenied": {
     "title": "Access Denied",

@@ -4,7 +4,7 @@
 
 ## Who this is for
 
-`ViewAuditLog` only — read-only visibility into the audit trail, with no editing rights anywhere in the app.
+Read-only: the Audit Log, and (since the scoping release) the dashboard, the account lists, the reports and their exports, discovered accounts and the Risk Exception SoD report, across all data. You can't change anything. Your administrator may have narrowed the role to the Audit Log only. For the account pages and reports, see `User_Viewer.md`.
 
 ## Signing in
 

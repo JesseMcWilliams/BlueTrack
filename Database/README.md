@@ -111,6 +111,7 @@ instead.
 | 93 | `93_BlueTrack_ExceptionApprovals.sql` | D-426: Risk Exception approvals. `web.app_config.ExceptionApprovalsRequired` (0 to 3, default 1) and `RejectedExceptionsCanResubmit`; statuses Pending and Rejected; `web.risk_exception` gains `RequestedBy`, `RequestedAt`, `ApprovalsRequired`, `ApplyToAccountOnApproval` and the rejection columns (`ApprovalDate` becomes NULL-able, `CK_risk_exception_Approver` accepts a requester); `web.risk_exception_approval` (one row per approval, cascade delete); permission `RequestExceptions` (Admin and every role with `EditAccountProgress`); audit events ExceptionRequested, ExceptionRejected, ExceptionEdited. |
 | 94 | `94_BlueTrack_ExceptionExpiry.sql` | D-427: Risk Exception reminders and expiry. `web.app_config.ExceptionReminderDays` (default `30,7,1`), `ExceptionExpiryAction` (`NotifyOnly` or `Reject`), `ExceptionExpiryGraceDays` (7, 0 to 90) and `ExceptionExpiryAccountStatusKey` (In Progress); the 'BlueTrack Risk Exceptions (system)' user; notification type `RiskExceptionReminders` (off); the Expired status retired (its rows become Rejected, reason Expiration). |
 | 95 | `95_BlueTrack_ApiKeyPermissions.sql` | D-428: per-key API permissions. `web.api_key.LimitPermissions` (0 = the role's permissions, every existing key) and `web.api_key_permission` (the permissions chosen for a key; cascade delete with the key or the permission). |
+| 96 | `96_BlueTrack_SafeScoping.sql` | D-429: scoping by Safe membership. `web.app_role.SeesAllData` (upgrade: every role 1; new install: Admin, Auditor, Approver 1), the Auditor's data permissions, `web.user_scope_identity`, `web.user_safe_scope`, `web.usp_Refresh_UserSafeScope`, and the row-level security policy `web.SafeScopePolicy` with its predicate functions. Test seed `Test/08` turns every role's SeesAllData on. |
 
 ## The baseline (D-195)
 
@@ -135,7 +136,7 @@ scripts but not up to `51` is refused; upgrade it first from the
 
 ## Adding a script
 
-1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`96` is next).
+1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`97` is next).
 2. Start with a header comment: the file name, `RUN THIS AFTER 01-NN.`, what
    it changes and why (with the `D-n` decision), and whether it's safe to
    re-run.
@@ -151,6 +152,13 @@ scripts but not up to `51` is refused; upgrade it first from the
    "every permission" grant ran only once.
 7. To apply it by hand instead of through the Migrator, use `sqlcmd -I`
    (QUOTED_IDENTIFIER on); see `Claude_Docs/Reference_Lessons-Learned.md`.
+8. Row-level security (D-429): `web.SafeScopePolicy` is schema-bound to
+   `dbo.dim_safe.SafeKey`, `dbo.fact_account.SafeKey`,
+   `dbo.fact_safe_entitlement.SafeKey`, `dbo.fact_account_progress.AccountKey`
+   and `web.risk_exception.AccountKey` / `ApplicationKey`. A script that alters
+   or drops one of those columns, or a table holding one, must
+   `DROP SECURITY POLICY web.SafeScopePolicy` first and create it again after,
+   exactly as in script 96.
 
 ## Building a new environment
 

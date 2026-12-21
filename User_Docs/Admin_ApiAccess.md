@@ -11,6 +11,7 @@ In the examples, `https://bluetrack.example.com/BlueTrack` stands for your BlueT
 - An API key has **one role** you choose and **only the permissions you tick** from that role's (view reports, edit account progress, and so on). A new key starts read-only, with its role's view permissions. Tick only what the script needs. A key made before BlueTrack had per-key permissions has all of its role's until you edit it.
 - A caller with an identity provider's token acts as the role its API client mapping gives it, with all of that role's permissions. Pick the narrowest role that does the job.
 - It can never be given the **Admin** role, and never the permissions that manage API keys, sign-in, roles and group mapping, the Secrets Store, credentials, backups, Global Application Configuration or Reload Rights.
+- Give a key a role whose **Data this role sees** is **All data**. A key with a role limited to its users' Safes sees no accounts, because a key isn't a Vault user.
 - There is no separate, versioned API for scripts: the calls are the ones BlueTrack's own pages make, and they can change between releases. Check a script after each upgrade.
 
 ## 1. With an API key

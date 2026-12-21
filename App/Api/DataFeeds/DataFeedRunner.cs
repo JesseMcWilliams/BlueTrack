@@ -44,6 +44,7 @@ public sealed class DataFeedRunner(
         if (!gate.Wait(0)) return false;
         _ = Task.Run(async () =>
         {
+            DataScope.Clear();   // D-429: a job started from a request is never scoped to that user's Safes
             try
             {
                 await RunFeedsAsync(dataFeedKeys, TriggerRunNow, userKey, CancellationToken.None);

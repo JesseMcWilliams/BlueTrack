@@ -49,6 +49,8 @@ onMounted(() => rights.ensureLoaded())
         <dd>{{ rights.displayName }}</dd>
         <dt>{{ t('shell.myProfile.roles') }}</dt>
         <dd>{{ rights.roleNames.join(', ') || t('shell.myProfile.noneMapped') }}</dd>
+        <dt>{{ t('shell.myProfile.dataScope') }}</dt>
+        <dd data-testid="my-data-scope">{{ rights.seesAllData ? t('shell.myProfile.dataAll') : t('shell.myProfile.dataOwnSafes', { count: rights.scopedSafeCount ?? 0 }) }}</dd>
       </dl>
       <h2>{{ t('shell.myProfile.permissions') }}</h2>
       <table v-if="rights.permissionNames.length > 0">
