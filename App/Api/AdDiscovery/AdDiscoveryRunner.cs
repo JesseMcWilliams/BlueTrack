@@ -1,3 +1,4 @@
+using BlueTrack.Api.Data;
 namespace BlueTrack.Api.AdDiscovery;
 
 /// <summary>
@@ -18,6 +19,7 @@ public sealed class AdDiscoveryRunner(IServiceScopeFactory scopeFactory, IHostAp
         if (Interlocked.CompareExchange(ref _running, 1, 0) != 0) return false;
         _ = Task.Run(async () =>
         {
+            DataScope.Clear();   // D-429: a job started from a request is never scoped to that user's Safes
             try
             {
                 await RunCoreAsync(triggeredBy, lifetime.ApplicationStopping);

@@ -26,6 +26,9 @@ export const useRightsStore = defineStore('rights', {
     idleTimeoutMinutes: null,
     // D-303: where the last Reload My Rights took the groups from (Directory, DirectoryUnavailable, WindowsSignIn, SignIn).
     groupSource: null,
+    // D-429: false when the user sees only the Safes they can list in the Vault (scopedSafeCount of them).
+    seesAllData: true,
+    scopedSafeCount: null,
     _loadPromise: null
   }),
   getters: {
@@ -77,6 +80,8 @@ export const useRightsStore = defineStore('rights', {
         this.displayName = data.displayName
         this.roleNames = data.roleNames
         this.permissionNames = data.permissionNames
+        this.seesAllData = data.seesAllData ?? true
+        this.scopedSafeCount = data.scopedSafeCount ?? null
         this.authenticated = true
         this.loaded = true
         useThemeStore().loadFromServer(data.preferences)

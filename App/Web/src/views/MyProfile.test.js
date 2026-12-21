@@ -99,4 +99,18 @@ describe('MyProfile', () => {
     expect(JSON.parse(put[1].body)).toEqual({ value: '100' })
     expect(wrapper.find('[role="status"]').text()).toBe('Saved.')
   })
+
+  // D-429: the profile says whether the user sees all data or only their Safes.
+  it('says what data the user sees', async () => {
+    const wrapper = mountPage(() => Promise.resolve(json({})))
+    expect(wrapper.find('[data-testid="my-data-scope"]').text()).toBe('All data')
+
+    useRightsStore().$patch({ seesAllData: false, scopedSafeCount: 3 })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="my-data-scope"]').text()).toBe('Only the Safes where you can list accounts in the Vault (3 found)')
+
+    useRightsStore().$patch({ scopedSafeCount: 0 })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="my-data-scope"]').text()).toContain('(0 found)')
+  })
 })

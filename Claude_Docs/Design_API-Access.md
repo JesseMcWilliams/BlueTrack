@@ -8,6 +8,7 @@
 - So a key *can* reach an Admin page whose permission isn't in `NeverGranted`, for example `ManageDataSources` to start a pull, but only when its role has that permission and someone ticked it for the key. The "Reach" line of the original proposal below ("keys cannot reach the Admin pages") was never enforced as written.
 - Rights are looked up on every request (`UserRightsResolver.ResolveApiAccessAsync`), so a change of role or permissions applies to tokens already issued.
 - API client mappings (identity-provider tokens) still get their mapping's role's permissions minus `NeverGranted`.
+- **D-429:** a key's role also decides its data. With **Sees all data** off a role limits a person to their Safes, but a key (or an API client) has no Vault identity to match, so it sees no accounts: give keys a role that sees all data. A request to an endpoint needing a settings or maintenance permission is never scoped.
 
 ## The need
 Scripts and other systems (a scheduler, a SIEM, a CMDB sync) should be able to call BlueTrack's API without a person signing in. Today sign-in is interactive: Windows, SAML and OIDC.

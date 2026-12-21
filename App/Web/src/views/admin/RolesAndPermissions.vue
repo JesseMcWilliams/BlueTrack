@@ -58,13 +58,14 @@ async function remove(role) {
 
       <table>
         <thead>
-          <tr><th>{{ t('admin.rolesAndPermissions.role') }}</th><th>{{ t('common.description') }}</th><th>{{ t('admin.rolesAndPermissions.notificationEmail') }}</th><th>{{ t('admin.rolesAndPermissions.permissions') }}</th><th></th></tr>
+          <tr><th>{{ t('admin.rolesAndPermissions.role') }}</th><th>{{ t('common.description') }}</th><th>{{ t('admin.rolesAndPermissions.notificationEmail') }}</th><th>{{ t('admin.rolesAndPermissions.data') }}</th><th>{{ t('admin.rolesAndPermissions.permissions') }}</th><th></th></tr>
         </thead>
         <tbody>
           <tr v-for="role in roles" :key="role.appRoleKey">
             <td><router-link :to="{ name: 'admin-role-edit', params: { appRoleKey: role.appRoleKey } }">{{ role.roleName }}</router-link></td>
             <td>{{ role.description }}</td>
             <td>{{ role.notificationEmail }}</td>
+            <td>{{ role.seesAllData ? t('admin.rolesAndPermissions.dataAll') : t('admin.rolesAndPermissions.dataOwnSafes') }}</td>
             <td>{{ role.permissionNames.join(', ') }}</td>
             <td>
               <button @click="remove(role)" :aria-label="t('common.deleteNamed', { name: role.roleName })">{{ t('common.delete') }}</button>

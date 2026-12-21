@@ -53,6 +53,8 @@ Reference/       Sample CyberArk Privileged Cloud/Self-Hosted export files (giti
 
 Windows Integrated authentication (Negotiate/Kerberos) is the primary, fully-wired identity provider. SAML2 and OpenID Connect are built as real code paths for environments that need a non-Windows IdP, but are not the default and need real IdP configuration before use. A `DevFakeAuth` provider (Development environment only) lets a developer exercise every permission path against their own local Windows account without a real domain. Authorization is entirely **permission-based** (not raw role checks) — every gated endpoint and UI element checks a specific named permission, resolved from the signed-in user's role(s).
 
+Scoping by Safe membership (D-429): a role without **Sees all data** limits its users to the Safes they can list in the Vault, enforced by SQL Server row-level security (`web.SafeScopePolicy`) through `SESSION_CONTEXT`, which the API sets only on a scoped request's connections (`Data/DataScope.cs`, `Auth/SafeScopeResolver.cs`). Details: `Design_Authorization-Model.md`.
+
 ## Secrets storage
 
 Individual privileged credentials this app itself needs (e.g. an SMTP or LDAP bind account) are stored via a pluggable secrets-backend abstraction — Windows DPAPI (the default, encrypt-in-place, no external dependency), CyberArk Central Credential Provider (CCP, a REST call to a configured PVWA host) and CyberArk Credential Provider (CP, a local in-process call via CyberArk's Application Password SDK), with Conjur, Azure Key Vault, and AWS Secrets Manager also present as backend implementations. Exactly one backend is active at a time, switched via the admin Secrets Store Configuration page, not by editing seed data.

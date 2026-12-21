@@ -23,7 +23,8 @@ const loadError = ref(null)
 const saveError = ref(null)
 
 const catalog = ref([])
-const editing = ref({ roleName: '', description: '', notificationEmail: '', permissionNames: [] })
+// D-429: a new role sees only its users' Safes until "All data" is chosen.
+const editing = ref({ roleName: '', description: '', notificationEmail: '', permissionNames: [], seesAllData: false })
 
 function togglePermission(name) {
   const set = new Set(editing.value.permissionNames)
@@ -90,6 +91,12 @@ function cancel() {
       <p><label class="field-label"><span class="field-label-text">{{ t('admin.roleEdit.roleName') }}</span> <input v-model="editing.roleName" required /></label></p>
       <p><label class="field-label"><span class="field-label-text">{{ t('admin.roleEdit.description') }}</span> <input v-model="editing.description" /></label></p>
       <p><label class="field-label"><span class="field-label-text">{{ t('admin.roleEdit.notificationEmail') }}</span> <input v-model="editing.notificationEmail" type="email" :placeholder="t('admin.roleEdit.notificationEmailPlaceholder')" /></label></p>
+      <fieldset data-testid="role-sees-all-data">
+        <legend>{{ t('admin.roleEdit.dataLegend') }}</legend>
+        <label style="display: block"><input v-model="editing.seesAllData" type="radio" name="seesAllData" :value="true" data-testid="role-sees-all" /> {{ t('admin.roleEdit.seesAllData') }}</label>
+        <label style="display: block"><input v-model="editing.seesAllData" type="radio" name="seesAllData" :value="false" data-testid="role-sees-own-safes" /> {{ t('admin.roleEdit.seesOwnSafes') }}</label>
+        <p><small>{{ t('admin.roleEdit.dataHint') }}</small></p>
+      </fieldset>
       <fieldset>
         <legend>{{ t('admin.roleEdit.permissions') }}</legend>
         <label v-for="perm in catalog" :key="perm.permissionKey" style="display: block">

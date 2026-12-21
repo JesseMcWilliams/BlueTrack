@@ -18,11 +18,19 @@ public sealed class PermissionClaimsTransformation(UserRightsResolver rightsReso
 {
     public const string PermissionClaimType = "permission";
 
+    /// <summary>D-429: one per BlueTrack role, on the same identity, so the Safe scope needn't look the roles up again.</summary>
+    public const string RoleClaimType = "bluetrack:role";
+
     // D-197: the identity this transformation adds is tagged with this
     // authentication type, so "already resolved" means "our identity is
     // present" -- not "some permission claim is present", which a token from
     // an identity provider could have supplied.
     private const string PermissionIdentityType = "BlueTrack.Permissions";
+
+    /// <summary>D-429: the BlueTrack roles this transformation found (never a claim another identity carries).</summary>
+    public static IReadOnlyList<string> RoleNamesOf(ClaimsPrincipal principal) =>
+        principal.Identities.FirstOrDefault(i => i.AuthenticationType == PermissionIdentityType)?
+            .FindAll(RoleClaimType).Select(c => c.Value).ToList() ?? [];
 
     public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
@@ -58,6 +66,10 @@ public sealed class PermissionClaimsTransformation(UserRightsResolver rightsReso
         foreach (var permissionName in rights.PermissionNames)
         {
             identity.AddClaim(new Claim(PermissionClaimType, permissionName));
+        }
+        foreach (var roleName in rights.RoleNames)
+        {
+            identity.AddClaim(new Claim(RoleClaimType, roleName));
         }
 
         principal.AddIdentity(identity);

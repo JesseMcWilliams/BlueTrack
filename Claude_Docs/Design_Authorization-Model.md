@@ -31,6 +31,7 @@ Revised to a permission-based model: rather than a fixed role hierarchy with ass
 | AppRoleKey | int, PK | Surrogate key |
 | RoleName | text, unique | A named bundle of permissions — not an assumed hierarchy (a role doesn't automatically include a "lower" role's rights unless explicitly given the same permissions) |
 | Description | text | What this role is intended to cover, for the admin screen |
+| SeesAllData | bit | D-429: 1 = sees every account; 0 = only the Safes its users can list in the Vault (see "Scoping by Safe membership") |
 
 ### role_permission
 
@@ -59,7 +60,7 @@ A user can belong to more than one mapped group, and therefore hold more than on
 | Viewer | ViewDashboard |
 | Analyst | ViewDashboard, EditAccountProgress, ManageTargets, ManageAccessGroups, RequestExceptions (D-426) |
 | Approver | ViewDashboard, EditAccountProgress, ConfirmReconciliation, ApproveExceptions, RequestExceptions (D-426) |
-| Auditor | ViewAuditLog |
+| Auditor | ViewAuditLog; since D-429 also ViewDashboard, ViewRiskReport, ViewDiscoveredAccounts, ViewRiskExceptionSodReport (sees all data) |
 | Admin | ViewDashboard, EditAccountProgress, ConfirmReconciliation, ApproveExceptions, ManageIdentityProviders, ManageGroupRoleMapping, CuratePlatformMapping, ManageRolesAndPermissions, CurateApplicationMapping, ManageSecretsStore, ManageFieldMetadata, ViewAuditLog, ManageApplicationConfiguration, ReloadRights, ViewDeploymentInfo, ManageTargets, ManageAccessGroups, ViewRiskReport, ManageRiskScoreBands |
 
 **Updated 2026-12-21 (D-426)**: `RequestExceptions` (request a Risk Exception that approvers then approve or reject) is granted by script 93 to Admin and to every role holding `EditAccountProgress`, so a customised role with that permission gets it too. Creating an exception needs it or `ApproveExceptions`; with 0 approvals required, only `ApproveExceptions`. A route in the SPA's `routePermissions.js` may now name a list of permissions, any one of which opens it (New Exception).
@@ -101,6 +102,26 @@ Microsoft Entra ID currently caps the number of groups included directly in a to
 - A lookup/test tool: given a group name and provider, show which role(s) and resulting permission set it resolves to — useful for verifying a mapping before relying on it.
 - **D-204 (2026-10-12): every provider, not just Windows.** The Add Mapping page and the lookup tool have a provider choice (`GET /api/admin/group-role-mappings/providers`, under `ManageGroupRoleMapping`; DevFakeAuth isn't listed). For WindowsIntegrated the name is still resolved to a SID; for OIDC/SAML it's stored trimmed, exactly as typed, since sign-in matches the provider's groups claim value (`groupsClaimType`/`groupClaimType` in its settings) as-is. The request's `providerKey` is optional and means WindowsIntegrated when left out. A duplicate is 409.
 - Trigger a Reload Rights action for another user's active session (requires the `ManageGroupRoleMapping` or an equivalent admin permission).
+
+## Scoping by Safe membership (D-429, current)
+
+A role's **Sees all data** switch (`web.app_role.SeesAllData`) decides whether its users see every account or only their own Safes. A user sees all data if any of their roles does. Defaults: on upgrade every role keeps seeing all data; on a new install Admin, Auditor and Approver see all, Analyst and Viewer are scoped; a role added later is scoped until switched on (Roles page, "Data this role sees").
+
+**A scoped user's Safes** are those where an entitlement grants **List accounts** (`dim_permission` `ListAccounts`) to them:
+- a Vault user (`dim_user`) whose Username or Email equals the account name, DOMAIN\user, UPN, email or preferred username they signed in with, directly or through a Vault group (`bridge_group_membership`), except a Vault group AD Discovery has read (as `vw_safe_access_people`);
+- an AD group member (`ad_group_member`) with their SID (Windows sign-in, or an `onprem_sid` / primary SID claim) or DOMAIN\sam.
+
+`SafeScopeResolver.IdentityOf` collects these from the sign-in; `web.usp_Refresh_UserSafeScope` writes `web.user_safe_scope` and `web.user_scope_identity` (the names, SID, count and time). The API refreshes a user at most every 10 minutes, on Reload Rights, and for everyone when a role is saved. The role switches are read once per 30 seconds.
+
+**Enforcement** is SQL Server row-level security: `web.SafeScopePolicy` filters `dbo.dim_safe`, `dbo.fact_account`, `dbo.fact_safe_entitlement` (by SafeKey), `dbo.fact_account_progress` (by its account's Safe) and `web.risk_exception` (its account's Safe, or any Safe of its application). Each predicate passes every row unless `SESSION_CONTEXT(N'BlueTrack.ScopeUserKey')` is set. `SafeScopeMiddleware` (after authorization) sets `DataScope` for a scoped request; `SqlConnectionFactory` then sets the session key, read-only, each time a connection opens. Connection pooling resets it before the next use, so ETL, SQL Agent jobs, background services and unscoped users never see it. Lists, counts, exports, the dashboard and reports that read these tables are therefore scoped with no change to their queries; a record outside the scope is Not Found.
+
+**Never scoped:**
+- an endpoint that needs a settings or maintenance permission (`SafeScopeResolver.AllDataPermissions`: the Manage* settings permissions except ManageTargets and ManageAccessGroups, plus CuratePlatformMapping, CurateApplicationMapping, DeleteAccounts, TriggerBackup and ViewDeploymentInfo), so an import, recalculation or purge it runs always covers every row; whoever holds one is trusted with all data;
+- a background job started from a request (`DataFeedRunner`, `SelfHostedDirectRunner`, `AdDiscoveryRunner` call `DataScope.Clear()`).
+
+**Sees nothing:** a scoped user with no matching Vault identity, a user with no roles, and an API key or API client whose role is scoped (no Vault identity to match). My Profile says "All data" or how many Safes were found (`/api/me` `seesAllData`, `scopedSafeCount`).
+
+**Not yet scoped** (the plan's step 9 follow-ups): tables not keyed by Safe or account (pending accounts, discovered accounts, targets and access groups, DNA, trend snapshots, the Audit Log).
 
 ## Implementation Status (added 2026-09-01)
 
