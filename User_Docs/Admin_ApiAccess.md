@@ -8,13 +8,14 @@ In the examples, `https://bluetrack.example.com/BlueTrack` stands for your BlueT
 
 ## What a caller can do
 
-- It acts as **one role** you choose, and can do only what that role can do in BlueTrack (view reports, export, and so on). Pick the narrowest role that does the job.
+- An API key has **one role** you choose and **only the permissions you tick** from that role's (view reports, edit account progress, and so on). A new key starts read-only, with its role's view permissions. Tick only what the script needs. A key made before BlueTrack had per-key permissions has all of its role's until you edit it.
+- A caller with an identity provider's token acts as the role its API client mapping gives it, with all of that role's permissions. Pick the narrowest role that does the job.
 - It can never be given the **Admin** role, and never the permissions that manage API keys, sign-in, roles and group mapping, the Secrets Store, credentials, backups, Global Application Configuration or Reload Rights.
 - There is no separate, versioned API for scripts: the calls are the ones BlueTrack's own pages make, and they can change between releases. Check a script after each upgrade.
 
 ## 1. With an API key
 
-**Create the key.** An administrator opens **Admin > API Keys** and chooses **New API Key**: a name (what the key is for), a role, a lifetime (90 days by default), and optionally an owner email (who is told before the key expires) and its own request limit. The page shows the key once. Copy it then; BlueTrack keeps only a one-way hash, so a lost key can't be shown again.
+**Create the key.** An administrator opens **Admin > API Keys** and chooses **New API Key**: a name (what the key is for), a role, the permissions it needs (read-only to start with), a lifetime (90 days by default), and optionally an owner email (who is told before the key expires) and its own request limit. The page shows the key once. Copy it then; BlueTrack keeps only a one-way hash, so a lost key can't be shown again.
 
 **Get a token.** Send the key to the token address (this is the only time the key is sent):
 

@@ -107,6 +107,7 @@ async function remove(key) {
             <th>{{ t('common.name') }}</th>
             <th>{{ t('admin.apiKeys.keyStart') }}</th>
             <th>{{ t('admin.apiKeys.role') }}</th>
+            <th>{{ t('admin.apiKeys.permissions') }}</th>
             <th>{{ t('admin.apiKeys.owner') }}</th>
             <th>{{ t('admin.apiKeys.expires') }}</th>
             <th>{{ t('common.status') }}</th>
@@ -120,6 +121,7 @@ async function remove(key) {
             <td><router-link :to="{ name: 'admin-api-key-edit', params: { apiKeyKey: key.apiKeyKey } }">{{ key.displayName }}</router-link></td>
             <td><code>{{ key.keyPrefix }}</code></td>
             <td>{{ key.roleName }}</td>
+            <td>{{ key.limitPermissions ? t('admin.apiKeys.permissionCount', { count: key.permissionCount }) : t('admin.apiKeys.allOfRole', { count: key.permissionCount }) }}</td>
             <td>{{ key.ownerEmail }}</td>
             <td>{{ formatDate(key.expiresAt) }}</td>
             <td>{{ statusOf(key) }}</td>

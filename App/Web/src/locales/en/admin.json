@@ -1519,14 +1519,17 @@
     "rotateConfirm": "Rotate the API key \"{name}\"? A new key with the same role is created and shown once. The old key keeps working until you disable or delete it.",
     "rotatedHeading": "A new API key \"{name}\" was created from \"{from}\".",
     "rotateHint": "Rotate creates a new key with the same role, for switching a caller over. The old key keeps working until you disable or delete it.",
-    "owner": "Owner"
+    "owner": "Owner",
+    "permissions": "Permissions",
+    "permissionCount": "{count} chosen",
+    "allOfRole": "All of its role ({count})"
   },
   "apiKeyCreate": {
     "title": "New API Key",
     "nameLabel": "Name:",
     "nameHint": "What the key is for, for example the script or system that uses it.",
     "roleLabel": "Role:",
-    "roleHint": "What the key may do is what this role may do. The Admin role is not offered, and a key never gets the permissions that manage API keys, sign-in, roles, secrets or settings.",
+    "roleHint": "The key can be given only permissions this role has. The Admin role is not offered, and a key never gets the permissions that manage API keys, sign-in, roles, secrets or settings.",
     "lifetimeLabel": "Lifetime (days):",
     "lifetimeHint": "Up to {max} days. The default is set on Global Application Configuration.",
     "createButton": "Create API Key",
@@ -1573,7 +1576,7 @@
     "title": "Edit API Key",
     "notFound": "That API key no longer exists.",
     "keyStart": "The key starts with",
-    "roleHint": "A role change applies at once, including to tokens the key has already been given.",
+    "roleHint": "A change of role or permissions applies at once, including to tokens the key has already been given.",
     "expiresLabel": "Expires on:",
     "expiredNote": "This key expired on {date}. Saving without choosing a new date leaves its expiry as it is.",
     "expiresHint": "The last day the key works (up to {max} days from today). Change it to renew the key or to shorten it; to stop a key now, disable or delete it."
@@ -1815,5 +1818,14 @@
     "at": "at {address}",
     "notCounted": "Not counted",
     "emptyNone": "No findings. Import DNA on Admin > Data Sources to find hard-coded secrets and risky accounts."
+  },
+  "apiKeyPermissions": {
+    "legend": "Permissions",
+    "hint": "What the key may do: choose only what the script or system needs. A new key starts with its role’s view permissions only (read-only).",
+    "none": "This role has no permissions a key can be given. Choose another role.",
+    "readOnly": "Read-only",
+    "all": "All of the role",
+    "chooseOne": "Choose at least one permission for the key.",
+    "allOfRoleNote": "This key was made before keys had their own permissions, so it has every permission of its role. Saving gives it only the permissions ticked below."
   }
 }

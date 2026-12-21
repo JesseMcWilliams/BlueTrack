@@ -43,7 +43,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 5 | 17 | The analyst's flow: links, back to the filtered list, next and previous | 8 | **Done** (D-424, D-425) |
 | 6 | 1, 15 | Exception approvals (0 to 3) and edit until approved | | **Done** (D-426) |
 | 7 | 2 | Exception reminders and what happens at expiry | 1 | **Done** (D-427) |
-| 8 | 22 | API-key limits: per-key permissions | | |
+| 8 | 22 | API-key limits: per-key permissions | | **Done** (D-428) |
 | 9 | 3 | Scoping by Safe membership; Auditor and admin roles | | |
 | 10 | 13 | Notifications: failures, exception events, digests, a webhook channel | 1, 2, 3 | |
 | 11 | 20 | Monitoring: status-only health endpoint, backup results | 13 | |
