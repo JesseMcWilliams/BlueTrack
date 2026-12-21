@@ -1,7 +1,10 @@
 <script setup>
 // Create: POST /api/risk-exceptions. Edit: GET /api/risk-exceptions/{key}
-// plus the extend-review/revoke actions (RiskExceptionsController). All
-// three require ApproveExceptions (D-07) on the API side.
+// plus the extend-review/revoke actions (RiskExceptionsController), which
+// require ApproveExceptions (D-07) on the API side. D-426: creating needs
+// RequestExceptions or ApproveExceptions; a new exception is Pending until it
+// has its approvals. The detail says what the signed-in user may do with it
+// (canApprove, canReject, canEdit, canApplyToAccount); the API checks again.
 //
 // NOT built yet: an account search/picker -- fact_account has 2,400+ rows,
 // too many for a plain dropdown, and D-42's real filter/search UI isn't
@@ -18,8 +21,10 @@ import { useI18n } from 'vue-i18n'
 import Combobox from '../components/Combobox.vue'
 import { formatUtcDateTime } from '../utils/formatLocale'
 import { formatCount } from '../utils/formatCount'
+import { useRightsStore } from '../stores/rights'
 
 const { t } = useI18n()
+const rights = useRightsStore()
 
 const props = defineProps({ exceptionKey: { type: [String, Number], required: false, default: null } })
 const router = useRouter()
@@ -46,6 +51,11 @@ const reviewDate = ref('')
 const externalTicketReference = ref('')
 
 const newReviewDate = ref('')
+// D-426: how many approvals a new exception needs (shown on the create form)
+const approvalSettings = ref(null)
+const approveComment = ref('')
+const rejectComment = ref('')
+const editForm = ref({ justification: '', reviewDate: '', externalTicketReference: '' })
 
 async function loadCovered() {
   try {
@@ -71,6 +81,11 @@ async function loadDetail() {
     covered.value = { accounts: [], total: 0, error: null }
     if (detail.value.applicationKey) await loadCovered()
     newReviewDate.value = detail.value.reviewDate?.slice(0, 10) ?? ''
+    editForm.value = {
+      justification: detail.value.justification,
+      reviewDate: detail.value.reviewDate?.slice(0, 10) ?? '',
+      externalTicketReference: detail.value.externalTicketReference ?? ''
+    }
   } catch (err) {
     loadError.value = err.message
   } finally {
@@ -90,8 +105,91 @@ onMounted(async () => {
 
   if (isEditMode.value) {
     await loadDetail()
+  } else {
+    await loadApprovalSettings()
   }
 })
+
+async function loadApprovalSettings() {
+  try {
+    const response = await fetch('/api/risk-exceptions/approval-settings')
+    if (response.ok) approvalSettings.value = await response.json()
+  } catch {
+    // Only the hint under the form needs it.
+  }
+}
+
+// D-426: at 0 approvals only an approver can create; with approvals required, a requester can too.
+const canCreate = computed(() => rights.hasPermission('ApproveExceptions')
+  || (rights.hasPermission('RequestExceptions') && approvalSettings.value?.approvalsRequired !== 0))
+
+async function readProblem(response) {
+  const problem = await response.json().catch(() => null)
+  return problem?.detail ?? t('common.requestFailed', { status: response.status })
+}
+
+async function post(url, body, method = 'POST') {
+  const response = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  })
+  if (!response.ok) throw new Error(await readProblem(response))
+  return response.status === 204 ? null : response.json().catch(() => null)
+}
+
+async function act(work) {
+  error.value = null
+  notice.value = null
+  saving.value = true
+  try {
+    const message = await work()
+    await loadDetail()
+    notice.value = message
+  } catch (err) {
+    error.value = err.message
+  } finally {
+    saving.value = false
+  }
+}
+
+function approve() {
+  return act(async () => {
+    const result = await post(`/api/risk-exceptions/${props.exceptionKey}/approve`, { comment: approveComment.value.trim() || null })
+    approveComment.value = ''
+    if (result.statusName !== 'Active') return t('pages.riskExceptionEdit.approvedCount', { count: result.approvalCount, required: result.approvalsRequired })
+    const parts = [t('pages.riskExceptionEdit.approvedActive')]
+    if (result.appliedToAccount === true) parts.push(t('pages.riskExceptionEdit.appliedToAccount'))
+    if (result.appliedToAccount === false) parts.push(t('pages.riskExceptionEdit.applyFailed', { error: result.applyError }))
+    return parts.join(' ')
+  })
+}
+
+function reject() {
+  return act(async () => {
+    await post(`/api/risk-exceptions/${props.exceptionKey}/reject`, { comment: rejectComment.value.trim() })
+    rejectComment.value = ''
+    return t('pages.riskExceptionEdit.rejected')
+  })
+}
+
+function saveEdit() {
+  return act(async () => {
+    await post(`/api/risk-exceptions/${props.exceptionKey}`, {
+      justification: editForm.value.justification,
+      reviewDate: editForm.value.reviewDate,
+      externalTicketReference: editForm.value.externalTicketReference || null
+    }, 'PUT')
+    return t('pages.riskExceptionEdit.saved')
+  })
+}
+
+function applyToAccount() {
+  return act(async () => {
+    await post(`/api/risk-exceptions/${props.exceptionKey}/apply-to-account`)
+    return t('pages.riskExceptionEdit.applied')
+  })
+}
 
 // createException() navigates create -> edit via router.push on this same
 // route component (only the param changes, no remount), so onMounted alone
@@ -136,10 +234,10 @@ async function createException() {
       body: JSON.stringify(body)
     })
     if (!response.ok) {
-      const problem = response.status === 403 ? null : await response.json().catch(() => null)
-      throw new Error(response.status === 403
+      const problem = await response.json().catch(() => null)
+      throw new Error(problem?.detail ?? (response.status === 403
         ? t('pages.riskExceptionEdit.noPermission')
-        : problem?.detail ?? t('common.requestFailed', { status: response.status }))
+        : t('common.requestFailed', { status: response.status })))
     }
     const created = await response.json()
     router.push({ name: 'risk-exception-edit', params: { exceptionKey: created.exceptionKey } })
@@ -249,16 +347,40 @@ async function revoke() {
             </template>
           </dd>
         </template>
+        <template v-if="detail.requestedByName">
+          <dt>{{ t('pages.riskExceptionEdit.requestedHeading') }}</dt>
+          <dd>{{ t('pages.riskExceptionEdit.requestedBy', { name: detail.requestedByName, date: formatUtcDateTime(detail.requestedAt) }) }}</dd>
+        </template>
+        <template v-if="detail.approvalsRequired > 0">
+          <dt>{{ t('pages.riskExceptionEdit.approvalsHeading') }}</dt>
+          <dd>
+            {{ t('pages.riskExceptionEdit.approvalsCount', { count: detail.approvals.length, required: detail.approvalsRequired }) }}
+            <ul v-if="detail.approvals.length > 0" class="approvals">
+              <li v-for="approval in detail.approvals" :key="approval.approvedBy">
+                {{ approval.comment
+                  ? t('pages.riskExceptionEdit.approvalComment', { name: approval.approvedByName ?? '', date: formatUtcDateTime(approval.approvedAt), comment: approval.comment })
+                  : t('pages.riskExceptionEdit.approvalBy', { name: approval.approvedByName ?? '', date: formatUtcDateTime(approval.approvedAt) }) }}
+              </li>
+            </ul>
+            <p v-if="detail.statusName === 'Pending' && detail.applyToAccountOnApproval">{{ t('pages.riskExceptionEdit.appliesOnApproval') }}</p>
+          </dd>
+        </template>
+        <template v-if="detail.statusName === 'Rejected' && detail.rejectedAt">
+          <dt>{{ t('pages.riskExceptionEdit.rejectedHeading') }}</dt>
+          <dd>{{ t('pages.riskExceptionEdit.rejectedBy', { name: detail.rejectedByName ?? '', date: formatUtcDateTime(detail.rejectedAt), reason: detail.rejectedReason ?? '', comment: detail.rejectedComment ?? '' }) }}</dd>
+        </template>
         <template v-if="detail.statusName === 'Revoked' && detail.revokedAt">
           <dt>{{ t('pages.riskExceptionEdit.revokedHeading') }}</dt>
           <dd>{{ t('pages.riskExceptionEdit.revokedBy', { name: detail.revokedByName ?? '', date: formatUtcDateTime(detail.revokedAt), reason: detail.revokeReason ?? '' }) }}</dd>
         </template>
         <dt>{{ t('pages.riskExceptionEdit.justification') }}</dt>
         <dd>{{ detail.justification }}</dd>
-        <dt>{{ t('pages.riskExceptionEdit.approvalDate') }}</dt>
-        <dd>{{ formatDate(detail.approvalDate) }}</dd>
-        <dt>{{ t('pages.riskExceptionEdit.approvedBy') }}</dt>
-        <dd>{{ detail.approvedByName }}</dd>
+        <template v-if="detail.approvalDate">
+          <dt>{{ t('pages.riskExceptionEdit.approvalDate') }}</dt>
+          <dd>{{ formatDate(detail.approvalDate) }}</dd>
+          <dt>{{ t('pages.riskExceptionEdit.approvedBy') }}</dt>
+          <dd>{{ detail.approvedByName }}</dd>
+        </template>
         <dt>{{ t('pages.riskExceptionEdit.reviewDate') }}</dt>
         <dd>{{ formatDate(detail.reviewDate) }}</dd>
         <dt>{{ t('pages.riskExceptionEdit.status') }}</dt>
@@ -276,6 +398,34 @@ async function revoke() {
         </template>
       </dl>
 
+      <template v-if="detail.canApprove || detail.canReject">
+        <form v-if="detail.canApprove" @submit.prevent="approve">
+          <h3>{{ t('pages.riskExceptionEdit.approveHeading') }}</h3>
+          <p><label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionEdit.approveCommentLabel') }}</span> <input v-model="approveComment" size="60" maxlength="1000" /></label></p>
+          <button type="submit" class="btn-primary" :disabled="saving">{{ t('pages.riskExceptionEdit.approveButton') }}</button>
+        </form>
+        <form v-if="detail.canReject" @submit.prevent="reject">
+          <h3>{{ t('pages.riskExceptionEdit.rejectHeading') }}</h3>
+          <p><label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionEdit.rejectCommentLabel') }}</span> <input v-model="rejectComment" size="60" maxlength="1000" required /></label></p>
+          <button type="submit" :disabled="saving || !rejectComment.trim()">{{ t('pages.riskExceptionEdit.rejectButton') }}</button>
+        </form>
+      </template>
+
+      <form v-if="detail.canEdit" @submit.prevent="saveEdit">
+        <h3>{{ t('pages.riskExceptionEdit.editHeading') }}</h3>
+        <p><label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionEdit.justificationLabel') }}</span> <textarea v-model="editForm.justification" required maxlength="2000"></textarea></label></p>
+        <p><label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionEdit.reviewDateLabel') }}</span> <input v-model="editForm.reviewDate" type="date" required /></label></p>
+        <p><label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionEdit.externalTicketReference') }}</span> <input v-model="editForm.externalTicketReference" type="text" maxlength="200" /></label></p>
+        <p><small>{{ detail.statusName === 'Rejected' ? t('pages.riskExceptionEdit.editHintRejected') : t('pages.riskExceptionEdit.editHintPending') }}</small></p>
+        <button type="submit" class="btn-primary" :disabled="saving">{{ t('pages.riskExceptionEdit.saveChanges') }}</button>
+      </form>
+
+      <template v-if="detail.canApplyToAccount">
+        <h3>{{ t('pages.riskExceptionEdit.applyHeading') }}</h3>
+        <p>{{ t('pages.riskExceptionEdit.applyHint') }}</p>
+        <button type="button" class="btn-primary" :disabled="saving" @click="applyToAccount">{{ t('pages.riskExceptionEdit.applyButton') }}</button>
+      </template>
+
       <template v-if="detail.statusName === 'Active'">
         <h3>{{ t('pages.riskExceptionEdit.reapproveHeading') }}</h3>
         <input v-model="newReviewDate" type="date" />
@@ -286,6 +436,8 @@ async function revoke() {
         <button :disabled="saving || !revokeReason.trim()" @click="revoke">{{ t('pages.riskExceptionEdit.revokeException') }}</button>
       </template>
     </template>
+
+    <p v-else-if="approvalSettings && !canCreate" role="alert">{{ t('pages.riskExceptionEdit.approvalsOff') }}</p>
 
     <template v-else>
       <form @submit.prevent="createException">
@@ -331,6 +483,7 @@ async function revoke() {
         <p>
           <label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionEdit.externalTicketReference') }}</span> <input v-model="externalTicketReference" type="text" /></label>
         </p>
+        <p v-if="approvalSettings?.approvalsRequired > 0"><small>{{ t('pages.riskExceptionEdit.approvalsNeeded', { count: approvalSettings.approvalsRequired }) }}</small></p>
         <button type="submit" class="btn-primary" :disabled="saving">{{ t('pages.riskExceptionEdit.createException') }}</button>
       </form>
     </template>

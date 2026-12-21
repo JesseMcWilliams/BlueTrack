@@ -55,7 +55,7 @@ Open the menu with your name at the right of the top nav and choose **Sign out**
 
 Four at-a-glance summaries, each linking into the full report/worklist behind it. The two that need someone's attention come first, side by side:
 - **Overdue / At-Risk Accounts** — a count of accounts past their target remediation date. Links to that worklist.
-- **Risk Exceptions Needing Attention** — a count of exceptions past their review date (everyone sees this). If you hold `ApproveExceptions`, you also see a count of Active exceptions awaiting approval.
+- **Risk Exceptions Needing Attention** — a count of exceptions past their review date (everyone sees this). If you hold `ApproveExceptions`, you also see how many exceptions are waiting for your approval.
 
 Below them, the two charts, side by side on a wide screen; each pie has a legend naming its colours:
 - **Accounts by Stage** — a table plus a small pie chart of how many accounts sit at each Blueprint stage, with a count of how many are Complete. Each stage's count opens the Accounts list filtered to that stage. Links to the full Stage/Status Summary report.
@@ -142,13 +142,13 @@ Saving (or Cancel) returns you to the Accounts list as you left it.
 
 ### The list
 
-The list shows **Active** exceptions until you change the Status filter: **All**, **Active**, **Expired (past review date)** (Active exceptions whose review date has passed, and any imported as Expired) or **Revoked**. Filter by Scope (Account/Application) too. If you hold `ApproveExceptions`, a **+ New Exception** button appears above the filters. **Reviews overdue** and **Approval worklist** (the latter with `ApproveExceptions`) open the worklists below. Click an Exception ID to open it.
+The list shows **Active** exceptions until you change the Status filter: **All**, **Active**, **Pending** (waiting for approval), **Rejected**, **Expired (past review date)** (Active exceptions whose review date has passed, and any imported as Expired) or **Revoked**. Filter by Scope (Account/Application) too. If you hold `RequestExceptions` or `ApproveExceptions`, a **+ New Exception** button appears above the filters. **Reviews overdue** and **Approval worklist** (the latter with `ApproveExceptions`) open the worklists below. Click an Exception ID to open it.
 
 **Export CSV** and **Export Excel** download every exception the Status and Scope filters match, in the list's sort, with its justification, ticket and source. (The exceptions import is for exceptions approved in another tool, so this file isn't meant to be imported back.)
 
-Columns: Exception ID, Scope, Approved By, Approval Date, Review Date, Status, Justification and **Source**. An account's name in Scope opens the account. Source names the tool and ID an imported exception came from, as a link when the import gave one; it's blank for exceptions created in BlueTrack.
+Columns: Exception ID, Scope, Approved By, Approval Date, Review Date, Status, **Approvals** (how many it has of the number it needs), Justification and **Source**. An account's name in Scope opens the account. Source names the tool and ID an imported exception came from, as a link when the import gave one; it's blank for exceptions created in BlueTrack.
 
-With `ApproveExceptions`, tick **Select exceptions for bulk actions** for checkboxes and the selection bar (see Account Progress, "Selecting accounts for bulk actions"): **Extend review…** sets a new review date on every selected Active exception (a re-approval), and **Revoke…** revokes them after you give a reason. Exceptions that aren't Active are skipped and listed.
+With `ApproveExceptions`, tick **Select exceptions for bulk actions** for checkboxes and the selection bar (see Account Progress, "Selecting accounts for bulk actions"): **Extend review…** sets a new review date on every selected Active exception (a re-approval), and **Revoke…** revokes them after you give a reason. Exceptions that aren't Active are skipped and listed. **Approve…** adds your approval to every selected Pending exception (a comment is optional), and **Reject…** rejects them after you give a comment; the ones you can't approve or reject (you requested it, or already approved it) are skipped and listed.
 
 ### Importing exceptions approved in another tool
 
@@ -166,9 +166,16 @@ An imported exception's page shows its **Approved By** (the other tool's approve
 
 Choose Account or Application scope. For Account scope, type part of the user name, account name or address in **Account:** and choose the account from the list; Application scope gets a dropdown. Fill in Justification, Review Date, and an optional External Ticket Reference, then **Create Exception**.
 
+If your organization requires approvals (Admin > Global Application Configuration, **Approvals required for a Risk Exception**, 1 by default), the form says how many, and the new exception is **Pending** until that many approvers other than you approve it. When no approval is required, only approvers can create an exception, and it is Active at once.
+
 ### Managing an existing exception
 
-An exception's page names what it covers: the account (a link to it) or the application. An application exception also lists the **Accounts covered** right now, each linked, with its safe; a long list shows the first ones and the total. A revoked exception shows who revoked it, when, and the reason.
+An exception's page names what it covers: the account (a link to it) or the application. It shows who **Requested** it and when, and its **Approvals** so far (who, when and any comment) against the number it needs. An application exception also lists the **Accounts covered** right now, each linked, with its safe; a long list shows the first ones and the total. A revoked exception shows who revoked it, when, and the reason.
+
+While an exception is **Pending**, its page offers what you may do:
+- **Approve** (approvers who didn't request it and haven't approved it yet), with an optional comment. The last approval it needs makes it Active. If it was requested from an account's page, that account is set to Risk Accepted / Excluded at the same moment; if someone is editing the account just then, the page says so and offers **Apply to the account** for later.
+- **Reject** (approvers who didn't request it), with a comment, which is required. A rejected exception shows who rejected it, when and why.
+- **Edit** (its requester, or an approver): change the justification, review date or ticket. Saving clears the approvals it has, so it needs them again. A **Rejected** exception can be edited, and so sent back for approval, only if your administrator allows it; otherwise ask for a new one.
 
 While an exception is Active, its edit page offers:
 - **Re-approve** — pick a new date and click **Extend Review Date**; nothing else changes.
@@ -178,7 +185,7 @@ An exception that's no longer Active can't be re-approved or revoked; if someone
 
 ### Worklists
 
-- **Approval Worklist** (`Exceptions > Approval Worklist`, requires `ApproveExceptions`) — every currently-Active exception, click a row to open it.
+- **Approval Worklist** (`Exceptions > Approval Worklist`, requires `ApproveExceptions`) — the Pending exceptions waiting for your approval: ones you didn't request and haven't approved yet. It shows who requested each one; click a row to open it.
 - **Overdue Reviews** (`Exceptions > Overdue Reviews`) — Active exceptions past their Review Date, needing re-approval or revocation. It opens with the oldest Review Date first.
 
 Both worklists have the list's **Scope** filter, sortable columns (click a heading; shift-click another to add it as a second sort), pages, and **Export CSV** / **Export Excel** for every row the filter matches.
@@ -365,12 +372,18 @@ Three name patterns, each with a type (**Off**, **Prefix**, **Suffix** or **Rege
 
 Use **Test patterns** at the top of the section to see which sample names (one per line) each pattern matches before you save; it uses exactly the same matching as the reports and the import. **Regex** works only when BlueTrack's database is on SQL Server 2025; on earlier versions the option is disabled. Example: `^(DEL|ZZ)_|_DECOM$` matches `DEL_Finance`, `zz_Archive` and `Finance_Decom`.
 
+#### Risk Exception approvals
+
+- **Approvals required for a Risk Exception** (0 to 3, default 1): how many approvals a new exception needs before it is Active. Each comes from a different person with `ApproveExceptions` who didn't request it. At 0 an exception is Active the moment it is created, and only approvers can create one. A change applies to exceptions requested after it; ones already waiting keep the number they were requested with.
+- **A rejected Risk Exception can be edited and sent back for approval** (off by default): when off, a rejection is final and the requester asks for a new exception.
+
 #### Enforcing Segregation of Duties on Risk Exception Approval
 
 A checkbox, **"Enforce segregation of duties on Risk Exception approval"**, controls whether the same person who approved a Risk Exception can also be the one who links that exception to an account.
 
 - **Off by default.** Some organizations don't have separate staff available to both approve an exception and later link it to an account — leaving this off (the default) never blocks anyone from doing both.
 - **When turned on**: if you approved a given Risk Exception, you personally can no longer be the one who sets an account's status to "Risk Accepted / Excluded" using that exception on the Account Progress edit screen. Attempting to do so shows a validation error explaining why, and nothing is saved — pick a different exception, or have a different person link it.
+- With approvals required, *any* of an exception's approvers counts as its approver here. An exception requested from an account's page is linked as its requester, who can't be one of its approvers.
 - This only checks the *specific pairing* of approver and linker for one exception — it does not restrict who can approve exceptions or who can edit Account Progress records in general.
 
 **Reviewing past cases (regardless of whether enforcement is on)**: Reports > Risk Exception SoD (requires `ViewRiskExceptionSodReport`) lists every historical case where the same person both approved a Risk Exception and later linked it to an account — whether or not the checkbox above was on at the time. Each row shows the Exception ID, the account, the person, and when the link happened.

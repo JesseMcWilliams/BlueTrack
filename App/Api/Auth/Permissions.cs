@@ -40,6 +40,7 @@ public static class Permissions
     public const string ManageSafeAccessPolicies = "ManageSafeAccessPolicies";   // D-300
     public const string ReviewAccountCompliance = "ReviewAccountCompliance";   // D-301
     public const string ViewDnaSensitiveColumns = "ViewDnaSensitiveColumns";   // D-344
+    public const string RequestExceptions = "RequestExceptions";   // D-426
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -50,6 +51,6 @@ public static class Permissions
         ManageNotifications, ManageCredentials, TriggerBackup,
         ManageTargets, ManageAccessGroups, ViewRiskReport, ManageRiskScoreBands, ViewRiskExceptionSodReport,
         ViewDiscoveredAccounts, ManageDiscoveredAccounts, ManageDataSources, DeleteAccounts, ManageApiKeys, ManageProgressRules,
-        ManageSafeAccessPolicies, ReviewAccountCompliance, ViewDnaSensitiveColumns
+        ManageSafeAccessPolicies, ReviewAccountCompliance, ViewDnaSensitiveColumns, RequestExceptions
     ];
 }

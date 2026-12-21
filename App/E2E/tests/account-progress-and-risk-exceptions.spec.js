@@ -224,6 +224,49 @@ test.describe('Risk Exception create/extend/revoke workflow', () => {
     await expect(page.getByText('The exception was revoked.')).toBeVisible()
   })
 
+  // D-426: with one approval required, a requester's exception is Pending until an approver approves it.
+  // The test database starts with approvals off (Database/Test/07); this sets 1 and puts 0 back.
+  test('Analyst requests an exception and Approver approves it', async ({ page }) => {
+    async function setApprovals(count) {
+      await signInAs(page, 'TestUser.Admin')
+      const config = await (await page.request.get('/api/admin/configuration')).json()
+      const saved = await page.request.put('/api/admin/configuration', { data: { ...config, exceptionApprovalsRequired: count } })
+      expect(saved.ok()).toBe(true)
+    }
+
+    await setApprovals(1)
+    let exceptionUrl = null
+    try {
+      await signInAs(page, 'TestUser.Analyst')
+      await page.goto('/exceptions/new')
+      await expect(page.getByText('1 approval(s) from approvers other than you are needed')).toBeVisible()
+      await pickAccount(page, 'TestAccount03')
+      await page.fill('textarea', 'Playwright E2E approval request')
+      await page.fill('input[type="date"]', new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10))
+      await page.click('button[type="submit"]')
+
+      await expect(page.locator('dd', { hasText: /^Pending$/ })).toBeVisible()
+      await expect(page.getByText('0 of 1')).toBeVisible()
+      exceptionUrl = new URL(page.url()).pathname
+
+      await signInAs(page, 'TestUser.Approver')
+      await page.goto('/exceptions/approvals')
+      await expect(page.getByRole('cell', { name: 'TestUser.Analyst' }).first()).toBeVisible()
+      await page.goto(exceptionUrl)
+      await page.getByLabel('Comment (optional):').fill('E2E: approved')
+      await page.getByRole('button', { name: 'Approve', exact: true }).click()
+
+      await expect(page.getByText('Approved. The exception is now Active.')).toBeVisible()
+      await expect(page.locator('dd', { hasText: /^Active$/ })).toBeVisible()
+    } finally {
+      if (exceptionUrl) {
+        await signInAs(page, 'TestUser.Approver')
+        await page.request.put(`/api${exceptionUrl.replace('/exceptions/', '/risk-exceptions/')}/revoke`, { data: { reason: 'E2E cleanup' } })
+      }
+      await setApprovals(0)
+    }
+  })
+
   test('Viewer is sent to Access Denied from the new exception page', async ({ page }) => {
     await signInAs(page, 'TestUser.Viewer')
 

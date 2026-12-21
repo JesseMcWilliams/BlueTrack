@@ -17,6 +17,7 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
         const string sql = """
             SELECT ac.IdleTimeoutMinutes, ac.BreadcrumbPosition, ac.ExceptionIdPattern, ac.LockTimeoutMinutes,
                    ac.BackupFolder, ac.ActiveRiskAlgorithm, ac.EnforceRiskExceptionSegregationOfDuties,
+                   CAST(ac.ExceptionApprovalsRequired AS INT) AS ExceptionApprovalsRequired, ac.RejectedExceptionsCanResubmit,
                    auc.RetentionDays, auc.LogReadEvents,
                    CONVERT(varchar(5), ac.DataFeedRunTime, 108) AS DataFeedRunTime, ac.DataFeedRunRetentionDays,
                    CONVERT(varchar(5), ac.ScheduledBackupTime, 108) AS ScheduledBackupTime, ac.ScheduledBackupRetentionDays,
@@ -75,6 +76,8 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
                 ExceptionIdPattern = @ExceptionIdPattern, LockTimeoutMinutes = @LockTimeoutMinutes,
                 BackupFolder = @BackupFolder,   -- D-414: ActiveRiskAlgorithm is saved by RiskDefaultsRepository.SetActiveRiskAlgorithmAsync
                 EnforceRiskExceptionSegregationOfDuties = @EnforceRiskExceptionSegregationOfDuties,
+                ExceptionApprovalsRequired = COALESCE(@ExceptionApprovalsRequired, ExceptionApprovalsRequired),   -- D-426
+                RejectedExceptionsCanResubmit = COALESCE(@RejectedExceptionsCanResubmit, RejectedExceptionsCanResubmit),   -- D-426
                 -- D-181: null = leave unchanged (older callers don't send these).
                 DataFeedRunTime = COALESCE(CAST(@DataFeedRunTime AS time(0)), DataFeedRunTime),
                 DataFeedRunRetentionDays = COALESCE(@DataFeedRunRetentionDays, DataFeedRunRetentionDays),
@@ -114,6 +117,8 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
             request.LockTimeoutMinutes,
             request.BackupFolder,
             request.EnforceRiskExceptionSegregationOfDuties,
+            request.ExceptionApprovalsRequired,
+            request.RejectedExceptionsCanResubmit,
             request.DataFeedRunTime,
             request.DataFeedRunRetentionDays,
             request.ScheduledBackupTime,

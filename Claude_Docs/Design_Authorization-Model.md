@@ -57,10 +57,12 @@ A user can belong to more than one mapped group, and therefore hold more than on
 | Role | Permissions Included |
 |---|---|
 | Viewer | ViewDashboard |
-| Analyst | ViewDashboard, EditAccountProgress, ManageTargets, ManageAccessGroups |
-| Approver | ViewDashboard, EditAccountProgress, ConfirmReconciliation, ApproveExceptions |
+| Analyst | ViewDashboard, EditAccountProgress, ManageTargets, ManageAccessGroups, RequestExceptions (D-426) |
+| Approver | ViewDashboard, EditAccountProgress, ConfirmReconciliation, ApproveExceptions, RequestExceptions (D-426) |
 | Auditor | ViewAuditLog |
 | Admin | ViewDashboard, EditAccountProgress, ConfirmReconciliation, ApproveExceptions, ManageIdentityProviders, ManageGroupRoleMapping, CuratePlatformMapping, ManageRolesAndPermissions, CurateApplicationMapping, ManageSecretsStore, ManageFieldMetadata, ViewAuditLog, ManageApplicationConfiguration, ReloadRights, ViewDeploymentInfo, ManageTargets, ManageAccessGroups, ViewRiskReport, ManageRiskScoreBands |
+
+**Updated 2026-12-21 (D-426)**: `RequestExceptions` (request a Risk Exception that approvers then approve or reject) is granted by script 93 to Admin and to every role holding `EditAccountProgress`, so a customised role with that permission gets it too. Creating an exception needs it or `ApproveExceptions`; with 0 approvals required, only `ApproveExceptions`. A route in the SPA's `routePermissions.js` may now name a list of permissions, any one of which opens it (New Exception).
 
 **Updated 2026-09-09 (D-121)**: Analyst granted `ManageTargets`/`ManageAccessGroups` — confirmed directly as full parity with Admin on these two specific permissions (not a general narrowing of the Admin/Analyst distinction), so Analyst can now reach the newly-promoted top-level Targets/Access Groups pages, plus (as an accepted side effect of holding the same permission Admin does) the Target Match Review/Import Mapping Profiles admin sub-pages that remain gated by `ManageTargets` alone.
 

@@ -110,6 +110,11 @@ public sealed class GlobalApplicationConfigController(
         {
             return Problem(title: "Invalid API key retention", detail: "ApiKeyExpiredRetentionDays must be between 0 and 3650.", statusCode: StatusCodes.Status400BadRequest);
         }
+        // D-426: the column's CHECK matches this range.
+        if (request.ExceptionApprovalsRequired is < 0 or > 3)
+        {
+            return Problem(title: "Invalid number of approvals", detail: "ExceptionApprovalsRequired must be between 0 and 3.", statusCode: StatusCodes.Status400BadRequest);
+        }
         if (request.ProgressRuleLogDays is < 1 or > 3650)
         {
             return Problem(title: "Invalid Progress Rules log retention", detail: "ProgressRuleLogDays must be between 1 and 3650.", statusCode: StatusCodes.Status400BadRequest);
@@ -210,6 +215,8 @@ public sealed class GlobalApplicationConfigController(
         TrackIfSent("ApiRateLimitPerMinute", before.ApiRateLimitPerMinute.ToString(), request.ApiRateLimitPerMinute?.ToString());   // D-243
         TrackIfSent("ApiKeyReminderLeadDays", before.ApiKeyReminderLeadDays.ToString(), request.ApiKeyReminderLeadDays?.ToString());   // D-243
         TrackIfSent("ApiKeyExpiredRetentionDays", before.ApiKeyExpiredRetentionDays.ToString(), request.ApiKeyExpiredRetentionDays?.ToString());   // D-243
+        TrackIfSent("ExceptionApprovalsRequired", before.ExceptionApprovalsRequired.ToString(), request.ExceptionApprovalsRequired?.ToString());   // D-426
+        TrackIfSent("RejectedExceptionsCanResubmit", before.RejectedExceptionsCanResubmit.ToString(), request.RejectedExceptionsCanResubmit?.ToString());   // D-426
         TrackIfSent("ProgressRuleLogDays", before.ProgressRuleLogDays.ToString(), request.ProgressRuleLogDays?.ToString());   // D-359
         TrackIfSent("DeletedAccountRetentionDays", before.DeletedAccountRetentionDays.ToString(), request.DeletedAccountRetentionDays?.ToString());   // D-393
         TrackIfSent("HistoryRetentionDays", before.HistoryRetentionDays.ToString(), request.HistoryRetentionDays?.ToString());   // D-393

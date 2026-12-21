@@ -89,9 +89,10 @@ public sealed class AccountProgressSaveService(
                 // Segregation of duties (admin-configurable, off by default --
                 // some organizations don't have separate staff for the two
                 // roles): the person who approved this exception can't also be
-                // the one linking it here.
+                // the one linking it here. D-426: nor can any of its approvers.
                 var appConfig = await appConfigRepository.GetAsync();
-                if (appConfig.EnforceRiskExceptionSegregationOfDuties && exception.ApprovedBy == userKey)
+                if (appConfig.EnforceRiskExceptionSegregationOfDuties
+                    && (exception.ApprovedBy == userKey || exception.Approvals.Any(a => a.ApprovedBy == userKey)))
                 {
                     return SaveResult.Invalid("This exception was approved by you -- segregation of duties requires a different person to link it to an account.");
                 }

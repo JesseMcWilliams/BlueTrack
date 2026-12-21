@@ -143,7 +143,7 @@ async function load() {
 const { isApplying } = useAddressState({
   sources: () => [statusFilter.value, scopeTypeFilter.value, sortQueryParam.value, page.value],
   apply(query) {
-    statusFilter.value = readOneOf(query, 'status', ['All', 'Active', 'Expired', 'Revoked'], 'Active')
+    statusFilter.value = readOneOf(query, 'status', ['All', 'Active', 'Pending', 'Rejected', 'Expired', 'Revoked'], 'Active')
     scopeTypeFilter.value = readOneOf(query, 'scopeType', ['Account', 'Application'], '')
     sortColumns.value = parseSort(readText(query, 'sort'), columns.map(c => c.field))
     page.value = readPage(query)
@@ -160,8 +160,9 @@ onMounted(load)
 const canApprove = computed(() => rights.hasPermission('ApproveExceptions'))
 const selection = useListSelectionStore('riskExceptions')
 const { saving: bulkSaving, result: bulkResult, error: bulkError, run: runBulk } = useBulkAction(selection)
-const bulkPanel = ref(null) // 'extend' | 'revoke'
+const bulkPanel = ref(null) // 'extend' | 'revoke' | 'approve' | 'reject'
 const newReviewDate = ref('')
+const approveComment = ref('')
 const pageKeys = computed(() => exceptions.value.map(e => e.exceptionKey))
 const keysUrl = computed(() => {
   const params = new URLSearchParams()
@@ -172,6 +173,22 @@ const keysUrl = computed(() => {
 
 async function bulkExtend() {
   if (await runBulk('/api/risk-exceptions/bulk-extend-review', { newReviewDate: newReviewDate.value }, t('pages.riskExceptionsList.verbReapproved'))) {
+    bulkPanel.value = null
+    await load()
+  }
+}
+
+// D-426: one approval from the signed-in user on each selected Pending exception (comment optional), or a rejection (comment required).
+async function bulkApprove() {
+  if (await runBulk('/api/risk-exceptions/bulk-approve', { comment: approveComment.value.trim() || null }, t('pages.riskExceptionsList.verbApproved'))) {
+    bulkPanel.value = null
+    approveComment.value = ''
+    await load()
+  }
+}
+
+async function bulkReject(comment) {
+  if (await runBulk('/api/risk-exceptions/bulk-reject', { comment }, t('pages.riskExceptionsList.verbRejected'))) {
     bulkPanel.value = null
     await load()
   }
@@ -195,9 +212,9 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
 <template>
   <div>
     <h1>{{ t('pages.riskExceptionsList.title') }}</h1>
-    <p v-if="rights.hasPermission('ApproveExceptions')">
+    <p v-if="canApprove || rights.hasPermission('RequestExceptions')">
       <button type="button" class="btn-primary" @click="router.push({ name: 'risk-exception-create' })">{{ t('pages.riskExceptionsList.newException') }}</button>
-      <button type="button" @click="router.push({ name: 'risk-exceptions-bulk-import' })">{{ t('pages.riskExceptionsList.bulkActions') }}</button>
+      <button v-if="canApprove" type="button" @click="router.push({ name: 'risk-exceptions-bulk-import' })">{{ t('pages.riskExceptionsList.bulkActions') }}</button>
     </p>
     <!-- UI review W3-6: the two worklists are reachable from here, not only from the Dashboard. -->
     <p>
@@ -212,6 +229,8 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
         <select v-model="statusFilter">
           <option value="All">{{ t('pages.riskExceptionsList.all') }}</option>
           <option value="Active">{{ t('common.active') }}</option>
+          <option value="Pending">{{ t('pages.riskExceptionsList.pending') }}</option>
+          <option value="Rejected">{{ t('pages.riskExceptionsList.rejected') }}</option>
           <option value="Expired">{{ t('pages.riskExceptionsList.expired') }}</option>
           <option value="Revoked">{{ t('pages.riskExceptionsList.revoked') }}</option>
         </select>
@@ -228,7 +247,16 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
       <SelectionBar :selection="selection" :page-keys="pageKeys" :filtered-count="filteredCount" :keys-url="keysUrl" :toggle-label="t('pages.riskExceptionsList.selectToggle')">
         <button type="button" class="btn-primary" :disabled="selection.count === 0" @click="bulkPanel = 'extend'">{{ t('pages.riskExceptionsList.extendReviewEllipsis') }}</button>
         <button type="button" :disabled="selection.count === 0" @click="bulkPanel = 'revoke'">{{ t('pages.riskExceptionsList.revokeEllipsis') }}</button>
+        <button type="button" :disabled="selection.count === 0" @click="bulkPanel = 'approve'">{{ t('pages.riskExceptionsList.approveEllipsis') }}</button>
+        <button type="button" :disabled="selection.count === 0" @click="bulkPanel = 'reject'">{{ t('pages.riskExceptionsList.rejectEllipsis') }}</button>
       </SelectionBar>
+      <form v-if="bulkPanel === 'approve'" class="bulk-panel" @submit.prevent="bulkApprove">
+        <label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionsList.approveCommentLabel', { count: formatCount(selection.count) }) }}</span> <input v-model="approveComment" size="60" maxlength="1000" /></label>
+        <button type="submit" class="btn-primary" :disabled="bulkSaving">{{ t('pages.riskExceptionsList.approve') }}</button>
+        <button type="button" @click="bulkPanel = null">{{ t('common.cancel') }}</button>
+        <br /><small>{{ t('pages.riskExceptionsList.approveHint') }}</small>
+      </form>
+      <BulkReasonForm v-if="bulkPanel === 'reject'" :action="t('pages.riskExceptionsList.rejectAction', { count: formatCount(selection.count) })" :button-label="t('pages.riskExceptionsList.reject')" :saving="bulkSaving" @submit="bulkReject" @cancel="bulkPanel = null" />
       <form v-if="bulkPanel === 'extend'" class="bulk-panel" @submit.prevent="bulkExtend">
         <label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionsList.newReviewDate', { count: formatCount(selection.count) }) }}</span> <input v-model="newReviewDate" type="date" required /></label>
         <button type="submit" class="btn-primary" :disabled="bulkSaving || !newReviewDate">{{ t('pages.riskExceptionsList.extendReview') }}</button>
@@ -254,6 +282,7 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
               {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.field) }}</span>
             </button>
           </th>
+          <th>{{ t('pages.riskExceptionsList.colApprovals') }}</th>
           <th>{{ t('pages.riskExceptionsList.colJustification') }}</th>
           <th>{{ t('pages.riskExceptionsList.colSource') }}</th>
         </tr>
@@ -272,6 +301,7 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
           <td>{{ formatDate(exception.approvalDate) }}</td>
           <td>{{ formatDate(exception.reviewDate) }}</td>
           <td>{{ exception.statusName }}</td>
+          <td>{{ exception.approvalsRequired > 0 ? t('pages.riskExceptionsList.approvalsValue', { count: exception.approvalCount, required: exception.approvalsRequired }) : '' }}</td>
           <td>{{ exception.justification }}</td>
           <td>
             <template v-if="exception.sourceTool">

@@ -197,6 +197,15 @@ async function save() {
         <label><input v-model="config.enforceRiskExceptionSegregationOfDuties" type="checkbox" /> {{ t('admin.globalApplicationConfiguration.enforceSod') }}</label>
         <small>{{ t('admin.globalApplicationConfiguration.enforceSodHint') }}</small>
       </p>
+      <!-- D-426: Risk Exception approvals. -->
+      <p>
+        <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.approvalsRequiredLabel') }}</span> <input v-model.number="config.exceptionApprovalsRequired" type="number" min="0" max="3" required /></label>
+        <small>{{ t('admin.globalApplicationConfiguration.approvalsRequiredHint') }}</small>
+      </p>
+      <p>
+        <label><input v-model="config.rejectedExceptionsCanResubmit" type="checkbox" /> {{ t('admin.globalApplicationConfiguration.rejectedCanResubmit') }}</label>
+        <small>{{ t('admin.globalApplicationConfiguration.rejectedCanResubmitHint') }}</small>
+      </p>
       <p>
         <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.bulkEditLimitLabel') }}</span> <input v-model.number="config.bulkEditMaxAccounts" type="number" min="1" max="10000" required /></label>
         <small>{{ t('admin.globalApplicationConfiguration.bulkEditLimitHint') }}</small>

@@ -145,4 +145,35 @@ describe('RiskExceptionsList.vue', () => {
     expect(calls().at(-1)).toContain('status=Expired')
     expect(statusSelect.text()).toContain('Expired (past review date)')
   })
+
+  // D-426: Pending and Rejected in the status filter; the approvals so far; bulk approve with an optional comment.
+  it('filters by Pending, shows the approvals so far, and bulk-approves the selection', async () => {
+    useRightsStore().permissionNames = ['ApproveExceptions']
+    const pendingRow = { ...sampleException, statusName: 'Pending', approvalDate: null, approvedByName: null, approvalCount: 1, approvalsRequired: 2 }
+    mockInitialLoad({ exceptions: [pendingRow] })
+    const base = globalThis.fetch.getMockImplementation()
+    globalThis.fetch = vi.fn((url, options) => (url === '/api/risk-exceptions/bulk-approve'
+      ? Promise.resolve(jsonResponse({ requested: 1, changed: 1, skipped: [] }))
+      : base(url, options)))
+    const wrapper = mount(RiskExceptionsList, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+
+    const statusSelect = wrapper.findAll('select')[0]
+    expect(statusSelect.text()).toContain('Pending')
+    expect(statusSelect.text()).toContain('Rejected')
+    await statusSelect.setValue('Pending')
+    await flushPromises()
+    expect(globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/risk-exceptions?')).at(-1)).toContain('status=Pending')
+    expect(wrapper.find('tbody').text()).toContain('1 of 2')
+
+    await wrapper.findAll('label').find(l => l.text() === 'Select exceptions for bulk actions').find('input').setValue(true)
+    await wrapper.find('tbody input[type="checkbox"]').setValue(true)
+    await wrapper.findAll('button').find(b => b.text() === 'Approve…').trigger('click')
+    await wrapper.find('form.bulk-panel input').setValue('Reviewed together')
+    await wrapper.find('form.bulk-panel').trigger('submit')
+    await flushPromises()
+
+    const call = globalThis.fetch.mock.calls.find(c => c[0] === '/api/risk-exceptions/bulk-approve')
+    expect(JSON.parse(call[1].body)).toEqual({ keys: [1], comment: 'Reviewed together' })
+  })
 })

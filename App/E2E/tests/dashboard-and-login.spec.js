@@ -16,15 +16,15 @@ test.describe('Dashboard', () => {
     await expect(page.getByRole('heading', { name: 'Overdue / At-Risk Accounts' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Risk Exceptions Needing Attention' })).toBeVisible()
     await expect(page.getByText(/exception\(s\) past their review date/)).toBeVisible()
-    await expect(page.getByText(/active exception\(s\) awaiting approval/)).toHaveCount(0)
+    await expect(page.getByText(/exception\(s\) awaiting your approval/)).toHaveCount(0)
   })
 
-  test('Approver (who holds ApproveExceptions) also sees the active-exceptions card', async ({ page }) => {
+  test('Approver (who holds ApproveExceptions) also sees the awaiting-approval count', async ({ page }) => {
     await signInAs(page, 'TestUser.Approver')
     await page.goto('/dashboard')
 
     await expect(page.getByText('Loading...')).toHaveCount(0)
-    await expect(page.getByText(/active exception\(s\) awaiting approval/)).toBeVisible()
+    await expect(page.getByText(/exception\(s\) awaiting your approval/)).toBeVisible()
     await page.getByRole('link', { name: 'View worklist' }).last().click()
     await expect(page).toHaveURL(/\/exceptions\/approvals$/)
   })

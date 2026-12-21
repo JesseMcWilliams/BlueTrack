@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
+import { createPinia, setActivePinia } from 'pinia'
+import { useRightsStore } from '../stores/rights'
 import RiskExceptionEdit from './RiskExceptionEdit.vue'
 import Combobox from '../components/Combobox.vue'
 
@@ -32,7 +34,11 @@ function makeRouter() {
   })
 }
 
+// D-426: the create form reads the approval settings; 0 unless a test says otherwise.
+const approvalsOff = { approvalsRequired: 0, rejectedCanResubmit: false }
+
 function routeFetch(handlers) {
+  handlers = { 'GET /api/risk-exceptions/approval-settings': jsonResponse(approvalsOff), ...handlers }
   globalThis.fetch = vi.fn((url, options) => {
     const key = `${options?.method ?? 'GET'} ${url}`
     const handler = handlers[key]
@@ -50,6 +56,8 @@ async function mountEdit(props = {}) {
 describe('RiskExceptionEdit.vue', () => {
   beforeEach(() => {
     confirmDelete.mockResolvedValue(true)
+    setActivePinia(createPinia())
+    useRightsStore().permissionNames = ['ApproveExceptions', 'RequestExceptions']
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -67,7 +75,7 @@ describe('RiskExceptionEdit.vue', () => {
 
   describe('create', () => {
     it.each([
-      [403, null, 'You do not have the ApproveExceptions permission.'],
+      [403, null, 'You do not have the RequestExceptions or ApproveExceptions permission.'],
       [400, { detail: 'Account 1234 does not exist.' }, 'Account 1234 does not exist.'],
       [500, undefined, 'Request failed: 500']
     ])('a %i keeps the form and what was typed, with the reason beside it', async (status, body, message) => {
@@ -315,6 +323,145 @@ describe('RiskExceptionEdit.vue', () => {
       expect(revoke.attributes('disabled')).toBeDefined()
       await wrapper.find('input[maxlength="1000"]').setValue('   ')
       expect(revoke.attributes('disabled')).toBeDefined()
+    })
+  })
+
+  // D-426: approvals. The detail says what the signed-in user may do; the page offers just that.
+  describe('approvals', () => {
+    const pending = {
+      ...active, statusName: 'Pending', approvalDate: null, approvedByName: null, requestedByName: 'Sam Requester',
+      requestedAt: '2026-12-20T10:00:00', approvalsRequired: 2, applyToAccountOnApproval: true,
+      approvals: [{ approvedBy: 7, approvedByName: 'Pat Approver', approvedAt: '2026-12-20T11:00:00', comment: 'Fine by me' }],
+      canApprove: true, canReject: true, canEdit: false, canApplyToAccount: false
+    }
+    const button = (wrapper, text) => wrapper.findAll('button').find(b => b.text() === text)
+
+    it('shows who asked, the approvals so far, and that the account is set when approved', async () => {
+      routeFetch({ 'GET /api/applications': jsonResponse([]), 'GET /api/risk-exceptions/5': jsonResponse(pending) })
+      const wrapper = await mountEdit({ exceptionKey: 5 })
+
+      const dl = wrapper.find('dl').text()
+      expect(dl).toContain('Sam Requester')
+      expect(dl).toContain('1 of 2')
+      expect(dl).toContain('Pat Approver')
+      expect(dl).toContain('Fine by me')
+      expect(dl).toContain('the account is set to Risk Accepted / Excluded')
+      expect(dl).not.toContain('Approval Date')
+      expect(button(wrapper, 'Approve')).toBeDefined()
+      expect(button(wrapper, 'Extend Review Date')).toBeUndefined()   // only for an Active exception
+    })
+
+    it('approving sends the comment and says how many approvals it has', async () => {
+      routeFetch({
+        'GET /api/applications': jsonResponse([]),
+        'GET /api/risk-exceptions/5': jsonResponse(pending),
+        'POST /api/risk-exceptions/5/approve': jsonResponse({ statusName: 'Pending', approvalCount: 1, approvalsRequired: 2 })
+      })
+      const wrapper = await mountEdit({ exceptionKey: 5 })
+
+      await wrapper.find('form').find('input').setValue('Checked the ticket')
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      const call = globalThis.fetch.mock.calls.find(c => c[0] === '/api/risk-exceptions/5/approve')
+      expect(JSON.parse(call[1].body)).toEqual({ comment: 'Checked the ticket' })
+      expect(wrapper.find('[role="status"]').text()).toBe('Approved: 1 of 2 approvals.')
+    })
+
+    it('the final approval says when the account could not be set', async () => {
+      routeFetch({
+        'GET /api/applications': jsonResponse([]),
+        'GET /api/risk-exceptions/5': jsonResponse(pending),
+        'POST /api/risk-exceptions/5/approve': jsonResponse({ statusName: 'Active', approvalCount: 2, approvalsRequired: 2, appliedToAccount: false, applyError: 'the account is being edited by Lee.' })
+      })
+      const wrapper = await mountEdit({ exceptionKey: 5 })
+
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      const text = wrapper.find('[role="status"]').text()
+      expect(text).toContain('The exception is now Active.')
+      expect(text).toContain("The account wasn't changed: the account is being edited by Lee.")
+    })
+
+    it('rejecting needs a comment, and sends it', async () => {
+      routeFetch({
+        'GET /api/applications': jsonResponse([]),
+        'GET /api/risk-exceptions/5': jsonResponse(pending),
+        'POST /api/risk-exceptions/5/reject': jsonResponse(null, { status: 204 })
+      })
+      const wrapper = await mountEdit({ exceptionKey: 5 })
+      const reject = button(wrapper, 'Reject')
+      expect(reject.attributes('disabled')).toBeDefined()
+
+      const rejectForm = wrapper.findAll('form')[1]
+      await rejectForm.find('input').setValue('No ticket')
+      await rejectForm.trigger('submit')
+      await flushPromises()
+
+      const call = globalThis.fetch.mock.calls.find(c => c[0] === '/api/risk-exceptions/5/reject')
+      expect(JSON.parse(call[1].body)).toEqual({ comment: 'No ticket' })
+      expect(wrapper.find('[role="status"]').text()).toBe('The exception was rejected.')
+    })
+
+    it("an editable exception's form sends its fields and says the approvals are needed again", async () => {
+      routeFetch({
+        'GET /api/applications': jsonResponse([]),
+        'GET /api/risk-exceptions/5': jsonResponse({ ...pending, canApprove: false, canReject: false, canEdit: true }),
+        'PUT /api/risk-exceptions/5': jsonResponse(null, { status: 204 })
+      })
+      const wrapper = await mountEdit({ exceptionKey: 5 })
+      expect(wrapper.text()).toContain('Saving clears the approvals it has.')
+
+      await wrapper.find('textarea').setValue('Corrected')
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      const call = globalThis.fetch.mock.calls.find(c => c[0] === '/api/risk-exceptions/5' && c[1]?.method === 'PUT')
+      expect(JSON.parse(call[1].body)).toEqual({ justification: 'Corrected', reviewDate: '2026-12-31', externalTicketReference: 'CHG-1' })
+      expect(wrapper.find('[role="status"]').text()).toBe('Saved. It needs its approvals again.')
+    })
+
+    it('a rejected exception shows why, and its edit sends it back for approval', async () => {
+      routeFetch({
+        'GET /api/applications': jsonResponse([]),
+        'GET /api/risk-exceptions/5': jsonResponse({ ...pending, statusName: 'Rejected', canApprove: false, canReject: false, canEdit: true,
+          rejectedByName: 'Pat Approver', rejectedAt: '2026-12-20T12:00:00', rejectedReason: 'Rejected by approver', rejectedComment: 'No ticket' })
+      })
+      const wrapper = await mountEdit({ exceptionKey: 5 })
+
+      expect(wrapper.find('dl').text()).toContain('Reason: Rejected by approver. Comment: No ticket')
+      expect(wrapper.text()).toContain('Saving sends it back for approval.')
+    })
+
+    it('Apply to the account is offered when the approval could not set it', async () => {
+      routeFetch({
+        'GET /api/applications': jsonResponse([]),
+        'GET /api/risk-exceptions/5': jsonResponse({ ...active, approvalsRequired: 1, approvals: [], applyToAccountOnApproval: true, canApplyToAccount: true }),
+        'POST /api/risk-exceptions/5/apply-to-account': jsonResponse(null, { status: 204 })
+      })
+      const wrapper = await mountEdit({ exceptionKey: 5 })
+
+      await button(wrapper, 'Apply to the account').trigger('click')
+      await flushPromises()
+
+      expect(globalThis.fetch.mock.calls.some(c => c[0] === '/api/risk-exceptions/5/apply-to-account' && c[1].method === 'POST')).toBe(true)
+      expect(wrapper.find('[role="status"]').text()).toBe('The account is now Risk Accepted / Excluded.')
+    })
+
+    it('the create form says how many approvals a new exception needs', async () => {
+      routeFetch({ 'GET /api/applications': jsonResponse([]), 'GET /api/risk-exceptions/approval-settings': jsonResponse({ approvalsRequired: 2, rejectedCanResubmit: false }) })
+      const wrapper = await mountEdit()
+      expect(wrapper.text()).toContain('2 approval(s) from approvers other than you are needed')
+    })
+
+    it('a requester sees why they cannot create one when no approval is needed', async () => {
+      useRightsStore().permissionNames = ['RequestExceptions']
+      routeFetch({ 'GET /api/applications': jsonResponse([]) })
+      const wrapper = await mountEdit()
+
+      expect(wrapper.find('[role="alert"]').text()).toBe('No approval is needed, so only an approver can create an exception.')
+      expect(wrapper.find('form').exists()).toBe(false)
     })
   })
 })

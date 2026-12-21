@@ -29,6 +29,12 @@ public sealed class GlobalApplicationConfig
     /// </summary>
     public bool EnforceRiskExceptionSegregationOfDuties { get; init; }
 
+    /// <summary>D-426: how many approvals a new Risk Exception needs, 0 to 3 (0 = Active at once, created by an approver only).</summary>
+    public int ExceptionApprovalsRequired { get; init; }
+
+    /// <summary>D-426: whether a Rejected exception can be edited and sent back for approval.</summary>
+    public bool RejectedExceptionsCanResubmit { get; init; }
+
     // D-181 (Data Sources phase 2): when the nightly data feeds run, how
     // long their run history is kept, and the business hours inside which
     // Run now warns. Times are "HH:mm", server local time; BusinessDays is
@@ -105,6 +111,12 @@ public sealed class SaveGlobalApplicationConfigRequest
     /// <summary>D-414: ignored: the algorithm is set on Admin > Risk Score > Algorithm. Kept so older callers' requests still bind.</summary>
     public string? ActiveRiskAlgorithm { get; init; }
     public bool EnforceRiskExceptionSegregationOfDuties { get; init; }
+
+    /// <summary>D-426: null = unchanged.</summary>
+    public int? ExceptionApprovalsRequired { get; init; }
+
+    /// <summary>D-426: null = unchanged.</summary>
+    public bool? RejectedExceptionsCanResubmit { get; init; }
 
     // D-181: optional, so a caller sending the older shape leaves these
     // settings as they are (null = unchanged), rather than resetting them.

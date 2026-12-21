@@ -57,7 +57,7 @@ const OTHER = {
   'risk-exceptions-list': 'ViewDashboard',
   'risk-exceptions-overdue-worklist': 'ViewDashboard',
   'risk-exception-edit': 'ViewDashboard',
-  'risk-exception-create': 'ApproveExceptions',
+  'risk-exception-create': ['RequestExceptions', 'ApproveExceptions'],   // D-426: either one
   'risk-exceptions-bulk-import': 'ApproveExceptions',
   'risk-exceptions-approval-worklist': 'ApproveExceptions',
   'reports-cpm-health': 'ViewDashboard',
@@ -88,9 +88,11 @@ export const REPORT_PAGES = [
   'reports-safe-access', 'reports-safe-administrators', 'reports-cyberark-applications', 'reports-cpm-health', 'reports-account-use', 'reports-decom-safes', 'reports-decom-accounts'
 ]
 
+// A route's permission is one name, or a list of names any one of which is enough (D-426).
 export function canOpen(rights, name) {
   const needed = ROUTE_PERMISSIONS[name]
-  return !needed || rights.hasPermission(needed)
+  if (!needed) return true
+  return Array.isArray(needed) ? needed.some(p => rights.hasPermission(p)) : rights.hasPermission(needed)
 }
 
 /** Whether the Reports entry has a report for this user. */

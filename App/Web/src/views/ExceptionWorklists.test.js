@@ -24,17 +24,18 @@ describe('exception worklists', () => {
   beforeEach(() => setActivePinia(createPinia()))
   afterEach(() => vi.restoreAllMocks())
 
-  it('the approval worklist asks for Active exceptions, shows Approved By, and exports the same set', async () => {
+  it('the approval worklist asks for the exceptions awaiting my approval, shows Requested By, and exports the same set', async () => {
     useRightsStore().permissionNames = ['ApproveExceptions']
     mockFetch()
     const wrapper = mount(RiskExceptionsApprovalWorklist, { global: { plugins: [makeRouter()] } })
     await flushPromises()
 
-    expect(urls()[0]).toMatch(/^\/api\/risk-exceptions\?status=Active&page=1&pageSize=\d+$/)
-    expect(wrapper.findAll('th').map(th => th.text())).toContain('Approved By')
+    // D-426: Pending, not requested or approved by the signed-in user.
+    expect(urls()[0]).toMatch(/^\/api\/risk-exceptions\?status=AwaitingMe&page=1&pageSize=\d+$/)
+    expect(wrapper.findAll('th').map(th => th.text())).toContain('Requested By')
     const buttons = wrapper.findComponent(ReportExportButtons)
     expect(buttons.props('path')).toBe('/api/risk-exceptions/export')
-    expect(buttons.props('params')).toMatchObject({ status: 'Active' })
+    expect(buttons.props('params')).toMatchObject({ status: 'AwaitingMe' })
   })
 
   it('the approval worklist needs ApproveExceptions and does not load without it', async () => {

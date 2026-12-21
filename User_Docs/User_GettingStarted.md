@@ -59,8 +59,8 @@ What you can see and do depends on your **role**. Your administrator gives roles
 | Role | What it's for | Main permissions |
 |---|---|---|
 | Viewer | Following progress, read-only. | `ViewDashboard` |
-| Analyst | Working accounts through the stages and keeping targets and access groups up to date. | `ViewDashboard`, `EditAccountProgress`, `ManageTargets`, `ManageAccessGroups` |
-| Approver | Approving, extending and revoking risk exceptions, as well as editing accounts. | `ViewDashboard`, `EditAccountProgress`, `ApproveExceptions`, `ConfirmReconciliation` |
+| Analyst | Working accounts through the stages, requesting risk exceptions, and keeping targets and access groups up to date. | `ViewDashboard`, `EditAccountProgress`, `ManageTargets`, `ManageAccessGroups`, `RequestExceptions` |
+| Approver | Approving, rejecting, extending and revoking risk exceptions, as well as editing accounts. | `ViewDashboard`, `EditAccountProgress`, `ApproveExceptions`, `ConfirmReconciliation`, `RequestExceptions` |
 | Auditor | Reading the audit trail. | `ViewAuditLog` only |
 | Admin | Setting up and running BlueTrack. | Every permission |
 
@@ -240,19 +240,22 @@ Not every account can be vaulted or rotated. A legacy system might break if its 
 - An **Exception ID** (for example `EXC-2026-0001`), to quote in tickets and audits.
 - A **scope**: one **Account**, or a whole **Application** (all the accounts in its safes).
 - A **Justification**: why the risk is accepted.
-- **Approved By** and **Approval Date**.
+- Who **Requested** it, and its **Approvals**: who approved it and when.
+- **Approved By** and **Approval Date** (the last approval).
 - A **Review Date**: exceptions are deliberately temporary, so someone must look at it again by this date.
-- A **Status**: **Active**, **Expired** or **Revoked**.
+- A **Status**: **Pending** (waiting for approval), **Active**, **Rejected**, **Expired** or **Revoked**.
 - An optional **External Ticket Reference**.
 
 ### Who does what
 
-BlueTrack has no separate "request" step. Creating an exception approves it at the same time, so only people with `ApproveExceptions` (Approvers and Admins by default) can create one.
+An exception is **requested**, then **approved**. Your administrator sets how many approvals one needs (**Approvals required for a Risk Exception**, 1 by default). People with `RequestExceptions` (Analysts, Approvers and Admins by default) or `ApproveExceptions` can request one; each approval comes from a different person with `ApproveExceptions` who didn't request it.
 
-1. **The analyst agrees the case** with the account owner and an approver, outside BlueTrack or through your usual ticket process.
-2. **The approver creates the exception.** They use **+ New Exception** on **Exceptions**, or open the account, set **Status** to **Risk Accepted / Excluded**, and use **+ Create New Exception** on its **Risk Exception** tab. Creating it from the account is easiest, because the exception is tied to that account automatically.
-3. **Someone links it to the account.** An account can only be saved as **Risk Accepted / Excluded** with an Active exception for that account chosen under **Linked Exception**. Any user with `EditAccountProgress`, including an analyst, can link an existing exception.
+1. **The analyst requests the exception.** They open the account, set **Status** to **Risk Accepted / Excluded**, and use **+ Create New Exception** on its **Risk Exception** tab, or use **+ New Exception** on **Exceptions**. Requesting it from the account is easiest: the exception is tied to that account, and the account is set to Risk Accepted / Excluded when the exception is approved. Until then the account keeps its status.
+2. **Approvers approve it, or reject it.** The **Approval Worklist** lists what is waiting for each approver. The last approval it needs makes it **Active**. An approver who disagrees **rejects** it with a comment. Until it is approved, the requester or an approver can correct it; that clears its approvals.
+3. **Someone links it to the account**, if it wasn't requested from the account's page. An account can only be saved as **Risk Accepted / Excluded** with an Active exception for that account chosen under **Linked Exception**. Any user with `EditAccountProgress`, including an analyst, can link an existing exception.
 4. **The account leaves scope.** It no longer counts toward the in-scope total on the Dashboard.
+
+If your administrator sets the number of approvals to 0, there is no request step: creating an exception approves it at once, and only approvers can create one.
 
 Accounts covered by an application-wide exception show a note on their page naming that exception and its review date.
 
@@ -267,7 +270,7 @@ Whether or not it's on, **Reports > Risk Exception SoD** lists every case where 
 BlueTrack doesn't end an exception on its own when its review date passes. Instead, the exception shows up for review:
 
 - The Dashboard's **Risk Exceptions Needing Attention** card counts exceptions past their review date. Its **View worklist** link opens **Overdue Reviews**.
-- Approvers also see a count of Active exceptions, and a **View worklist** link to the **Exception Approval Worklist**.
+- Approvers also see how many exceptions are waiting for their approval, and a **View worklist** link to the **Exception Approval Worklist**.
 
 For each one, an approver opens the exception and either:
 

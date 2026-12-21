@@ -4,7 +4,7 @@
 
 ## Who this is for
 
-`ViewDashboard` + `EditAccountProgress` + `ManageAccessGroups` + `ManageTargets` — tracking account progress and maintaining the risk-scoring inventory.
+`ViewDashboard` + `EditAccountProgress` + `ManageAccessGroups` + `ManageTargets` + `RequestExceptions` — tracking account progress, requesting risk exceptions, and maintaining the risk-scoring inventory.
 
 ## The Dashboard
 
@@ -23,7 +23,7 @@ To change many accounts at once, tick **Select accounts for bulk actions**, sele
 The edit form has up to three tabs:
 - **Details** — stage, status, risk level, account type, application, owner, business unit, dates, notes. A Reason is required only when regressing an account to an earlier stage. On a new install an Analyst can't change **Source of Record** (Admin only) or **Actual Completion Date** (Admin and Approver): they show read-only, naming the permission needed.
 - **Risk Score** — read-only computed values, a **Recalculate** button, and an editable Override Score.
-- **Risk Exception** — appears only when Status is "Risk Accepted / Excluded"; pick an existing Active exception or create one inline.
+- **Risk Exception** — appears only when Status is "Risk Accepted / Excluded"; pick an existing Active exception or request one inline. A requested exception usually needs approval first: the page says so, the account keeps its status, and it is set to Risk Accepted / Excluded when the exception is approved. You can follow and correct your request on the exception's page (**Exceptions**) until it is approved.
 
 If your organization has segregation of duties turned on, you can't link an exception you approved yourself — pick a different exception, or ask a colleague to link it.
 
