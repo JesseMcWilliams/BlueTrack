@@ -274,6 +274,16 @@ builder.Services.AddScoped<INotificationCheck, CpmHealthCheck>();               
 builder.Services.AddScoped<INotificationCheck, AuditChainBrokenCheck>();         // D-295
 builder.Services.AddScoped<INotificationCheck, RunStalledCheck>();               // D-348
 builder.Services.AddScoped<INotificationCheck, AdDiscoveryNewOuAccountCheck>();  // D-385
+// D-430: failures, Risk Exception events and two more daily digests.
+builder.Services.AddScoped<RiskExceptionEventReader>();
+builder.Services.AddScoped<INotificationCheck, DataFeedFailedCheck>();
+builder.Services.AddScoped<INotificationCheck, BackupFailedCheck>();
+builder.Services.AddScoped<INotificationCheck, AdDiscoveryFailedCheck>();
+builder.Services.AddScoped<INotificationCheck, RiskExceptionRequestedCheck>();
+builder.Services.AddScoped<INotificationCheck, RiskExceptionDecidedCheck>();
+builder.Services.AddScoped<INotificationCheck, RiskExceptionEditedCheck>();
+builder.Services.AddScoped<INotificationCheck, RemediationOverdueCheck>();
+builder.Services.AddScoped<INotificationCheck, SafeAccessPolicyFailingCheck>();
 builder.Services.AddHostedService<NotificationCheckBackgroundService>();
 
 // AD Account Discovery (2026-09-16): same same-process-BackgroundService

@@ -175,6 +175,25 @@ The sign-in mailbox defaults to the From address. The Notifications page shows o
 - IETF RFC 6749 (2.3.1 client password, 4.4 client credentials, 5.2 errors): https://datatracker.ietf.org/doc/html/rfc6749
 - MailKit 4.17.0 `SaslMechanismOAuth2` and `AuthenticateAsync(SaslMechanism, ...)`: the package's `MailKit.xml`; Exchange client-credentials example: https://github.com/jstedfast/MailKit/blob/master/ExchangeOAuth2.md
 
+## D-430 (2026-12-21): failures, Risk Exception events, two more digests
+
+The feature gaps plan's step 10, part a (script 97; every type added off). Parts b (recipients limited to Applications) and c (a webhook channel) follow.
+
+| Type | When | To | Content |
+|---|---|---|---|
+| `DataFeedFailed` | Within one check interval of a `web.data_feed_run` ending Failed (DNA feeds included); runs within 28 hours; DedupKey `feedrun:<key>`. | The type's recipients | Feed, type, start (server time), who started it, file, error; link to the feed's page. |
+| `BackupFailed` | A scheduled (`TriggerType` Schedule) `web.backup_run` that Failed; Backup now's result is shown on its page. DedupKey `backup:<key>`. | The type's recipients | Start, file, error; link to Admin > Deployment. |
+| `AdDiscoveryFailed` | A `web.ad_discovery_run` Failed or Partial. DedupKey `adfail:<key>`. | The type's recipients | Start, by, outcome, domains read of all, message; link to Data Sources. |
+| `RiskExceptionRequested` | An `ExceptionRequested` audit event, or an `ExceptionEdited` one whose detail starts "Resubmitted". | The type's recipients; its target role starts as Approver (script 97). | The exception (ID, account or application, requester, review date, status, approvals n of m, when, by, justification); link to its page. |
+| `RiskExceptionDecided` | `ExceptionApproved` with "approval n of m" in its detail (not one created Active), or `ExceptionRejected` by a person (the expiry service's system user is skipped: RiskExceptionReminders tells of those). | The requester's `app_user.Email`; skipped when there is none. | The same, the comment or reason, and what it means (needs more approvals, Active, rejected). |
+| `RiskExceptionEdited` | `ExceptionEdited` of a Pending exception (not a resubmission). | The approvers whose approvals it cleared (`ExceptionApproved` events after the previous request or edit) plus the type's recipients (target role Approver at first). | The same, and that each approver must approve again. |
+| `RemediationOverdue` | Daily at the digest time; DedupKey `overdue-day:<date>`; not sent when none. | The type's recipients | The Overdue / At-Risk report's rows (not complete, target date passed), oldest first, up to 100 with the total. |
+| `SafeAccessPolicyFailing` | Daily at the digest time; DedupKey `safeaccess-day:<date>`; not sent when none. | The type's recipients | Safes newly failing a policy (`dbo.safe_access_result.IsCompliant = 0`), with the policy and problems, up to 100. |
+
+**Event emails** come from `web.audit_event` (`RiskExceptionEventReader`), not from the request that changed the exception, so a slow or failing SMTP server never slows a save, and each event is emailed once (DedupKey `event:<AuditEventKey>`). Events older than 24 hours are ignored, so turning a type on doesn't send old news.
+
+**Newly failing Safes.** `web.safe_access_failure_notified` (SafeKey, SafeAccessPolicyKey, DedupKey) records the email that named each failing pair. A pair counts as named only while that email's claim exists in `web.notification_log`, so when a send fails (the claim is released) the next cycle names it again. A pair that passes again is deleted, so failing again is news again. The first email after the type is turned on lists every Safe failing then.
+
 ## Implementation Status
 
 **Implemented, D-115 (2026-09-06).** All four open questions resolved (dedicated admin-managed recipient list; .NET background service + MailKit, not Database Mail; STARTTLS + username/password only, not OAuth2; the general extensible framework, not a DevFakeAuth-only build) -- see the Decision Register entry for the full resolution and verification detail.
