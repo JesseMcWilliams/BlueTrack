@@ -135,7 +135,7 @@ public class ListExportsTests : IClassFixture<BlueTrackWebApplicationFactory>
     {
         var viewer = Client("TestUser.Viewer");
         var lines = Lines(await viewer.GetStringAsync("/api/risk-exceptions/export?format=csv&status=Active"));
-        Assert.Equal("Exception ID,Scope,Applies to,Justification,Approved by,Approval date,Review date,Status,Ticket,Source tool,Source ID,Source URL", lines[0]);
+        Assert.Equal("Exception ID,Scope,Applies to,Justification,Requested by,Approvals,Approved by,Approval date,Review date,Status,Ticket,Source tool,Source ID,Source URL", lines[0]);
         var matching = await viewer.GetAsync("/api/risk-exceptions?status=Active&pageSize=1");
         Assert.Equal(int.Parse(matching.Headers.GetValues("X-Filtered-Count").Single()), lines.Length - 1);
         Assert.Equal(HttpStatusCode.Forbidden, (await Client("TestUser.DoesNotExist").GetAsync("/api/risk-exceptions/export?format=csv")).StatusCode);

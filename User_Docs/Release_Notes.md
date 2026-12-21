@@ -6,6 +6,7 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### New
 
+- **Risk Exception approvals.** A new exception is **Pending** until it has the approvals your organization requires: **Approvals required for a Risk Exception** on Admin > Global Application Configuration, 0 to 3, 1 by default. Each approval comes from a different approver who didn't request it; the last one makes it **Active**. An approver can **Reject** it with a comment. Until it is approved, its requester or an approver can edit it, which clears its approvals; whether a rejected exception can be edited and sent back is a setting (off by default). An exception requested from an account's page sets that account to Risk Accepted / Excluded when it is approved. The **Approval Worklist** now lists the exceptions waiting for *your* approval, Home and the Dashboard count them, and the list's selection bar has **Approve…** and **Reject…**. Analysts can now request exceptions (new permission `RequestExceptions`). (Exceptions, Administrator Settings)
 - **Previous and Next on a record's page.** Open an account, Safe, exception, target or access group from its list and **‹ Previous** and **Next ›** step through the rows that list was showing, in its filter and sort, without going back to the list. (Accounts, Safes, Exceptions, Targets, Access Groups)
 - **An access group's targets and members.** An access group's page now lists the targets it reaches, the tracked accounts in it and the AD accounts discovery found in it, each linked to its page. (Access Groups)
 - **A list of every Safe.** **Safes** in the top navigation lists every Safe with its Application, how many active accounts it holds, the highest risk score among them, its CPM, how many direct members it has (not counting CyberArk's built-in users) and its Safe Access Policy result. Filter by name, source, policy result or Safes without an Application; sort any column; **Export CSV** and **Export Excel**. Click a Safe to open its page. Needs `ViewDashboard`. (Safes)
@@ -23,6 +24,10 @@ What changed in each BlueTrack release, newest first, for users and administrato
 - **No false keep-alive warning when installing or upgrading, again.** On some servers (seen on Windows Server 2019) the installer could warn that the keep-alive task "did not run within 2 minutes" when it had run and worked, because Windows reported the wrong time for the run. The installer now reads the time another way. Nothing to do: the task itself was working. (Installation)
 
 ### Upgrading
+
+- The upgrade adds database script 93 (Risk Exception approvals); the installer applies it.
+- **New exceptions need one approval after the upgrade.** Approvals required starts at 1, so an exception created after the upgrade is Pending until a second approver approves it; the person who created it can't. Exceptions that already exist are unchanged. If only one person approves exceptions at your site, set **Approvals required for a Risk Exception** to 0 on Admin > Global Application Configuration to keep the old behaviour.
+- The upgrade grants the new `RequestExceptions` permission to the Admin role and to every role that has `EditAccountProgress` (Analyst and Approver on a standard install). Remove it from a role on Admin > Roles & Permissions if that role shouldn't request exceptions.
 
 ## 1.5.6 (2026-12-18)
 

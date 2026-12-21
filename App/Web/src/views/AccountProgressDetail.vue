@@ -201,6 +201,8 @@ const exceptionError = ref(null)
 const showCreateExceptionForm = ref(false)
 const newException = ref({ justification: '', reviewDate: '', externalTicketReference: '' })
 const creatingException = ref(false)
+// D-426: set when a new exception needs approval: the status goes back to the saved one, and this says why.
+const exceptionNotice = ref(null)
 
 const riskAcceptedStatusKey = computed(() =>
   (referenceData.value.dim_progress_status ?? []).find(o => o.name === 'Risk Accepted / Excluded')?.key ?? null)
@@ -271,14 +273,25 @@ async function createInlineException() {
         accountKey: Number(props.accountKey),
         justification: newException.value.justification,
         reviewDate: newException.value.reviewDate,
-        externalTicketReference: newException.value.externalTicketReference || null
+        externalTicketReference: newException.value.externalTicketReference || null,
+        applyToAccount: true   // D-426: when it needs approval, the final approval sets this account
       })
     })
     if (!response.ok) {
-      exceptionError.value = t('pages.accountProgressDetail.couldNotCreateException', { status: response.status })
+      const problem = await response.json().catch(() => null)
+      exceptionError.value = problem?.detail ?? t('pages.accountProgressDetail.couldNotCreateException', { status: response.status })
       return
     }
     const created = await response.json()
+    if (created.statusName === 'Pending') {
+      // D-426: it can't be linked until it's approved; the approval sets the status instead.
+      const id = await fetch(`/api/risk-exceptions/${created.exceptionKey}`).then(r => (r.ok ? r.json() : null)).catch(() => null)
+      exceptionNotice.value = t('pages.accountProgressDetail.exceptionPending', { id: id?.exceptionID ?? created.exceptionKey, count: created.approvalsRequired })
+      showCreateExceptionForm.value = false
+      newException.value = { justification: '', reviewDate: '', externalTicketReference: '' }
+      form.value.currentStatusKey = detail.value.currentStatusKey
+      return
+    }
     await loadLinkableExceptions()
     selectedExceptionKey.value = created.exceptionKey
     showCreateExceptionForm.value = false
@@ -762,6 +775,8 @@ onUnmounted(releaseLock)
             <button type="button" class="btn-primary" :disabled="creatingException" @click="createInlineException">{{ t('pages.accountProgressDetail.createException') }}</button>
           </div>
         </div>
+
+        <p v-if="exceptionNotice" role="status">{{ exceptionNotice }}</p>
 
         <!-- D-330: Save and Cancel stay in view at the bottom of the window while the form is scrolled. -->
         <div class="account-form-actions">

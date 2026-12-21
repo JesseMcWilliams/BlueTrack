@@ -294,6 +294,26 @@ describe('AccountProgressDetail.vue', () => {
     expect(wrapper.find('#account-progress-tab-risk-exception').exists()).toBe(true)
   })
 
+  // D-426: a new exception that needs approval can't be linked yet; the page says the approval will set the status.
+  it('asks for an exception to set the account on approval, and says so when it is Pending', async () => {
+    mockLoad({ detailOverrides: { currentStatusKey: RISK_ACCEPTED_STATUS_KEY } })
+    const wrapper = await mountEditable()
+    await flushPromises()
+    const base = globalThis.fetch.getMockImplementation()
+    globalThis.fetch = vi.fn((url, options) => (url === '/api/risk-exceptions' && options?.method === 'POST'
+      ? Promise.resolve(jsonResponse({ exceptionKey: 7, statusName: 'Pending', approvalsRequired: 2 }, { status: 201 }))
+      : base(url, options)))
+
+    await wrapper.findAll('button').find(b => b.text() === '+ Create New Exception').trigger('click')
+    await wrapper.find('textarea').setValue('Vendor delay')
+    await wrapper.findAll('button').find(b => b.text() === 'Create Exception').trigger('click')
+    await flushPromises()
+
+    const post = globalThis.fetch.mock.calls.find(c => c[0] === '/api/risk-exceptions' && c[1]?.method === 'POST')
+    expect(JSON.parse(post[1].body).applyToAccount).toBe(true)
+    expect(wrapper.text()).toContain('Exception EX-7 was requested. It needs 2 approval(s)')
+  })
+
   // UI review W2-8
   it('explains that the risk override saves on its own, and says when it has saved', async () => {
     mockLoad()

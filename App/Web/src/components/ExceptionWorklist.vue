@@ -22,6 +22,7 @@ const props = defineProps({
   none: { type: String, required: true },
   noPermission: { type: String, default: '' },
   showApprovedBy: { type: Boolean, default: false },
+  showRequestedBy: { type: Boolean, default: false },   // D-426: the approval worklist
   initialSort: { type: Array, default: () => [] },
   requiredPermission: { type: String, default: null }
 })
@@ -45,6 +46,7 @@ const columns = computed(() => [
   { field: 'exceptionID', labelKey: 'pages.riskExceptionsList.colExceptionId' },
   { field: 'scopeName', labelKey: 'pages.riskExceptionsList.colScope' },
   ...(props.showApprovedBy ? [{ field: 'approvedByName', labelKey: 'pages.riskExceptionsList.colApprovedBy' }] : []),
+  ...(props.showRequestedBy ? [{ field: 'requestedByName', labelKey: 'pages.riskExceptionsList.colRequestedBy' }] : []),
   { field: 'reviewDate', labelKey: 'pages.riskExceptionsList.colReviewDate' }
 ])
 
@@ -164,6 +166,7 @@ onMounted(load)
               <RecordLink v-else kind="application" :record-key="exception.applicationKey ?? null" :label="exception.scopeName" />
             </td>
             <td v-if="showApprovedBy">{{ exception.approvedByName }}</td>
+            <td v-if="showRequestedBy">{{ exception.requestedByName }}</td>
             <td>{{ formatDate(exception.reviewDate) }}</td>
             <td>{{ exception.justification }}</td>
           </tr>

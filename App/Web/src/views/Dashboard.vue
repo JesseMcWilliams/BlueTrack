@@ -25,6 +25,9 @@ async function loadCount(key, url) {
   try {
     const response = await fetch(url)
     if (!response.ok) throw new Error(t('common.requestFailed', { status: response.status }))
+    // A paged list says how many match in X-Filtered-Count; an unpaged one is counted.
+    const filtered = response.headers?.get?.('X-Filtered-Count')
+    if (filtered != null) return Number(filtered)
     return (await response.json()).length
   } catch (err) {
     errors.value[key] = err.message
@@ -147,7 +150,7 @@ async function load() {
   // ApproveExceptions-gated (RiskExceptionsController) -- most roles don't
   // hold it (D-94), so this card is skipped rather than attempted and 403'd.
   if (rights.hasPermission('ApproveExceptions')) {
-    tasks.push(loadCount('activeExceptions', '/api/risk-exceptions/active').then(count => { activeExceptionsCount.value = count }))
+    tasks.push(loadCount('activeExceptions', '/api/risk-exceptions?status=AwaitingMe&pageSize=1').then(count => { activeExceptionsCount.value = count }))
   }
 
   await Promise.all(tasks)

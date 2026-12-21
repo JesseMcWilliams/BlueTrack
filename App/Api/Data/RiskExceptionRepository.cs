@@ -19,7 +19,8 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
         ["approvedByName"] = "COALESCE(au.DisplayName, re.ApprovedByName)",
         ["approvalDate"] = "re.ApprovalDate",
         ["reviewDate"] = "re.ReviewDate",
-        ["statusName"] = "des.StatusName"
+        ["statusName"] = "des.StatusName",
+        ["requestedByName"] = "ru.DisplayName"   // D-426
     };
 
     /// <summary>
@@ -42,7 +43,11 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
              OR (@StatusName = 'Expired' AND (des.StatusName = 'Expired' OR (des.StatusName = 'Active' AND re.ReviewDate < CAST(SYSUTCDATETIME() AS DATE))))
              -- D-421: the overdue worklist's exact set: Active and past review (as GetOverdueReviewAsync), not imported as Expired.
              OR (@StatusName = 'Overdue' AND des.StatusName = 'Active' AND re.ReviewDate < CAST(SYSUTCDATETIME() AS DATE))
-             OR (@StatusName NOT IN ('Expired', 'Overdue') AND des.StatusName = @StatusName))
+             -- D-426: the approval worklist: Pending, not asked for by the signed-in user, and not yet approved by them.
+             OR (@StatusName = 'AwaitingMe' AND des.StatusName = 'Pending' AND @UserKey IS NOT NULL
+                 AND (re.RequestedBy IS NULL OR re.RequestedBy <> @UserKey)
+                 AND NOT EXISTS (SELECT 1 FROM web.risk_exception_approval rea WHERE rea.ExceptionKey = re.ExceptionKey AND rea.ApprovedBy = @UserKey))
+             OR (@StatusName NOT IN ('Expired', 'Overdue', 'AwaitingMe') AND des.StatusName = @StatusName))
         """;
 
     private const string ListFilterConditionsSql = $"""
@@ -59,7 +64,8 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
         IReadOnlyList<(string Field, bool Descending)>? sortBy = null,
         int? page = null,
         int? pageSize = null,
-        int? exportLimit = null)
+        int? exportLimit = null,
+        int? userKey = null)
     {
         using var connection = connectionFactory.Create();
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
@@ -76,6 +82,7 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
             StatusName = statusName,
             AccountKey = accountKey,
             ScopeType = scopeType,
+            UserKey = userKey,
             Offset = PagingParams.Offset(normalizedPage, normalizedPageSize),
             PageSize = normalizedPageSize
         });
@@ -90,11 +97,11 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
     }
 
     /// <summary>D-124 Phase 3: how many rows match GetListAsync's current filter (ignoring paging) -- backs the new X-Filtered-Count header, distinct from GetTotalCountAsync's unfiltered grand total.</summary>
-    public async Task<int> GetFilteredCountAsync(string? statusName = null, long? accountKey = null, string? scopeType = null)
+    public async Task<int> GetFilteredCountAsync(string? statusName = null, long? accountKey = null, string? scopeType = null, int? userKey = null)
     {
         using var connection = connectionFactory.Create();
         var sql = "SELECT COUNT(*)\n" + FromJoinSql + ListFilterConditionsSql;
-        return await connection.QuerySingleAsync<int>(sql, new { StatusName = statusName, AccountKey = accountKey, ScopeType = scopeType });
+        return await connection.QuerySingleAsync<int>(sql, new { StatusName = statusName, AccountKey = accountKey, ScopeType = scopeType, UserKey = userKey });
     }
 
     private static string BuildOrderByClause(IReadOnlyList<(string Field, bool Descending)>? sortBy)
@@ -120,7 +127,7 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
         // declare the scalar variable @AccountKey" (a real regression
         // introduced when D-77 added that filter here without updating
         // this caller, caught while testing D-42's Risk Exceptions sort).
-        var rows = await connection.QueryAsync<RiskExceptionSummary>(ListSql, new { StatusName = "Active", AccountKey = (long?)null });
+        var rows = await connection.QueryAsync<RiskExceptionSummary>(ListSql, new { StatusName = "Active", AccountKey = (long?)null, UserKey = (int?)null });
         return rows.AsList();
     }
 
@@ -225,13 +232,17 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
                    rev.RevokedByName, rev.RevokedAt, rev.RevokeReason,
                    re.Justification, re.ApprovedBy, COALESCE(au.DisplayName, re.ApprovedByName) AS ApprovedByName,
                    re.ApprovalDate, re.ReviewDate, des.StatusName, re.ExternalTicketReference,
-                   re.SourceTool, re.SourceExceptionId, re.SourceUrl, iu.DisplayName AS ImportedByName, re.ImportedDate
+                   re.SourceTool, re.SourceExceptionId, re.SourceUrl, iu.DisplayName AS ImportedByName, re.ImportedDate,
+                   re.RequestedBy, ru.DisplayName AS RequestedByName, re.RequestedAt, re.ApprovalsRequired, re.ApplyToAccountOnApproval,
+                   rj.DisplayName AS RejectedByName, re.RejectedAt, re.RejectedReason, re.RejectedComment
             FROM web.risk_exception re
             JOIN web.dim_exception_status des ON des.ExceptionStatusKey = re.ExceptionStatusKey
             LEFT JOIN dbo.fact_account fa ON fa.AccountKey = re.AccountKey
             LEFT JOIN web.dim_application da ON da.ApplicationKey = re.ApplicationKey
             LEFT JOIN web.app_user au ON au.UserKey = re.ApprovedBy
             LEFT JOIN web.app_user iu ON iu.UserKey = re.ImportedBy
+            LEFT JOIN web.app_user ru ON ru.UserKey = re.RequestedBy
+            LEFT JOIN web.app_user rj ON rj.UserKey = re.RejectedBy
             OUTER APPLY (
                 SELECT TOP (1) ru.DisplayName AS RevokedByName, ae.OccurredAt AS RevokedAt, ae.Reason AS RevokeReason
                 FROM web.audit_event ae
@@ -243,28 +254,42 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
             WHERE re.ExceptionKey = @ExceptionKey
             """;
 
-        return await connection.QuerySingleOrDefaultAsync<RiskExceptionDetail>(sql, new { ExceptionKey = exceptionKey });
+        var detail = await connection.QuerySingleOrDefaultAsync<RiskExceptionDetail>(sql, new { ExceptionKey = exceptionKey });
+        if (detail is not null)
+        {
+            detail.Approvals = (await connection.QueryAsync<RiskExceptionApproval>("""
+                SELECT a.ApprovedBy, u.DisplayName AS ApprovedByName, a.ApprovedAt, a.Comment
+                FROM web.risk_exception_approval a
+                LEFT JOIN web.app_user u ON u.UserKey = a.ApprovedBy
+                WHERE a.ExceptionKey = @ExceptionKey
+                ORDER BY a.ApprovedAt, a.ExceptionApprovalKey
+                """, new { ExceptionKey = exceptionKey })).AsList();
+        }
+        return detail;
     }
 
     /// <summary>
-    /// Creates a new Active exception, assigning the next ExceptionID per
-    /// the org's configured numbering scheme (D-17). Caller
-    /// (RiskExceptionsController) is responsible for validating that
-    /// exactly one of AccountKey/ApplicationKey is set before calling this.
+    /// Creates a new exception, assigning the next ExceptionID per the org's configured numbering scheme (D-17).
+    /// D-426: with <paramref name="approvalsRequired"/> 0 it is Active at once, approved by its requester (as before);
+    /// otherwise it is Pending, needing that many approvals, and <paramref name="applyToAccount"/> says whether its
+    /// account is set to Risk Accepted / Excluded on the final approval. Caller (RiskExceptionsController) is
+    /// responsible for validating that exactly one of AccountKey/ApplicationKey is set before calling this.
     /// </summary>
-    public async Task<int> CreateAsync(CreateRiskExceptionRequest request, int approvedByUserKey)
+    public async Task<int> CreateAsync(CreateRiskExceptionRequest request, int requestedByUserKey, int approvalsRequired = 0, bool applyToAccount = false)
     {
         using var connection = connectionFactory.Create();
 
         var exceptionId = await NextExceptionIdAsync(connection);
-        var approvalDate = DateTime.UtcNow.Date;
+        var active = approvalsRequired == 0;
 
         const string insertSql = """
             INSERT INTO web.risk_exception
-                (ExceptionID, AccountKey, ApplicationKey, Justification, ApprovedBy, ApprovalDate, ReviewDate, ExceptionStatusKey, ExternalTicketReference)
+                (ExceptionID, AccountKey, ApplicationKey, Justification, ApprovedBy, ApprovalDate, ReviewDate, ExceptionStatusKey, ExternalTicketReference,
+                 RequestedBy, RequestedAt, ApprovalsRequired, ApplyToAccountOnApproval)
             OUTPUT inserted.ExceptionKey
             SELECT @ExceptionID, @AccountKey, @ApplicationKey, @Justification, @ApprovedBy, @ApprovalDate, @ReviewDate,
-                   (SELECT ExceptionStatusKey FROM web.dim_exception_status WHERE StatusName = 'Active'), @ExternalTicketReference
+                   (SELECT ExceptionStatusKey FROM web.dim_exception_status WHERE StatusName = @StatusName), @ExternalTicketReference,
+                   @RequestedBy, SYSUTCDATETIME(), @ApprovalsRequired, @ApplyToAccount
             """;
 
         return await connection.QuerySingleAsync<int>(insertSql, new
@@ -273,11 +298,116 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
             request.AccountKey,
             request.ApplicationKey,
             request.Justification,
-            ApprovedBy = approvedByUserKey,
-            ApprovalDate = approvalDate,
+            ApprovedBy = active ? requestedByUserKey : (int?)null,
+            ApprovalDate = active ? DateTime.UtcNow.Date : (DateTime?)null,
             request.ReviewDate,
-            request.ExternalTicketReference
+            StatusName = active ? "Active" : "Pending",
+            request.ExternalTicketReference,
+            RequestedBy = requestedByUserKey,
+            ApprovalsRequired = approvalsRequired,
+            ApplyToAccount = !active && applyToAccount && request.AccountKey is not null
         });
+    }
+
+    /// <summary>
+    /// D-426: changes a Pending or Rejected exception's own fields, deletes its approvals and makes it Pending again
+    /// (a Rejected one loses its rejection; the audit log keeps both). Only when it is still in
+    /// <paramref name="expectedStatus"/>, so a decision made meanwhile isn't overwritten. Returns how many approvals
+    /// were removed, or null when the exception was no longer in that status.
+    /// </summary>
+    public async Task<int?> EditAsync(int exceptionKey, EditRiskExceptionRequest request, string expectedStatus)
+    {
+        using var connection = connectionFactory.Create();
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+        var updated = await connection.ExecuteAsync("""
+            UPDATE re
+            SET Justification = @Justification, ReviewDate = @ReviewDate, ExternalTicketReference = @ExternalTicketReference,
+                ExceptionStatusKey = (SELECT ExceptionStatusKey FROM web.dim_exception_status WHERE StatusName = 'Pending'),
+                RejectedBy = NULL, RejectedAt = NULL, RejectedReason = NULL, RejectedComment = NULL
+            FROM web.risk_exception re
+            JOIN web.dim_exception_status des ON des.ExceptionStatusKey = re.ExceptionStatusKey
+            WHERE re.ExceptionKey = @ExceptionKey AND des.StatusName = @ExpectedStatus
+            """, new { ExceptionKey = exceptionKey, request.Justification, request.ReviewDate, request.ExternalTicketReference, ExpectedStatus = expectedStatus }, transaction);
+        if (updated == 0)
+        {
+            transaction.Rollback();
+            return null;
+        }
+        var cleared = await connection.ExecuteAsync("DELETE FROM web.risk_exception_approval WHERE ExceptionKey = @ExceptionKey",
+            new { ExceptionKey = exceptionKey }, transaction);
+        transaction.Commit();
+        return cleared;
+    }
+
+    /// <summary>D-426: the outcome of one approval.</summary>
+    public sealed record ApproveOutcome(bool Recorded, int ApprovalCount, int ApprovalsRequired, bool BecameActive);
+
+    /// <summary>
+    /// D-426: records <paramref name="userKey"/>'s approval of a Pending exception they didn't request and haven't
+    /// approved, then, if that makes the number it needs, makes it Active with them as its approver and today as its
+    /// approval date. One transaction that first takes an update lock on the exception's row, so approvals and
+    /// rejections of one exception run one at a time: two approvers at once can't both record the last approval, and
+    /// an exception rejected meanwhile isn't approved. Recorded is false when nothing was.
+    /// </summary>
+    public async Task<ApproveOutcome> ApproveAsync(int exceptionKey, int userKey, string? comment)
+    {
+        using var connection = connectionFactory.Create();
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync("SELECT ExceptionKey FROM web.risk_exception WITH (UPDLOCK, ROWLOCK) WHERE ExceptionKey = @ExceptionKey",
+            new { ExceptionKey = exceptionKey }, transaction);
+        var inserted = await connection.ExecuteAsync("""
+            INSERT INTO web.risk_exception_approval (ExceptionKey, ApprovedBy, Comment)
+            SELECT re.ExceptionKey, @UserKey, @Comment
+            FROM web.risk_exception re
+            JOIN web.dim_exception_status des ON des.ExceptionStatusKey = re.ExceptionStatusKey
+            WHERE re.ExceptionKey = @ExceptionKey AND des.StatusName = 'Pending'
+              AND (re.RequestedBy IS NULL OR re.RequestedBy <> @UserKey)
+              AND NOT EXISTS (SELECT 1 FROM web.risk_exception_approval a WHERE a.ExceptionKey = re.ExceptionKey AND a.ApprovedBy = @UserKey)
+            """, new { ExceptionKey = exceptionKey, UserKey = userKey, Comment = comment }, transaction);
+        if (inserted == 0)
+        {
+            transaction.Rollback();
+            return new ApproveOutcome(false, 0, 0, false);
+        }
+        var becameActive = await connection.ExecuteAsync("""
+            UPDATE re
+            SET ExceptionStatusKey = (SELECT ExceptionStatusKey FROM web.dim_exception_status WHERE StatusName = 'Active'),
+                ApprovedBy = @UserKey, ApprovalDate = CAST(SYSUTCDATETIME() AS DATE)
+            FROM web.risk_exception re
+            JOIN web.dim_exception_status des ON des.ExceptionStatusKey = re.ExceptionStatusKey
+            WHERE re.ExceptionKey = @ExceptionKey AND des.StatusName = 'Pending'
+              AND (SELECT COUNT(*) FROM web.risk_exception_approval a WHERE a.ExceptionKey = re.ExceptionKey) >= re.ApprovalsRequired
+            """, new { ExceptionKey = exceptionKey, UserKey = userKey }, transaction) > 0;
+        var counts = await connection.QuerySingleAsync<(int Count, int Required)>("""
+            SELECT (SELECT COUNT(*) FROM web.risk_exception_approval a WHERE a.ExceptionKey = re.ExceptionKey), CAST(re.ApprovalsRequired AS INT)
+            FROM web.risk_exception re WHERE re.ExceptionKey = @ExceptionKey
+            """, new { ExceptionKey = exceptionKey }, transaction);
+        transaction.Commit();
+        return new ApproveOutcome(true, counts.Count, counts.Required, becameActive);
+    }
+
+    /// <summary>D-426: rejects a Pending exception, recording who, when, why and their comment. False when it was no longer Pending.</summary>
+    public async Task<bool> RejectAsync(int exceptionKey, int userKey, string reason, string comment)
+    {
+        using var connection = connectionFactory.Create();
+        return await connection.ExecuteAsync("""
+            UPDATE re
+            SET ExceptionStatusKey = (SELECT ExceptionStatusKey FROM web.dim_exception_status WHERE StatusName = 'Rejected'),
+                RejectedBy = @UserKey, RejectedAt = SYSUTCDATETIME(), RejectedReason = @Reason, RejectedComment = @Comment
+            FROM web.risk_exception re
+            JOIN web.dim_exception_status des ON des.ExceptionStatusKey = re.ExceptionStatusKey
+            WHERE re.ExceptionKey = @ExceptionKey AND des.StatusName = 'Pending'
+            """, new { ExceptionKey = exceptionKey, UserKey = userKey, Reason = reason, Comment = comment }) > 0;
+    }
+
+    /// <summary>D-426: the approval settings on Global Application Configuration.</summary>
+    public async Task<RiskExceptionApprovalSettings> GetApprovalSettingsAsync()
+    {
+        using var connection = connectionFactory.Create();
+        return await connection.QuerySingleAsync<RiskExceptionApprovalSettings>(
+            "SELECT CAST(ExceptionApprovalsRequired AS INT) AS ApprovalsRequired, RejectedExceptionsCanResubmit AS RejectedCanResubmit FROM web.app_config");
     }
 
     /// <summary>D-17: takes the next number in the configured ExceptionID pattern.</summary>
@@ -390,7 +520,9 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
             WHERE ae.EntityName = 'fact_account_progress'
               AND afc.FieldName = 'ExceptionKey'
               AND afc.NewValue IS NOT NULL
-              AND ae.PerformedByUserKey = re.ApprovedBy
+              -- D-426: any of its approvers, not only the last one.
+              AND (ae.PerformedByUserKey = re.ApprovedBy
+                   OR EXISTS (SELECT 1 FROM web.risk_exception_approval rea WHERE rea.ExceptionKey = re.ExceptionKey AND rea.ApprovedBy = ae.PerformedByUserKey))
             ORDER BY ae.OccurredAt DESC
             """;
 
@@ -421,6 +553,7 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
         LEFT JOIN dbo.fact_account fa      ON fa.AccountKey = re.AccountKey
         LEFT JOIN web.dim_application da    ON da.ApplicationKey = re.ApplicationKey
         LEFT JOIN web.app_user au            ON au.UserKey = re.ApprovedBy
+        LEFT JOIN web.app_user ru            ON ru.UserKey = re.RequestedBy
         WHERE 1 = 1
         """;
 
@@ -438,7 +571,10 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
             re.ReviewDate,
             des.StatusName,
             re.ExternalTicketReference,
-            re.SourceTool, re.SourceExceptionId, re.SourceUrl
+            re.SourceTool, re.SourceExceptionId, re.SourceUrl,
+            ru.DisplayName AS RequestedByName,
+            (SELECT COUNT(*) FROM web.risk_exception_approval rea WHERE rea.ExceptionKey = re.ExceptionKey) AS ApprovalCount,
+            CAST(re.ApprovalsRequired AS INT) AS ApprovalsRequired
         """ + "\n" + FromJoinSql;
 
     private const string ListSql = ListSqlBase + $"""
@@ -448,10 +584,10 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
         """;
 
     /// <summary>D-190: "Select all matching" -- the keys of exceptions matching the list's filters, at most <paramref name="limit"/>.</summary>
-    public async Task<IReadOnlyList<int>> GetFilteredKeysAsync(string? statusName, string? scopeType, int limit)
+    public async Task<IReadOnlyList<int>> GetFilteredKeysAsync(string? statusName, string? scopeType, int limit, int? userKey = null)
     {
         using var connection = connectionFactory.Create();
         var sql = "SELECT TOP (@Limit) re.ExceptionKey\n" + FromJoinSql + ListFilterConditionsSql + "\nORDER BY re.ExceptionID";
-        return (await connection.QueryAsync<int>(sql, new { StatusName = statusName, AccountKey = (long?)null, ScopeType = scopeType, Limit = limit })).AsList();
+        return (await connection.QueryAsync<int>(sql, new { StatusName = statusName, AccountKey = (long?)null, ScopeType = scopeType, Limit = limit, UserKey = userKey })).AsList();
     }
 }

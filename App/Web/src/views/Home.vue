@@ -56,6 +56,9 @@ async function countOf(url) {
   try {
     const response = await fetch(url)
     if (!response.ok) return 0
+    // A paged list says how many match in X-Filtered-Count; an unpaged one is counted.
+    const filtered = response.headers?.get?.('X-Filtered-Count')
+    if (filtered != null) return Number(filtered)
     const rows = await response.json()
     return Array.isArray(rows) ? rows.length : 0
   } catch {
@@ -77,7 +80,7 @@ async function loadAttention() {
   const [overdueAtRisk, overdueReview, awaitingApproval] = await Promise.all([
     countOf('/api/reports/overdue-at-risk'),
     countOf('/api/risk-exceptions/overdue-review'),
-    rights.hasPermission('ApproveExceptions') ? countOf('/api/risk-exceptions/active') : 0
+    rights.hasPermission('ApproveExceptions') ? countOf('/api/risk-exceptions?status=AwaitingMe&pageSize=1') : 0
   ])
   attention.value = { overdueAtRisk, overdueReview, awaitingApproval }
 }

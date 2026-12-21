@@ -106,6 +106,7 @@ builder.Services.AddScoped<ImportMappingService>();
 builder.Services.AddScoped<BlueTrack.Api.Imports.RiskScoringImportService>();
 builder.Services.AddScoped<BlueTrack.Api.Imports.ApplicationMappingImportService>();
 builder.Services.AddScoped<BlueTrack.Api.AccountProgress.AccountProgressSaveService>();
+builder.Services.AddScoped<BlueTrack.Api.AccountProgress.ExceptionAccountLinker>();   // D-426
 builder.Services.AddScoped<BlueTrack.Api.AccountProgress.AccountProgressBulkEditService>();
 builder.Services.AddScoped<BlueTrack.Api.AccountProgress.AccountProgressImportService>();   // D-318
 builder.Services.AddScoped<AccountDeletionRepository>();

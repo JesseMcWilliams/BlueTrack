@@ -409,8 +409,10 @@ public static class ReportExports
         new("Scope", r => r.ScopeType),
         new("Applies to", r => r.ScopeName),
         new("Justification", r => r.Justification),
+        new("Requested by", r => r.RequestedByName),   // D-426
+        new("Approvals", r => r.ApprovalsRequired == 0 ? null : $"{r.ApprovalCount} of {r.ApprovalsRequired}"),   // D-426
         new("Approved by", r => r.ApprovedByName),
-        new("Approval date", r => DateOnly.FromDateTime(r.ApprovalDate)),
+        new("Approval date", r => r.ApprovalDate is { } d ? DateOnly.FromDateTime(d) : (DateOnly?)null),
         new("Review date", r => DateOnly.FromDateTime(r.ReviewDate)),
         new("Status", r => r.StatusName),
         new("Ticket", r => r.ExternalTicketReference),

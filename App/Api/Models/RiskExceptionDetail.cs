@@ -27,7 +27,7 @@ public sealed class RiskExceptionDetail
     /// <summary>The approving BlueTrack user; null for an exception imported from another tool (D-183), which names its approver in ApprovedByName.</summary>
     public int? ApprovedBy { get; init; }
     public string? ApprovedByName { get; init; }
-    public DateTime ApprovalDate { get; init; }
+    public DateTime? ApprovalDate { get; init; }   // D-426: null while Pending or Rejected
     public DateTime ReviewDate { get; init; }
     public required string StatusName { get; init; }
     public string? ExternalTicketReference { get; init; }
@@ -38,6 +38,33 @@ public sealed class RiskExceptionDetail
     public string? SourceUrl { get; init; }
     public string? ImportedByName { get; init; }
     public DateTime? ImportedDate { get; init; }
+
+    // D-426: the request, its approvals and a rejection.
+    public int? RequestedBy { get; init; }
+    public string? RequestedByName { get; init; }
+    public DateTime? RequestedAt { get; init; }
+    public int ApprovalsRequired { get; init; }
+    public bool ApplyToAccountOnApproval { get; init; }
+    public string? RejectedByName { get; init; }
+    public DateTime? RejectedAt { get; init; }
+    public string? RejectedReason { get; init; }
+    public string? RejectedComment { get; init; }
+    public IReadOnlyList<RiskExceptionApproval> Approvals { get; set; } = [];
+
+    /// <summary>D-426: set by the controller for the signed-in user: what the page may offer them (the API checks again).</summary>
+    public bool CanApprove { get; set; }
+    public bool CanReject { get; set; }
+    public bool CanEdit { get; set; }
+    public bool CanApplyToAccount { get; set; }
+}
+
+/// <summary>D-426: one approval of an exception.</summary>
+public sealed class RiskExceptionApproval
+{
+    public int ApprovedBy { get; init; }
+    public string? ApprovedByName { get; init; }
+    public DateTime ApprovedAt { get; init; }
+    public string? Comment { get; init; }
 }
 
 /// <summary>UI review W3-4: an account an application-scoped exception covers (its Safe's application or its own application).</summary>

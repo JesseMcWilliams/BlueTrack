@@ -18,10 +18,15 @@ public sealed class RiskExceptionSummary
     public int? ApplicationKey { get; init; }
     public required string Justification { get; init; }
     public string? ApprovedByName { get; init; }
-    public DateTime ApprovalDate { get; init; }
+    public DateTime? ApprovalDate { get; init; }   // D-426: null while Pending or Rejected
     public DateTime ReviewDate { get; init; }
     public required string StatusName { get; init; }
     public string? ExternalTicketReference { get; init; }
+
+    // D-426: who asked for it, and its approvals so far against the number it needs.
+    public string? RequestedByName { get; init; }
+    public int ApprovalCount { get; init; }
+    public int ApprovalsRequired { get; init; }
 
     // D-183: where an imported exception came from.
     public string? SourceTool { get; init; }

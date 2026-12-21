@@ -106,8 +106,8 @@ test.describe('Risk Exceptions List', () => {
     const activeCount = await activeRows.count()
     expect(activeCount).toBeGreaterThan(0)
     for (let i = 0; i < activeCount; i++) {
-      // The Justification column (D-183 added Source after it, often blank).
-      await expect(activeRows.nth(i).locator('td').nth(6)).not.toHaveText('')
+      // The Justification column (D-183 added Source after it, often blank; D-426 added Approvals before it).
+      await expect(activeRows.nth(i).locator('td').nth(7)).not.toHaveText('')
     }
 
     await page.getByRole('button', { name: /^Exception ID/ }).click()

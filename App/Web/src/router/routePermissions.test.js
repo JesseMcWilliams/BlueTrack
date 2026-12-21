@@ -75,6 +75,13 @@ describe('accessRedirect', () => {
     expect(accessRedirect(rights(['ViewDashboard', 'ApproveExceptions']), { name: 'risk-exceptions-approval-worklist' })).toBeNull()
   })
 
+  // D-426: a route can name several permissions, any one of which opens it.
+  it('opens New Exception for a requester or an approver', () => {
+    expect(accessRedirect(rights(['ViewDashboard', 'RequestExceptions']), { name: 'risk-exception-create' })).toBeNull()
+    expect(accessRedirect(rights(['ViewDashboard', 'ApproveExceptions']), { name: 'risk-exception-create' })).toBeNull()
+    expect(accessRedirect(rights(['ViewDashboard', 'RequestExceptions']), { name: 'risk-exceptions-approval-worklist' })).toEqual({ name: 'access-denied' })
+  })
+
   it('opens the first Admin section the user can see when the first one is not theirs', () => {
     const to = { name: 'admin-identity-providers', redirectedFrom: { path: '/admin' } }
     expect(accessRedirect(rights(['ManageApiKeys', 'ViewAuditLog']), to)).toEqual({ name: 'admin-audit-log' })

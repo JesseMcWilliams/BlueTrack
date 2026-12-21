@@ -48,7 +48,7 @@ describe('Home.vue', () => {
     const lists = {
       '/api/reports/overdue-at-risk': [{}, {}, {}],
       '/api/risk-exceptions/overdue-review': [{}],
-      '/api/risk-exceptions/active': []
+      '/api/risk-exceptions?status=AwaitingMe&pageSize=1': []
     }
     globalThis.fetch = vi.fn(url => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(lists[url] ?? KPIS) }))
     const wrapper = await mountHome(['ViewDashboard', 'ApproveExceptions'])
@@ -62,7 +62,7 @@ describe('Home.vue', () => {
   it('does not ask for exceptions awaiting approval without ApproveExceptions (D-330)', async () => {
     await mountHome(['ViewDashboard'])
 
-    expect(globalThis.fetch).not.toHaveBeenCalledWith('/api/risk-exceptions/active')
+    expect(globalThis.fetch).not.toHaveBeenCalledWith('/api/risk-exceptions?status=AwaitingMe&pageSize=1')
   })
 
   it('shows the KPI funnel to a user with ViewDashboard, each count opening Accounts filtered to it', async () => {

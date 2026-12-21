@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-21 | Risk Exception approvals: Approvals required (0 to 3, default 1) and resubmitting rejected ones on Global Application Configuration; Pending and Rejected; approve, reject, edit until approved; the account set on approval; the Approval Worklist lists what awaits you; bulk approve and reject; permission `RequestExceptions` (D-426) | User_Guide.md (Risk Exceptions; Dashboard; Global Application Configuration): done; User_GettingStarted.md (Who does what): done; User_Approver.md, User_Analyst.md: done; Admin_SettingsReference.md (settings, permissions, roles): done; release notes: done |
 | 2026-12-19 | An access group's targets and members on its page; Previous and Next on a record opened from a list (D-425) | User_Guide.md (Getting Around; Access Groups): done; release notes: done |
 | 2026-12-19 | Record names link to their pages across lists, reports and detail pages (D-424) | User_Guide.md (Getting Around): done; release notes: done |
 | 2026-12-19 | The Safes list at `/safes`, top nav **Safes** (D-423) | User_Guide.md (Getting Around; Safes): done; release notes: done |

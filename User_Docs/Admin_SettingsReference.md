@@ -41,6 +41,8 @@ This guide has three parts. This file covers sections 1 (Global Application Conf
 | Exception ID Pattern | The format of new Risk Exception IDs. Tokens: `{yyyy}` (year), `{yy}` (two-digit year), `{seq:0000}` (running number, padded to the number of zeros). | `EXC-{yyyy}-{seq:0000}` | Keep the default, or your own prefix with a year token and `{seq:...}` | The running number restarts at 1 each year, so a pattern without a year token, or without `{seq:...}`, produces duplicate IDs, which are refused. |
 | Account Progress Lock Timeout (minutes) | How long an Account Progress edit lock survives after the editor's page stops renewing it, for example when a browser is closed. Allowed: 1 to 720. | 30 | 30 (10 to 30 suits most teams) | An open edit page renews its lock every minute, so this only controls how long an abandoned lock blocks others. Keep it well above 1 minute. |
 | Enforce segregation of duties on Risk Exception approval | When on, the person who approved a Risk Exception cannot also be the one who links it to an account. | Off | On, if you have separate staff | Stops one person both approving and applying an exception. Leave it off for a small team, and review the Risk Exception segregation-of-duties report instead. |
+| Approvals required for a Risk Exception | How many approvals a new Risk Exception needs before it is Active, each from a different person with `ApproveExceptions` who didn't request it. 0 to 3. At 0 an exception is Active at once and only approvers can create one. | 1 | 1, or 2 for a stricter process | A second person checks every exception. Exceptions already waiting keep the number they were requested with. Set 0 only if a single person approves exceptions. |
+| A rejected Risk Exception can be edited and sent back for approval | When on, the requester (or an approver) can correct a rejected exception, which sends it back as Pending with the same Exception ID. | Off | Off | When off, a rejection is final and its record stays as it was; the requester asks for a new exception. |
 | Bulk edit limit (accounts) | The most accounts one bulk edit, bulk action, delete or undelete may change. Allowed: 1 to 10,000. | 500 | 500 | Large enough for normal work, small enough that a mistaken bulk change is limited. Raise it only for planned clean-ups. |
 | Export Max Rows | The most rows one report export (**Export CSV** or **Export Excel** on any report, or on the Audit Log Viewer) may hold. When more rows match the filters, the export is refused with the number of rows, never cut short. Allowed: 1 to 1,000,000. | 100,000 | 100,000 | Large enough for any normal report, small enough that one export can't tie up the server. Users narrow the filters when they hit it. |
 | API key default lifetime (days) | How long a new API key lasts before it expires. Allowed: 1 to 365. You can choose another lifetime for each key when you create it (see section 9, API Keys). | 90 | 90 | Short enough that a forgotten key stops working, long enough that you aren't replacing keys constantly. Raise it only if a system can't be given a new key as often. |
@@ -200,7 +202,8 @@ A new install maps `BUILTIN\Administrators` (local administrators of the server)
 |---|---|---|
 | `ViewDashboard` | View the dashboard and read tracked data | Admin, Viewer, Analyst, Approver |
 | `EditAccountProgress` | Edit an account's Blueprint progress record, import changes to Accounts from a file, and set risk score overrides (one account or in bulk on Reports > Risk Score) | Admin, Analyst, Approver |
-| `ApproveExceptions` | Add or approve a risk exception | Admin, Approver |
+| `ApproveExceptions` | Approve or reject a risk exception; create one when no approval is required | Admin, Approver |
+| `RequestExceptions` | Request a risk exception, which approvers then approve or reject | Admin, Analyst, Approver (and, on an upgrade, every role with `EditAccountProgress`) |
 | `ConfirmReconciliation` | Confirm an account reconciliation match | Admin, Approver |
 | `ManageTargets` | Manage the Target inventory; also opens Target Match Review and Import Mapping Profiles | Admin, Analyst |
 | `ManageAccessGroups` | Manage Access Groups for risk scoring | Admin, Analyst |
@@ -233,8 +236,8 @@ A new install maps `BUILTIN\Administrators` (local administrators of the server)
 |---|---|---|
 | Admin | Every permission | A small group of BlueTrack administrators only. |
 | Viewer | `ViewDashboard` | Anyone who only needs to see progress. |
-| Analyst | `ViewDashboard`, `EditAccountProgress`, `ManageTargets`, `ManageAccessGroups` | Staff who update onboarding progress and risk inventory. |
-| Approver | `ViewDashboard`, `EditAccountProgress`, `ConfirmReconciliation`, `ApproveExceptions` | Staff who approve risk exceptions and confirm matches. |
+| Analyst | `ViewDashboard`, `EditAccountProgress`, `ManageTargets`, `ManageAccessGroups`, `RequestExceptions` | Staff who update onboarding progress and risk inventory, and request exceptions. |
+| Approver | `ViewDashboard`, `EditAccountProgress`, `ConfirmReconciliation`, `ApproveExceptions`, `RequestExceptions` | Staff who approve risk exceptions and confirm matches. |
 | Auditor | `ViewAuditLog` | Auditors; gives no access to tracked data. |
 
 Recommendations:

@@ -24,8 +24,8 @@ These guides live in `User_Docs/` (they were in `Guides/` before; update any boo
 Each covers one BlueTrack role in isolation. The roles are siblings built on a shared `ViewDashboard` base, not a strict ladder — check the permission list in each guide against your own role (**Profile & Preferences > Reload My Rights**, in the menu with your name, shows exactly what you hold).
 
 - [User_Viewer.md](User_Viewer.md) — `ViewDashboard` only.
-- [User_Analyst.md](User_Analyst.md) — `ViewDashboard` + `EditAccountProgress` + `ManageAccessGroups` + `ManageTargets`.
-- [User_Approver.md](User_Approver.md) — `ViewDashboard` + `EditAccountProgress` + `ApproveExceptions` + `ConfirmReconciliation`.
+- [User_Analyst.md](User_Analyst.md) — `ViewDashboard` + `EditAccountProgress` + `ManageAccessGroups` + `ManageTargets` + `RequestExceptions`.
+- [User_Approver.md](User_Approver.md) — `ViewDashboard` + `EditAccountProgress` + `ApproveExceptions` + `ConfirmReconciliation` + `RequestExceptions`.
 - [User_Auditor.md](User_Auditor.md) — `ViewAuditLog` only.
 
 ## See also

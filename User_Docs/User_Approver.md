@@ -4,11 +4,11 @@
 
 ## Who this is for
 
-`ViewDashboard` + `EditAccountProgress` + `ApproveExceptions` + `ConfirmReconciliation` — reviewing and approving Risk Exceptions, and linking them to accounts.
+`ViewDashboard` + `EditAccountProgress` + `ApproveExceptions` + `ConfirmReconciliation` + `RequestExceptions` — reviewing, approving and rejecting Risk Exceptions, and linking them to accounts.
 
 ## The Dashboard
 
-**Where**: `Dashboard` in the top nav. The **Risk Exceptions Needing Attention** card also shows a count of Active exceptions awaiting your approval.
+**Where**: `Dashboard` in the top nav. The **Risk Exceptions Needing Attention** card also shows how many exceptions are waiting for your approval.
 
 ## Risk Exceptions
 
@@ -19,7 +19,8 @@
 - **Managing an existing one** — the page names the account (a link) or the application, and for an application lists the accounts it covers. While Active, **Extend Review Date** re-approves it with a new Review Date; **Revoke Exception** needs a **Reason to revoke** and ends it immediately once you confirm. An exception that's no longer Active can't be re-approved or revoked.
 - **Bulk actions** — tick **Select exceptions for bulk actions**, select exceptions, then **Extend review…** (a new review date for all of them) or **Revoke…** (needs a reason). Exceptions that aren't Active are skipped and listed.
 - **Importing from another tool** — **Bulk Actions** opens a CSV import for exceptions approved elsewhere: **Download template**, fill it, then **Import**. Each row gets a new BlueTrack Exception ID and keeps its source tool, ID and link; it can also link an account exception to its account. See `User_Guide.md`, "Importing exceptions approved in another tool".
-- **Approval Worklist** (`Exceptions > Approval Worklist`) — every currently-Active exception.
+- **Approving and rejecting** — a requested exception is **Pending** until it has the approvals your organization requires (Admin > Global Application Configuration). Open it and click **Approve** (a comment is optional) or **Reject** (a comment is required). You can't approve an exception you requested, or approve one twice. The last approval makes it Active; if it was requested from an account's page, the account is set to Risk Accepted / Excluded then. Until it is approved you can also correct it, which clears its approvals. **Approve…** and **Reject…** in the list's selection bar do the same for many at once.
+- **Approval Worklist** (`Exceptions > Approval Worklist`) — the Pending exceptions waiting for your approval, with who requested each.
 - **Overdue Reviews** (`Exceptions > Overdue Reviews`) — Active exceptions past their Review Date, oldest first.
 - Both worklists can be filtered by Scope, sorted by column, paged and exported (**Export CSV** / **Export Excel**).
 

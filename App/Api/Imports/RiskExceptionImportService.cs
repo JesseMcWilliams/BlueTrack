@@ -27,9 +27,7 @@ namespace BlueTrack.Api.Imports;
 public sealed class RiskExceptionImportService(
     RiskExceptionRepository exceptionRepository,
     ApplicationRepository applicationRepository,
-    AccountProgressRepository progressRepository,
-    AccountProgressLockRepository lockRepository,
-    AccountProgressSaveService saveService,
+    ExceptionAccountLinker accountLinker,
     AuditLogger auditLogger)
 {
     public static readonly string[] Columns =
@@ -45,12 +43,9 @@ public sealed class RiskExceptionImportService(
         ["ApprovedByName"] = 200, ["ExternalTicketReference"] = 200
     };
 
-    private const string RiskAcceptedStatus = "Risk Accepted / Excluded";
-
     public async Task<RiskExceptionImportResult> ImportAsync(IReadOnlyList<IReadOnlyDictionary<string, string>> rows, int userKey)
     {
         var applications = await applicationRepository.GetAllDetailedAsync();
-        var riskAcceptedKey = await progressRepository.GetStatusKeyAsync(RiskAcceptedStatus);
         int created = 0, linked = 0;
         var errors = new List<ImportRowError>();
         var createdIds = new List<ImportedExceptionId>();
@@ -163,7 +158,7 @@ public sealed class RiskExceptionImportService(
 
             if (link)
             {
-                var linkError = await LinkAsync(exception.AccountKey!.Value, exceptionKey, riskAcceptedKey, userKey);
+                var linkError = await accountLinker.LinkAsync(exception.AccountKey!.Value, exceptionKey, userKey, "Linked by the Risk Exceptions import");
                 if (linkError is null) linked++;
                 else errors.Add(new ImportRowError { RowNumber = rowNumber, Error = $"Imported as {exceptionId}, but not linked to Account Progress: {linkError}" });
             }
@@ -173,34 +168,6 @@ public sealed class RiskExceptionImportService(
         {
             TotalRows = rows.Count, CreatedCount = created, LinkedCount = linked, Created = createdIds, Errors = errors
         };
-    }
-
-    /// <summary>Sets the account's status to Risk Accepted / Excluded with this exception, as the edit page would. Null on success.</summary>
-    private async Task<string?> LinkAsync(long accountKey, int exceptionKey, int? riskAcceptedKey, int userKey)
-    {
-        if (riskAcceptedKey is null) return $"the '{RiskAcceptedStatus}' status doesn't exist.";
-        var before = await progressRepository.GetDetailAsync(accountKey);
-        if (before is null) return "the account has no progress record.";
-
-        var alreadyHeld = await lockRepository.IsHeldByAsync(accountKey, userKey);
-        var lockStatus = alreadyHeld ? null : await lockRepository.TryAcquireAsync(accountKey, userKey);
-        if (!alreadyHeld && (lockStatus is null || lockStatus.LockedByUserKey != userKey))
-            return $"the account is being edited by {lockStatus?.LockedByName ?? "another user"}.";
-        try
-        {
-            var result = await saveService.SaveAsync(accountKey, before, new SaveAccountProgressRequest
-            {
-                CurrentStageKey = before.CurrentStageKey, CurrentStatusKey = riskAcceptedKey.Value, RiskLevelKey = before.RiskLevelKey,
-                AccountTypeKey = before.AccountTypeKey, SORKey = before.SORKey, ApplicationKey = before.ApplicationKey, OwnerName = before.OwnerName, BusinessUnit = before.BusinessUnit,
-                TargetRemediationDate = before.TargetRemediationDate, ActualCompletionDate = before.ActualCompletionDate, Notes = before.Notes,
-                ExceptionKey = exceptionKey
-            }, userKey, auditDetail: "Linked by the Risk Exceptions import");
-            return result.Saved ? null : result.Error;
-        }
-        finally
-        {
-            if (!alreadyHeld) await lockRepository.ReleaseAsync(accountKey, userKey);
-        }
     }
 
     private static DateTime ParseDate(string? value, string column) =>

@@ -35,7 +35,7 @@ describe('last review items', () => {
     const wrapper = mount(RiskExceptionsApprovalWorklist, { global: { plugins: [makeRouter()] } })
     await flushPromises()
 
-    expect(wrapper.find('p').text()).toContain('There is no separate pending state')
+    expect(wrapper.find('p').text()).toContain('waiting for your approval')   // D-426
     const links = wrapper.findAll('tbody a').map(a => `${a.text()}=${a.attributes('href')}`)
     expect(links).toEqual(['EX-1=/e/1', 'svc_pay=/a/41', 'EX-2=/e/2'])
   })
