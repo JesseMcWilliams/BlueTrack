@@ -61,6 +61,9 @@ builder.Services.AddScoped<NegotiateProviderResolver>();
 builder.Services.AddScoped<UserRightsResolver>();
 builder.Services.AddScoped<CurrentUserResolver>();
 builder.Services.AddScoped<RiskExceptionRepository>();
+builder.Services.AddScoped<RiskExceptionExpiryRepository>();   // D-427
+builder.Services.AddSingleton<BlueTrack.Api.RiskExceptions.RiskExceptionExpiryService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<BlueTrack.Api.RiskExceptions.RiskExceptionExpiryService>());
 builder.Services.AddScoped<ApplicationRepository>();
 builder.Services.AddScoped<PlatformMappingRepository>();   // D-247
 builder.Services.AddScoped<AuditLogger>();
@@ -261,6 +264,7 @@ builder.Services.AddScoped<INotificationCheck, NightlyImportFailedCheck>();     
 builder.Services.AddScoped<INotificationCheck, BlueTrack.Api.CyberArkDirect.SelfHostedPullFailedCheck>();   // D-250
 builder.Services.AddScoped<INotificationCheck, BlueTrack.Api.CyberArkDirect.SelfHostedPullMissedCheck>();   // D-363
 builder.Services.AddScoped<INotificationCheck, OverdueRiskExceptionsCheck>();   // D-222
+builder.Services.AddScoped<INotificationCheck, RiskExceptionRemindersCheck>();   // D-427
 builder.Services.AddScoped<INotificationCheck, WeeklySummaryCheck>();           // D-222
 builder.Services.AddScoped<INotificationCheck, ApiKeyExpiringCheck>();          // D-243
 builder.Services.AddScoped<INotificationCheck, ApiKeyExpiredCheck>();           // D-243

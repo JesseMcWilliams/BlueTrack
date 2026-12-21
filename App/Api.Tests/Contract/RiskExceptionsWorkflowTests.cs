@@ -264,22 +264,31 @@ public class RiskExceptionsWorkflowTests : IClassFixture<BlueTrackWebApplication
     }
 
     [Fact]
-    public async Task GetList_Expired_IsTheActiveExceptionsPastTheirReviewDate()
+    public async Task GetList_Expired_IsTheActiveExceptionsPastTheirReviewDate_AndThoseRejectedAtExpiry()
     {
-        // D-384: nothing sets the Expired status; the filter finds Active exceptions past review instead, as the
-        // Overdue Review worklist does, in the list, its count and the select-all keys.
+        // D-384: the filter finds Active exceptions past review, as the Overdue Review worklist does, in the list,
+        // its count and the select-all keys. D-427: and those Rejected with reason Expiration.
         var accountKey = await TestAccounts.GetAccountKeyAsync("TestAccount03");
         var client = CreateClientAs("TestUser.Approver");
         var current = await CreateExceptionAsync(client, accountKey);
         var pastReview = await CreateExceptionAsync(client, accountKey);
         var revokedPastReview = await CreateExceptionAsync(client, accountKey);
+        var rejectedAtExpiry = await CreateExceptionAsync(client, accountKey);
         await using (var connection = new SqlConnection(TestDatabase.ConnectionString))
+        {
             await connection.ExecuteAsync("UPDATE web.risk_exception SET ReviewDate = DATEADD(DAY, -1, CAST(SYSUTCDATETIME() AS DATE)) WHERE ExceptionKey IN @keys",
                 new { keys = new[] { pastReview, revokedPastReview } });
+            await connection.ExecuteAsync("""
+                UPDATE web.risk_exception
+                SET ExceptionStatusKey = (SELECT ExceptionStatusKey FROM web.dim_exception_status WHERE StatusName = 'Rejected'), RejectedReason = N'Expiration'
+                WHERE ExceptionKey = @key
+                """, new { key = rejectedAtExpiry });
+        }
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/risk-exceptions/{revokedPastReview}/revoke", new { reason = "D-384 test" })).StatusCode);
         var response = await client.GetAsync("/api/risk-exceptions?status=Expired&pageSize=1");
         var keys = (await ListPages.GetAllAsync(client, "/api/risk-exceptions?status=Expired")).Select(e => e!["exceptionKey"]!.GetValue<int>()).ToList();
         Assert.Contains(pastReview, keys);
+        Assert.Contains(rejectedAtExpiry, keys);
         Assert.DoesNotContain(current, keys);
         Assert.DoesNotContain(revokedPastReview, keys);
         Assert.Equal(keys.Count.ToString(), response.Headers.GetValues("X-Filtered-Count").Single());
