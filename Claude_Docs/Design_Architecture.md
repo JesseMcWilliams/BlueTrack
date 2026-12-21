@@ -10,7 +10,7 @@ App/
   Api.Tests/    xUnit -- unit, integration (against a real BlueTrackTest DB), and contract tests, one project
   Web/          Vue 3 + Vite single-page app (Composition API, Pinia, Vue Router)
   E2E/          Playwright browser tests, run against the built SPA + a real running API
-  Migrator/     DbUp-based console app that applies Database/*.sql in filename order
+  Migrator/     DbUp-based console app that applies Database/*.sql by script number (D-433)
   BlueTrack.slnx
 Database/        SQL scripts run by App/Migrator: the 01-06 baseline (D-195) and later numbered changes;
                  Manual/ (run by hand: SQL Agent jobs, grants), Test/ (test-only seeds) -- see Database/README.md

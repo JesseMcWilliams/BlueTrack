@@ -8,6 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- D-433: the Migrator's script order, compiled in (a project reference would clash with the API's Program). -->
+    <Compile Include="..\Migrator\NumberedScriptOrder.cs" Link="Migrator\NumberedScriptOrder.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />

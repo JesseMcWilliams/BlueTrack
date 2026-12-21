@@ -55,5 +55,4 @@ Self-Hosted: EVD `CyberArkSH`, loaded 2026-10-13. Privilege Cloud: the export CS
 - **Direct Account→Target links**: neither CyberArk source lists remote machines (Privilege Cloud `RemoteMachines` is empty; Self-Hosted has no such property), so the Address-derived links (D-193) are the CyberArk side. The `AccountTargetMap` data feed exists (`App/Api/DataFeeds/FeedColumns.cs:21`); what's missing is a non-CyberArk system to supply it.
 
 ## Process and tooling
-- **Script 100 and the Migrator's order** (found 2026-12-21, D-432): the Migrator uses DbUp's `WithScriptsFromFileSystem` with its default order, which sorts file names as text, so a `100_BlueTrack_*.sql` would run before `11_`. Before adding script 100, order the scripts by their number (and test an upgrade from 99), or keep two-digit names some other way.
 - Playwright E2E has a known recurring flaky-proxy issue, accepted as a limitation (see `Reference_Lessons-Learned.md`).

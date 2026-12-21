@@ -3,7 +3,7 @@
 CyberArk PAM Blueprint progress tracking: a SQL Server warehouse (ETL from CyberArk exports) plus an ASP.NET Core 10 API (Dapper, no ORM) and a Vue 3 + Vite SPA, hosted single-server on IIS. Deploy scripts are PowerShell with `Set-StrictMode -Version Latest`.
 
 ## Folder map
-- `App/Api/`: the Web API. `App/Api.Tests/`: xUnit Unit/Integration/Contract, one project. `App/Web/`: Vue SPA + Vitest. `App/E2E/`: Playwright. `App/Migrator/`: DbUp console app that applies `Database/*.sql` in filename order.
+- `App/Api/`: the Web API. `App/Api.Tests/`: xUnit Unit/Integration/Contract, one project. `App/Web/`: Vue SPA + Vitest. `App/E2E/`: Playwright. `App/Migrator/`: DbUp console app that applies `Database/*.sql` in script-number order (D-433: 99 before 100).
 - `Database/`: numbered SQL scripts; `Database/Test/` holds test-only seeds (never run against a real environment). Script order and purpose: `Database/README.md`.
 - `Database/01_BlueTrack_Baseline_CoreSchema.sql` is over 1,000 lines: grep for the object and read a line range; don't read the whole file.
 - `Deploy/`: `Install-`/`Backup-`/`Restore-BlueTrack.ps1` plus `Modules/`. Details: `Deploy/README.md`.
