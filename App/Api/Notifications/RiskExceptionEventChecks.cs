@@ -122,10 +122,21 @@ public sealed class RiskExceptionEventReader(IDbConnectionFactory connectionFact
             "/exceptions/" + ev.ExceptionKey.ToString(CultureInfo.InvariantCulture));
 
     public static string Name(RiskExceptionEvent ev) => ev.ExceptionID ?? $"exception {ev.ExceptionKey}";
+
+    /// <summary>D-431: the type's recipients plus those limited to one of the exception's Applications.</summary>
+    public static IReadOnlyList<string> WithLimited(IReadOnlyList<string> typeRecipients, IReadOnlyList<LimitedRecipient> limited,
+        IReadOnlyDictionary<long, IReadOnlySet<int>> applications, int exceptionKey)
+    {
+        var recipients = new HashSet<string>(typeRecipients, StringComparer.OrdinalIgnoreCase);
+        if (applications.TryGetValue(exceptionKey, out var apps))
+            foreach (var recipient in limited.Where(r => r.Covers(apps))) recipients.Add(recipient.Email);
+        return recipients.ToList();
+    }
 }
 
 /// <summary>D-430: a Risk Exception requested, or a rejected one resubmitted: to approvers (the type's recipients, target role Approver at first).</summary>
-public sealed class RiskExceptionRequestedCheck(RiskExceptionEventReader reader, AppConfigRepository appConfigRepository, TimeProvider timeProvider) : INotificationCheck
+public sealed class RiskExceptionRequestedCheck(RiskExceptionEventReader reader, NotificationRecipientResolver recipientResolver,
+    ApplicationRecipients applicationRecipients, AppConfigRepository appConfigRepository, TimeProvider timeProvider) : INotificationCheck
 {
     public const string TypeName = "RiskExceptionRequested";
     public string NotificationTypeName => TypeName;
@@ -138,16 +149,22 @@ public sealed class RiskExceptionRequestedCheck(RiskExceptionEventReader reader,
             .ToList();
         if (events.Count == 0) return [];
         var siteUrl = await appConfigRepository.GetSiteUrlAsync();
+        var typeRecipients = await recipientResolver.ResolveAsync(TypeName);
+        var limited = await applicationRecipients.GetAsync();
+        var applications = await applicationRecipients.ForExceptionsAsync(events.Select(e => e.ExceptionKey));
         return events.Select(ev =>
         {
+            // D-431: plus the recipients limited to one of the exception's Applications.
+            var recipients = RiskExceptionEventReader.WithLimited(typeRecipients, limited, applications, ev.ExceptionKey);
+            if (recipients.Count == 0) return null;
             var resubmitted = ev.EventTypeName == "ExceptionEdited";
             var heading = $"BlueTrack: Risk Exception {RiskExceptionEventReader.Name(ev)} {(resubmitted ? "resubmitted" : "requested")}, waiting for approval";
             var email = RiskExceptionEventReader.Email(heading, ev, siteUrl, timeProvider)
                 .Paragraph("An approver who didn't request it can approve or reject it on its page, or on Risk Exceptions > Approval Worklist.")
                 .SeePage(RiskExceptionEventReader.Page(ev), "to approve or reject it");
             return new NotificationCheckResult(heading, email.Text, $"{ev.EventTypeName} event {ev.AuditEventKey}", email.Html,
-                RiskExceptionEventReader.DedupKeyFor(ev.AuditEventKey));
-        }).ToList();
+                RiskExceptionEventReader.DedupKeyFor(ev.AuditEventKey), recipients);
+        }).OfType<NotificationCheckResult>().ToList();
     }
 }
 
@@ -187,7 +204,7 @@ public sealed class RiskExceptionDecidedCheck(RiskExceptionEventReader reader, A
 
 /// <summary>D-430: a Pending Risk Exception edited, which clears its approvals: to the approvers who had approved it and to the type's recipients.</summary>
 public sealed class RiskExceptionEditedCheck(RiskExceptionEventReader reader, NotificationRecipientResolver recipientResolver,
-    AppConfigRepository appConfigRepository, TimeProvider timeProvider) : INotificationCheck
+    ApplicationRecipients applicationRecipients, AppConfigRepository appConfigRepository, TimeProvider timeProvider) : INotificationCheck
 {
     public const string TypeName = "RiskExceptionEdited";
     public string NotificationTypeName => TypeName;
@@ -201,10 +218,12 @@ public sealed class RiskExceptionEditedCheck(RiskExceptionEventReader reader, No
         if (events.Count == 0) return [];
         var siteUrl = await appConfigRepository.GetSiteUrlAsync();
         var typeRecipients = await recipientResolver.ResolveAsync(TypeName);
+        var limited = await applicationRecipients.GetAsync();
+        var applications = await applicationRecipients.ForExceptionsAsync(events.Select(e => e.ExceptionKey));
         var results = new List<NotificationCheckResult>();
         foreach (var ev in events)
         {
-            var recipients = new HashSet<string>(typeRecipients, StringComparer.OrdinalIgnoreCase);
+            var recipients = new HashSet<string>(RiskExceptionEventReader.WithLimited(typeRecipients, limited, applications, ev.ExceptionKey), StringComparer.OrdinalIgnoreCase);
             foreach (var email in await reader.ClearedApproverEmailsAsync(ev.ExceptionKey, ev.AuditEventKey)) recipients.Add(email);
             if (recipients.Count == 0) continue;
 

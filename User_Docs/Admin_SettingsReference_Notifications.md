@@ -179,7 +179,15 @@ Click **Save Schedule** to save the schedule; it is saved separately from the SM
 
 ### Recipients and testing
 
-**Recipients.** Each recipient has an **Email**, an optional **Display Name** and an **Active** flag. Add at least one monitored mailbox, or give each type a target role; with neither, alerts go nowhere.
+**Recipients.** Each recipient has an **Email**, an optional **Display Name** and an **Active** flag. Add at least one monitored mailbox, or give each type a target role; with neither, alerts go nowhere. Click a recipient's email to edit it.
+
+**Recipients for chosen Applications.** On a recipient's page, **Emails this recipient gets** is **Every email** (the default) or **Only emails about these Applications**, with the Applications to choose (hold Ctrl to choose several). A limited recipient gets:
+
+- RiskExceptionRequested and RiskExceptionEdited, for exceptions belonging to their Applications;
+- their own copy of OverdueRiskExceptions, RiskExceptionReminders, RemediationOverdue, SafeAccessPolicyFailing and CpmHealth, listing only their Applications' rows, with "(your Applications)" at the end of the subject, and none on a day they have no rows;
+- none of the other types (failures, sign-in, audit, API keys and so on).
+
+An account belongs to its Safe's Application and to the Application on its progress record; a Risk Exception to its own Application and its account's. Rows with no Application go only to recipients of every email. The **Emails** column on the list shows each recipient's Applications. **Send Test Email** goes to limited recipients too.
 
 **Send Test Email** sends a real message to every active recipient using the saved settings. Use it after every SMTP change. Each test is recorded in the Audit Log as a `ConnectionTest` event, with the authentication method and whether it worked. A failed OAuth2 test says what went wrong, for example "Token endpoint returned invalid_client".
 

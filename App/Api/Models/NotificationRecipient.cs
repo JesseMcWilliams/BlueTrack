@@ -8,12 +8,18 @@ namespace BlueTrack.Api.Models;
 /// wired, never supplies an email claim), so this doesn't derive from
 /// "who holds the Admin role."
 /// </summary>
-public sealed class NotificationRecipient
+public sealed record NotificationRecipient
 {
     public int RecipientKey { get; init; }
     public required string Email { get; init; }
     public string? DisplayName { get; init; }
     public bool IsActive { get; init; }
+
+    /// <summary>D-431: the Applications the recipient is limited to; empty = every email.</summary>
+    public IReadOnlyList<int> ApplicationKeys { get; init; } = [];
+
+    /// <summary>D-431: their names, in the same order.</summary>
+    public IReadOnlyList<string> ApplicationNames { get; init; } = [];
 }
 
 public sealed class SaveNotificationRecipientRequest
@@ -21,4 +27,7 @@ public sealed class SaveNotificationRecipientRequest
     public required string Email { get; init; }
     public string? DisplayName { get; init; }
     public bool IsActive { get; init; }
+
+    /// <summary>D-431: the Applications to limit the recipient to. Empty = every email; left out on an edit = unchanged.</summary>
+    public IReadOnlyList<int>? ApplicationKeys { get; init; }
 }

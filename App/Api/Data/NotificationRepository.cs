@@ -71,17 +71,57 @@ public sealed class NotificationRepository(IDbConnectionFactory connectionFactor
     {
         using var connection = connectionFactory.Create();
         const string sql = "SELECT RecipientKey, Email, DisplayName, IsActive FROM web.notification_recipient ORDER BY Email";
-        var rows = await connection.QueryAsync<NotificationRecipient>(sql);
+        var rows = (await connection.QueryAsync<NotificationRecipient>(sql)).AsList();
+        // D-431: the Applications a recipient is limited to (none: every email).
+        var applications = (await connection.QueryAsync<(int RecipientKey, int ApplicationKey, string ApplicationName)>("""
+                SELECT ra.RecipientKey, ra.ApplicationKey, a.ApplicationName
+                FROM web.notification_recipient_application ra JOIN web.dim_application a ON a.ApplicationKey = ra.ApplicationKey
+                ORDER BY a.ApplicationName
+                """)).ToLookup(r => r.RecipientKey);
+        return rows.Select(r => r with
+        {
+            ApplicationKeys = applications[r.RecipientKey].Select(a => a.ApplicationKey).ToList(),
+            ApplicationNames = applications[r.RecipientKey].Select(a => a.ApplicationName).ToList()
+        }).ToList();
+    }
+
+    /// <summary>D-431: the Applications a recipient can be limited to.</summary>
+    public async Task<IReadOnlyList<(int ApplicationKey, string? ApplicationCode, string ApplicationName)>> GetRecipientApplicationChoicesAsync()
+    {
+        using var connection = connectionFactory.Create();
+        return (await connection.QueryAsync<(int, string?, string)>(
+            "SELECT ApplicationKey, ApplicationCode, ApplicationName FROM web.dim_application ORDER BY ApplicationName, ApplicationKey")).AsList();
+    }
+
+    /// <summary>
+    /// Only the recipients an actual send should go to. D-431: a recipient limited to Applications isn't one of
+    /// them (ApplicationRecipients sends them their own emails), unless <paramref name="includeLimited"/> (the test email).
+    /// </summary>
+    public async Task<IReadOnlyList<string>> GetActiveRecipientEmailsAsync(bool includeLimited = false)
+    {
+        using var connection = connectionFactory.Create();
+        const string sql = """
+            SELECT Email FROM web.notification_recipient r
+            WHERE IsActive = 1
+              AND (@includeLimited = 1 OR NOT EXISTS (SELECT 1 FROM web.notification_recipient_application ra WHERE ra.RecipientKey = r.RecipientKey))
+            ORDER BY Email
+            """;
+        var rows = await connection.QueryAsync<string>(sql, new { includeLimited });
         return rows.AsList();
     }
 
-    /// <summary>Only the recipients an actual send should go to.</summary>
-    public async Task<IReadOnlyList<string>> GetActiveRecipientEmailsAsync()
+    /// <summary>D-431: sets the Applications a recipient is limited to (none: every email).</summary>
+    public async Task SetRecipientApplicationsAsync(int recipientKey, IReadOnlyList<int> applicationKeys)
     {
         using var connection = connectionFactory.Create();
-        const string sql = "SELECT Email FROM web.notification_recipient WHERE IsActive = 1 ORDER BY Email";
-        var rows = await connection.QueryAsync<string>(sql);
-        return rows.AsList();
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync("DELETE FROM web.notification_recipient_application WHERE RecipientKey = @recipientKey", new { recipientKey }, transaction);
+        await connection.ExecuteAsync("""
+            INSERT INTO web.notification_recipient_application (RecipientKey, ApplicationKey)
+            SELECT @recipientKey, ApplicationKey FROM web.dim_application WHERE ApplicationKey = @applicationKey
+            """, applicationKeys.Distinct().Select(applicationKey => new { recipientKey, applicationKey }), transaction);
+        transaction.Commit();
     }
 
     public async Task<int> CreateRecipientAsync(SaveNotificationRecipientRequest request)

@@ -25,7 +25,8 @@ public sealed class OverdueRiskExceptionsCheck(
     NotificationRepository notificationRepository,
     RiskExceptionRepository riskExceptionRepository,
     AppConfigRepository appConfigRepository,
-    TimeProvider timeProvider) : INotificationCheck
+    TimeProvider timeProvider,
+    ApplicationRecipients applicationRecipients) : INotificationCheck
 {
     public const string TypeName = "OverdueRiskExceptions";
     public const int MaxListed = 100;
@@ -47,10 +48,27 @@ public sealed class OverdueRiskExceptionsCheck(
         var siteUrl = await appConfigRepository.GetSiteUrlAsync();
         var results = new List<NotificationCheckResult>();
 
+        var limited = await applicationRecipients.GetAsync();
+        IReadOnlyList<RiskExceptionSummary>? overdue = null;
         if (!await notificationRepository.WasSentAsync(TypeName, dedupKey))
         {
-            var overdue = await riskExceptionRepository.GetOverdueReviewAsync();
+            overdue = await riskExceptionRepository.GetOverdueReviewAsync();
             if (overdue.Count > 0) results.Add(TeamDigest(overdue, todayUtc, siteUrl, dedupKey));
+        }
+
+        // D-431: each recipient limited to Applications gets their Applications' overdue exceptions only.
+        if (limited.Count > 0)
+        {
+            overdue ??= await riskExceptionRepository.GetOverdueReviewAsync();
+            var applications = await applicationRecipients.ForExceptionsAsync(overdue.Select(e => e.ExceptionKey));
+            foreach (var recipient in limited)
+            {
+                var key = ApplicationRecipients.DedupKeyFor(dedupKey, recipient.RecipientKey);
+                var theirs = ApplicationRecipients.RowsFor(recipient, overdue, e => e.ExceptionKey, applications);
+                if (theirs.Count == 0 || await notificationRepository.WasSentAsync(TypeName, key)) continue;
+                var digest = TeamDigest(theirs, todayUtc, siteUrl, key);
+                results.Add(digest with { Subject = digest.Subject + " (your Applications)", Recipients = [recipient.Email] });
+            }
         }
 
         var ownerRows = await riskExceptionRepository.GetOwnerReviewsAsync(schedule.OwnerIncludeAccountExceptions, schedule.OwnerReminderDays);

@@ -453,12 +453,13 @@ async function sendTestEmail() {
       <p v-if="recipientsError" role="alert">{{ recipientsError }}</p>
       <table v-if="recipients.length > 0">
         <thead>
-          <tr><th>{{ t('admin.notifications.email') }}</th><th>{{ t('admin.notifications.displayName') }}</th><th>{{ t('common.active') }}</th><th></th></tr>
+          <tr><th>{{ t('admin.notifications.email') }}</th><th>{{ t('admin.notifications.displayName') }}</th><th>{{ t('admin.notifications.limitedTo') }}</th><th>{{ t('common.active') }}</th><th></th></tr>
         </thead>
         <tbody>
           <tr v-for="recipient in recipients" :key="recipient.recipientKey">
-            <td>{{ recipient.email }}</td>
+            <td><router-link :to="{ name: 'admin-notification-recipient-edit', params: { recipientKey: recipient.recipientKey } }">{{ recipient.email }}</router-link></td>
             <td>{{ recipient.displayName }}</td>
+            <td>{{ recipient.applicationNames?.length ? recipient.applicationNames.join(', ') : t('admin.notifications.everyEmail') }}</td>
             <td>{{ recipient.isActive ? t('admin.notifications.yes') : t('admin.notifications.no') }}</td>
             <td>
               <button type="button" @click="toggleRecipientActive(recipient)">{{ recipient.isActive ? t('admin.notifications.deactivate') : t('admin.notifications.activate') }}</button>

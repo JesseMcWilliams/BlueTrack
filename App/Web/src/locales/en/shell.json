@@ -122,7 +122,8 @@
     "reportsAccountUse": "Logon and Reconcile Accounts",
     "reportsSafeAccess": "Safe Access",
     "reportsSafeAdministrators": "Safe Administrators",
-    "safes": "Safes"
+    "safes": "Safes",
+    "adminNotificationRecipientEdit": "Edit Recipient"
   },
   "userMenu": {
     "account": "Account",
