@@ -193,6 +193,15 @@ async function save() {
         <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.scheduledBackupRetentionLabel') }}</span> <input v-model.number="config.scheduledBackupRetentionDays" type="number" min="1" max="3650" required /></label>
         <small>{{ t('admin.globalApplicationConfiguration.scheduledBackupRetentionHint') }}</small>
       </p>
+      <!-- D-434 -->
+      <p>
+        <label><input v-model="config.verifyScheduledBackups" type="checkbox" data-testid="verify-scheduled-backups" /> {{ t('admin.globalApplicationConfiguration.verifyScheduledBackups') }}</label>
+        <br /><small>{{ t('admin.globalApplicationConfiguration.verifyScheduledBackupsHint') }}</small>
+      </p>
+      <p>
+        <label><input v-model="config.healthEndpointEnabled" type="checkbox" data-testid="health-endpoint-enabled" /> {{ t('admin.globalApplicationConfiguration.healthEndpointEnabled') }}</label>
+        <br /><small>{{ t('admin.globalApplicationConfiguration.healthEndpointHint') }}</small>
+      </p>
       <!-- D-414: the risk algorithm moved to Admin > Risk Score > Algorithm. -->
       <p class="risk-algorithm-moved">
         <i18n-t keypath="admin.globalApplicationConfiguration.riskAlgorithmMoved" scope="global">

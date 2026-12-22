@@ -91,6 +91,7 @@ Built on ASP.NET Core's built-in health checks middleware (`Microsoft.Extensions
 - **SQL Server**: a real, trivial query (`SELECT 1`) through the existing `IDbConnectionFactory` — a real connectivity check, not a stub.
 - **Active Secrets Store backend**: resolve it via the existing `VaultSecretProviderResolver` and confirm a provider implementation exists for whichever backend is active — this does **not** attempt a live secret retrieval (that stays explicitly out of automated scope, same reasoning as `Design_Testing-Strategy.md`'s "Explicitly not automated" section), it only confirms the dispatch succeeds.
 - **Configured identity providers**: confirm at least one provider row is enabled and, for OIDC/SAML specifically, that its required settings fields are actually populated (not a live IdP reachability check — reaching a real IdP over the network is a bigger, separate scope, consistent with this project's existing "real external IdP stays manually verified" stance).
+- **Scheduled Backup** (D-434): Healthy with no backup time set or a recent success; Degraded when the last scheduled backup failed, or when none succeeded for 25 hours (counted from the later of the last success and when the time was set, `ScheduledBackupTimeSetAt`). `ScheduledBackupHealthCheck`, reading `ScheduledBackupStatusReader`; the `BackupMissing` notification uses the same rule.
 - **SIEM Forwarding** (D-234, added later, as was Backup Folder, D-203): Healthy when forwarding is off; Degraded when it's on and the last send failed or the oldest unsent audit row is over 15 minutes old (`SiemForwardingHealthCheck`; reads `web.siem_forwarding_state`, not the collector).
 
 ### 3.3 SQL Server backup status
@@ -141,6 +142,12 @@ Verified: `dotnet test` 247/247 (including new gate/functional coverage in `Admi
 ### 3.5 Scheduled backups (D-200)
 
 A daily backup of the BlueTrack database, run by the API (`App/Api/Backups/ScheduledBackupService.cs`) at `web.app_config.ScheduledBackupTime` (server local time; NULL = off, the default) into `BackupFolder`. It names its files `<database>_scheduled_yyyyMMdd_HHmmss.bak` (UTC) and afterwards deletes this database's scheduled files older than `ScheduledBackupRetentionDays` (`BackupRetention` -- manual files never). Every backup, scheduled or manual, is a `web.backup_run` row (`07_BlueTrack_ScheduledBackups.sql`), listed under **Recent backups** on the Deployment page (`GET /api/admin/deployment/backups`). A failure to clean up doesn't fail the backup; it's noted on the run. The folder must pass `FileAccess:AllowedRoots` (D-197) at run time. Verified: integration test with a real backup of BlueTrackTest (old scheduled file deleted, manual kept, run recorded).
+
+**Verify (D-434).** With `VerifyScheduledBackups` on (Global Application Configuration, off by default), SQL Server runs `RESTORE VERIFYONLY` on the new file (`DeploymentRepository.VerifyBackupAsync`, 600-second timeout) before the clean-up. It reads the whole file again, hence off by default. A file that fails is recorded as a Failed run, so BackupFailed tells of it, and old backups aren't deleted; one that passes notes "Verified with RESTORE VERIFYONLY." on its run.
+
+### 3.7 Status-only health endpoint (D-434)
+
+`GET` or `HEAD /api/health`, anonymous, for load balancers and monitoring: `Healthy` (200) or `Unhealthy` (503), as `text/plain`, `Cache-Control: no-store`, nothing else. Unhealthy means the database can't be read: its one query reads `web.app_config.HealthEndpointEnabled` (5-second timeout), which is also the switch (off: 404). It deliberately doesn't run the checks above, which stay on this signed-in page: a Secrets Store or SIEM problem shouldn't take the server out of a load balancer. IIS already allows anonymous requests to the API application (`BlueTrack.Iis.psm1`); nothing before the controller reads the database for an anonymous GET. Not yet tried against a real load balancer or with SQL Server stopped.
 
 ### 3.6 API starts (D-361)
 

@@ -22,6 +22,7 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
                    auc.RetentionDays, auc.LogReadEvents,
                    CONVERT(varchar(5), ac.DataFeedRunTime, 108) AS DataFeedRunTime, ac.DataFeedRunRetentionDays,
                    CONVERT(varchar(5), ac.ScheduledBackupTime, 108) AS ScheduledBackupTime, ac.ScheduledBackupRetentionDays,
+                   ac.ScheduledBackupTimeSetAt, ac.VerifyScheduledBackups, ac.HealthEndpointEnabled,
                    CONVERT(varchar(5), ac.BusinessHoursStart, 108) AS BusinessHoursStart,
                    CONVERT(varchar(5), ac.BusinessHoursEnd, 108) AS BusinessHoursEnd, ac.BusinessDays,
                    ac.BulkEditMaxAccounts, ac.ExportMaxRows, ac.ApiKeyDefaultLifetimeDays, ac.ApiRateLimitPerMinute, ac.ApiKeyReminderLeadDays, ac.ApiKeyExpiredRetentionDays, ac.ProgressRuleLogDays,
@@ -66,6 +67,14 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
         ServerTextCulture.Set(await connection.QuerySingleOrDefaultAsync<string?>("SELECT FormatCulture FROM web.app_config"));
     }
 
+    /// <summary>D-434: whether the anonymous GET /api/health answers. Its one query is also the health probe.</summary>
+    public async Task<bool> IsHealthEndpointEnabledAsync(CancellationToken cancellationToken = default)
+    {
+        using var connection = connectionFactory.Create();
+        return await connection.QuerySingleAsync<bool>(new CommandDefinition(
+            "SELECT HealthEndpointEnabled FROM web.app_config", commandTimeout: 5, cancellationToken: cancellationToken));
+    }
+
     /// <summary>D-243: the most requests one API key may make in a minute.</summary>
     public async Task<int> GetApiRateLimitPerMinuteAsync()
     {
@@ -102,10 +111,17 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
                 DataFeedRunTime = COALESCE(CAST(@DataFeedRunTime AS time(0)), DataFeedRunTime),
                 DataFeedRunRetentionDays = COALESCE(@DataFeedRunRetentionDays, DataFeedRunRetentionDays),
                 -- D-200: null = unchanged, '' = off.
+                -- D-434: when the time is set or changed (the old value is read here, before this UPDATE applies).
+                ScheduledBackupTimeSetAt = CASE WHEN @ScheduledBackupTime IS NULL THEN ScheduledBackupTimeSetAt
+                                                WHEN @ScheduledBackupTime = '' THEN NULL
+                                                WHEN ScheduledBackupTime IS NULL OR ScheduledBackupTime <> CAST(@ScheduledBackupTime AS time(0)) THEN SYSUTCDATETIME()
+                                                ELSE ScheduledBackupTimeSetAt END,
                 ScheduledBackupTime = CASE WHEN @ScheduledBackupTime IS NULL THEN ScheduledBackupTime
                                            WHEN @ScheduledBackupTime = '' THEN NULL
                                            ELSE CAST(@ScheduledBackupTime AS time(0)) END,
                 ScheduledBackupRetentionDays = COALESCE(@ScheduledBackupRetentionDays, ScheduledBackupRetentionDays),
+                VerifyScheduledBackups = COALESCE(@VerifyScheduledBackups, VerifyScheduledBackups),   -- D-434
+                HealthEndpointEnabled = COALESCE(@HealthEndpointEnabled, HealthEndpointEnabled),   -- D-434
                 BusinessHoursStart = COALESCE(CAST(@BusinessHoursStart AS time(0)), BusinessHoursStart),
                 BusinessHoursEnd = COALESCE(CAST(@BusinessHoursEnd AS time(0)), BusinessHoursEnd),
                 BusinessDays = COALESCE(@BusinessDays, BusinessDays),
@@ -147,6 +163,8 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
             request.DataFeedRunRetentionDays,
             request.ScheduledBackupTime,
             request.ScheduledBackupRetentionDays,
+            request.VerifyScheduledBackups,
+            request.HealthEndpointEnabled,
             request.BusinessHoursStart,
             request.BusinessHoursEnd,
             request.BusinessDays,

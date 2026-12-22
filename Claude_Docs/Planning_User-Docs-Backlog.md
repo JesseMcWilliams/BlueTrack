@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-21 | Status-only health endpoint `/api/health`; Scheduled Backup health check; BackupMissing email; Verify each scheduled backup (D-434) | Admin_SettingsReference.md (Backups, new Monitoring rows): done; Admin_SettingsReference_Data.md (health checks): done; Admin_SettingsReference_Notifications.md (BackupMissing): done; Admin_OperationsGuide.md (load balancer): done; release notes: done |
 | 2026-12-21 | Notification webhooks: Microsoft Teams, Slack or JSON, each posting the types it picks; the URL is a stored credential (D-432) | Admin_SettingsReference_Notifications.md (Webhooks): done; release notes: done |
 | 2026-12-21 | A notification recipient can be limited to chosen Applications: only Application-related emails, with only those Applications' rows (D-431) | Admin_SettingsReference_Notifications.md (Recipients and testing): done; release notes: done |
 | 2026-12-21 | Eight notification types (off until turned on): DataFeedFailed, BackupFailed, AdDiscoveryFailed, RiskExceptionRequested, RiskExceptionDecided, RiskExceptionEdited, RemediationOverdue, SafeAccessPolicyFailing (D-430) | Admin_SettingsReference_Notifications.md (Notification Types): done; User_Approver.md, User_Analyst.md: done; release notes: done |

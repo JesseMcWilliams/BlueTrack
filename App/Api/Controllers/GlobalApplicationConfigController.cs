@@ -250,6 +250,8 @@ public sealed class GlobalApplicationConfigController(
         TrackIfSent("RunLogRetentionDays", before.RunLogRetentionDays.ToString(), request.RunLogRetentionDays?.ToString());   // D-393
         TrackIfSent("SiteUrl", before.SiteUrl ?? "", request.SiteUrl);   // D-224
         TrackIfSent("FormatCulture", before.FormatCulture, request.FormatCulture);   // D-294
+        TrackIfSent("VerifyScheduledBackups", before.VerifyScheduledBackups.ToString(), request.VerifyScheduledBackups?.ToString());   // D-434
+        TrackIfSent("HealthEndpointEnabled", before.HealthEndpointEnabled.ToString(), request.HealthEndpointEnabled?.ToString());   // D-434
         static string? Pattern(string? mode, string? value) => mode is null ? null : mode == "Off" ? "Off" : $"{mode}: {value}";
         TrackIfSent("SafeDecomPattern", Pattern(before.SafeDecomMode, before.SafeDecomValue), Pattern(request.SafeDecomMode, request.SafeDecomValue));
         TrackIfSent("AccountDecomPattern", Pattern(before.AccountDecomMode, before.AccountDecomValue), Pattern(request.AccountDecomMode, request.AccountDecomValue));

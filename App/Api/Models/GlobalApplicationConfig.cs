@@ -62,6 +62,15 @@ public sealed class GlobalApplicationConfig
 
     /// <summary>D-200: scheduled backup files older than this are deleted after each scheduled backup.</summary>
     public int ScheduledBackupRetentionDays { get; init; }
+
+    /// <summary>D-434: when ScheduledBackupTime was last set (UTC); a backup missing for 25 hours is counted from here at most.</summary>
+    public DateTime? ScheduledBackupTimeSetAt { get; init; }
+
+    /// <summary>D-434: RESTORE VERIFYONLY after each scheduled backup.</summary>
+    public bool VerifyScheduledBackups { get; init; }
+
+    /// <summary>D-434: the anonymous status-only GET /api/health.</summary>
+    public bool HealthEndpointEnabled { get; init; }
     public required string BusinessHoursStart { get; init; }
     public required string BusinessHoursEnd { get; init; }
     public required string BusinessDays { get; init; }
@@ -155,6 +164,12 @@ public sealed class SaveGlobalApplicationConfigRequest
 
     /// <summary>D-200: null = unchanged.</summary>
     public int? ScheduledBackupRetentionDays { get; init; }
+
+    /// <summary>D-434: null = unchanged.</summary>
+    public bool? VerifyScheduledBackups { get; init; }
+
+    /// <summary>D-434: null = unchanged.</summary>
+    public bool? HealthEndpointEnabled { get; init; }
 
     public string? BusinessHoursStart { get; init; }
     public string? BusinessHoursEnd { get; init; }
