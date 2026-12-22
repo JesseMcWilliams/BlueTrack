@@ -110,7 +110,7 @@ These settings belong to **Admin > Data Sources** but are set here.
 
 | Setting | What it does | Default | Recommended | Why |
 |---|---|---|---|---|
-| Nightly run time | When every enabled data feed runs each day, server-local time (24-hour HH:mm). | 04:00 | 04:00 | It runs after the 02:00 Import and Load job, so feeds work on fresh CyberArk data. Keep it after that job finishes. |
+| Nightly run time | When every enabled data feed without its own times runs each day, server-local time (24-hour HH:mm). A feed's page can give it its own times and days (**When it runs**). Old run history and old DNA imports are purged at this time. | 04:00 | 04:00 | It runs after the 02:00 Import and Load job, so feeds work on fresh CyberArk data. Keep it after that job finishes. |
 | Keep run history (days) | How long data feed run history is kept. Allowed: 1 to 365. | 15 | 30 | A month of history makes it easier to see when a feed started failing. Shorten it only if the history grows large. |
 | Business hours start / end | The hours in which **Run now** and **Run all** ask for confirmation first. The end must be later than the start; overnight windows aren't supported. | 07:00 to 18:00 | Your team's working hours | An import changes data people are working with, so a prompt during working hours prevents surprises. |
 | Business days | The days the business hours apply to. | Mon to Fri | Your team's working days | Same reason as business hours. |

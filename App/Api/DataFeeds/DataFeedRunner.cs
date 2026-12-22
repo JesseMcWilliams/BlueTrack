@@ -62,13 +62,18 @@ public sealed class DataFeedRunner(
         return true;
     }
 
-    /// <summary>The nightly run: every enabled feed, attributed to the system user; waits for a Run now in progress to finish.</summary>
-    public async Task RunScheduledAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// A scheduled run: the given feeds (D-435: those that fell due), or every
+    /// enabled feed when null, attributed to the system user. A feed disabled
+    /// since it fell due is skipped. Waits for a run in progress to finish, so
+    /// a feed that falls due meanwhile is queued, not missed.
+    /// </summary>
+    public async Task RunScheduledAsync(IReadOnlyCollection<int>? dataFeedKeys, CancellationToken cancellationToken)
     {
         await gate.WaitAsync(cancellationToken);
         try
         {
-            await RunFeedsAsync(null, TriggerSchedule, userKey: null, cancellationToken);
+            await RunFeedsAsync(dataFeedKeys, TriggerSchedule, userKey: null, cancellationToken);
         }
         finally
         {
@@ -85,9 +90,11 @@ public sealed class DataFeedRunner(
         // Scheduled runs: the system user. Run now: the user who clicked.
         var attributedUserKey = userKey ?? await repository.GetSystemUserKeyAsync();
 
+        // Run now may run a disabled feed by name; the schedule never does.
         var feeds = dataFeedKeys is null
             ? await repository.GetEnabledAsync()
-            : (await repository.GetAllAsync()).Where(f => dataFeedKeys.Contains(f.DataFeedKey)).ToList();
+            : (triggerType == TriggerSchedule ? await repository.GetEnabledAsync() : await repository.GetAllAsync())
+                .Where(f => dataFeedKeys.Contains(f.DataFeedKey)).ToList();
 
         foreach (var feed in feeds)
         {

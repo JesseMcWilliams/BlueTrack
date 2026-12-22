@@ -149,6 +149,63 @@ public class DataFeedsControllerTests : IClassFixture<BlueTrackWebApplicationFac
     }
 
     [Fact]
+    public async Task FeedSchedule_IsValidated_SavedNormalized_AndShownWithItsNextRun()
+    {
+        // D-435: a feed's own run times and days.
+        var client = Client("TestUser.Admin");
+        var folder = Directory.CreateTempSubdirectory("BlueTrackFeedContract_").FullName;
+        var name = $"ContractTestFeed_{Guid.NewGuid():N}";
+
+        // The edit page shows the default time and warns of business hours.
+        var schedule = (await client.GetFromJsonAsync<JsonObject>("/api/admin/data-feeds/options"))!["schedule"]!;
+        Assert.Matches(@"^\d\d:\d\d$", schedule["defaultRunTime"]!.GetValue<string>());
+        Assert.NotNull(schedule["businessDays"]);
+
+        var bad = await client.PostAsJsonAsync("/api/admin/data-feeds", new
+        {
+            displayName = name, feedType = "SafeAssignments", folderPath = folder, fileNamePattern = "*.csv",
+            isEnabled = false, displayOrder = 900, scheduleTimes = "04:00,25:00", scheduleDays = ""
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        var detail = (await bad.Content.ReadFromJsonAsync<JsonObject>())!["detail"]!.GetValue<string>();
+        Assert.Contains("Run times must be", detail);
+        Assert.Contains("at least one day", detail);
+
+        // Disabled, so the schedule can't run it while the tests do.
+        var created = await client.PostAsJsonAsync("/api/admin/data-feeds", new
+        {
+            displayName = name, feedType = "SafeAssignments", folderPath = folder, fileNamePattern = "*.csv",
+            isEnabled = false, displayOrder = 900, scheduleTimes = " 13:00,04:00, 04:00", scheduleDays = "fri,Mon,Sun"
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var key = (await created.Content.ReadFromJsonAsync<KeyResponse>())!.DataFeedKey;
+        try
+        {
+            var feed = (await client.GetFromJsonAsync<JsonObject>($"/api/admin/data-feeds/{key}"))!;
+            Assert.Equal("04:00,13:00", feed["scheduleTimes"]!.GetValue<string>());
+            Assert.Equal("Mon,Fri,Sun", feed["scheduleDays"]!.GetValue<string>());
+
+            // Back to the default: no times, every day (all seven days are stored as none).
+            var reset = await client.PutAsJsonAsync($"/api/admin/data-feeds/{key}", new
+            {
+                displayName = name, feedType = "SafeAssignments", folderPath = folder, fileNamePattern = "*.csv",
+                isEnabled = false, displayOrder = 900, scheduleTimes = (string?)null, scheduleDays = "Mon,Tue,Wed,Thu,Fri,Sat,Sun"
+            });
+            Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+            var listed = (await client.GetFromJsonAsync<JsonArray>("/api/admin/data-feeds"))!
+                .Single(f => f!["dataFeedKey"]!.GetValue<int>() == key)!;
+            Assert.Null(listed["scheduleTimes"]);
+            Assert.Null(listed["scheduleDays"]);
+            Assert.Null(listed["nextRun"]);   // disabled
+        }
+        finally
+        {
+            await client.DeleteAsync($"/api/admin/data-feeds/{key}");
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task GlobalConfig_RejectsInvalidScheduleSettings_AndSavesValidOnes()
     {
         var client = Client("TestUser.Admin");

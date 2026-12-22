@@ -37,6 +37,9 @@ const feed = {
   importMappingProfileName: null,
   isEnabled: true,
   displayOrder: 1,
+  scheduleTimes: '04:00,13:30',
+  scheduleDays: 'Mon,Wed',
+  nextRun: '2026-10-12T04:00:00',
   lastRun: { outcome: 'CompletedWithErrors', startedAt: '2026-10-09T04:00:00', summary: '3 assigned, 1 errors' }
 }
 
@@ -72,7 +75,7 @@ describe('DataSources.vue', () => {
     vi.restoreAllMocks()
   })
 
-  it('lists feeds with their last run and the next nightly run', async () => {
+  it('lists feeds with their schedule, last run and the next scheduled run', async () => {
     routeFetch({
       'GET /api/admin/data-feeds': jsonResponse([feed]),
       'GET /api/admin/data-feeds/status': jsonResponse(status()),
@@ -86,7 +89,9 @@ describe('DataSources.vue', () => {
     expect(wrapper.text()).toContain('Safe → application assignments')
     expect(wrapper.text()).toContain('CompletedWithErrors')
     expect(wrapper.text()).toContain('3 assigned, 1 errors')
-    expect(wrapper.text()).toContain('Next nightly run')
+    expect(wrapper.text()).toContain('Next scheduled run')
+    expect(wrapper.text()).toContain('04:00, 13:30 · Mon, Wed')   // D-435
+    expect(wrapper.text()).toContain('Next: ')
     expect(wrapper.text()).toContain('Privilege Cloud: on, from D:\\Exports')
     expect(wrapper.text()).toContain('Self-Hosted: off')
   })

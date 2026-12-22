@@ -53,15 +53,34 @@ public sealed class DataFeedsController(
         ["TargetInventory", "AccessGroupInventory", "AccessGroupTargetMap", "AccountAccessGroupMembership", "AccountTargetMap"];
 
     [HttpGet]
-    public async Task<IActionResult> GetAll() => Ok(await repository.GetAllAsync());
+    public async Task<IActionResult> GetAll()
+    {
+        var feeds = await repository.GetAllAsync();
+        var config = await appConfigRepository.GetAsync();
+        var now = timeProvider.GetLocalNow().DateTime;
+        foreach (var feed in feeds.Where(f => f.IsEnabled))
+        {
+            feed.NextRun = NextRunOf(feed, config.DataFeedRunTime, now);   // D-435
+        }
+        return Ok(feeds);
+    }
 
-    /// <summary>The choices for the edit page: feed types, and the mapping profiles of each.</summary>
+    private static DateTime? NextRunOf(DataFeedSummary feed, string? defaultRunTime, DateTime now) =>
+        FeedSchedule.NextFeedRun(now, FeedSchedule.EffectiveTimes(feed.ScheduleTimes, defaultRunTime), FeedSchedule.TryParseDays(feed.ScheduleDays));
+
+    /// <summary>
+    /// The choices for the edit page: feed types, and the mapping profiles of
+    /// each; D-435: the default run time and the business hours, so the page
+    /// can show the one and warn of a time inside the other.
+    /// </summary>
     [HttpGet("options")]
     public async Task<IActionResult> GetOptions()
     {
         var profiles = await mappingProfileRepository.GetAllAsync();
+        var config = await appConfigRepository.GetAsync();
         return Ok(new
         {
+            Schedule = new { DefaultRunTime = config.DataFeedRunTime, config.BusinessHoursStart, config.BusinessHoursEnd, config.BusinessDays },
             SourceSystems = await repository.GetFeedSourceSystemsAsync(),   // D-212
             FeedTypes = FeedTypes.Select(t => new
             {
@@ -81,12 +100,15 @@ public sealed class DataFeedsController(
         var config = await appConfigRepository.GetAsync();
         var now = timeProvider.GetLocalNow().DateTime;
         FeedSchedule.TryParseTime(config.DataFeedRunTime, out var runTime);
+        // D-435: the soonest run of any enabled feed; with none enabled, the global run time.
+        var nextFeedRun = (await repository.GetEnabledAsync())
+            .Select(f => NextRunOf(f, config.DataFeedRunTime, now)).Where(d => d is not null).Min();
         return Ok(new DataFeedStatus
         {
             IsRunning = runner.IsRunning,
             RunningFeed = runner.RunningFeed,
             WithinBusinessHours = FeedSchedule.IsWithinBusinessHours(now, config.BusinessHoursStart, config.BusinessHoursEnd, config.BusinessDays),
-            NextScheduledRun = FeedSchedule.NextRun(now, runTime)
+            NextScheduledRun = nextFeedRun ?? FeedSchedule.NextRun(now, runTime)
         });
     }
 
@@ -132,6 +154,8 @@ public sealed class DataFeedsController(
         Track("DisplayOrder", before.DisplayOrder.ToString(), request.DisplayOrder.ToString());
         Track("SourceSystemKey", before.SourceSystemKey?.ToString(), request.SourceSystemKey?.ToString());
         Track("SkipGroupRows", before.SkipGroupRows.ToString(), request.SkipGroupRows.ToString());
+        Track("ScheduleTimes", before.ScheduleTimes, FeedSchedule.NormalizeTimes(request.ScheduleTimes));   // D-435
+        Track("ScheduleDays", before.ScheduleDays, FeedSchedule.NormalizeDays(request.ScheduleDays));
         if (changes.Count > 0)
         {
             await auditLogger.LogAsync("FieldEdit", user.UserKey, "data_feed", dataFeedKey.ToString(), fieldChanges: changes);
@@ -332,6 +356,7 @@ public sealed class DataFeedsController(
             errors.Add("Only an account inventory feed has a source system.");
         }
         if (request.SkipGroupRows && request.FeedType != AccountInventoryFeedType) errors.Add("Only an account inventory feed can skip group rows.");   // D-237
+        errors.AddRange(FeedSchedule.ValidateFeedSchedule(request.ScheduleTimes, request.ScheduleDays));   // D-435
 
         if (request.ImportMappingProfileKey is { } profileKey)
         {

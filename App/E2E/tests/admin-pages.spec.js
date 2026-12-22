@@ -717,7 +717,7 @@ test.describe('Data Sources admin page (D-181)', () => {
       await page.getByLabel('Folder path:').fill(folder)
       await page.getByLabel('File name pattern:').fill('safes_{yyyy-MM-dd}.csv')
       await page.getByLabel('Run order:').fill('950')
-      await page.getByLabel('Enabled (runs nightly)').uncheck()
+      await page.getByLabel('Enabled (runs on its schedule)').uncheck()
 
       await page.getByRole('button', { name: 'Test', exact: true }).click()
       await expect(page.getByText(/no file matches 'safes_\d{4}-\d\d-\d\d\.csv' today/)).toBeVisible()
@@ -738,8 +738,14 @@ test.describe('Data Sources admin page (D-181)', () => {
       await expect(page.getByLabel('Folder path:')).toHaveValue(folder)
       await expect(page.getByText("This feed hasn't run yet.")).toBeVisible()
       await page.getByLabel('Run order:').fill('951')
+      // D-435: its own time, not on Sundays (the feed is disabled, so it never runs).
+      await page.getByLabel('At its own times').check()
+      await page.getByLabel('Time 1:').fill('13:30')
+      await page.getByLabel('Sun', { exact: true }).uncheck()
       await page.locator('form button[type="submit"]').click()
-      await expect(page.locator('tbody tr', { hasText: feedName })).toContainText('951')
+      const saved = page.locator('tbody tr', { hasText: feedName })
+      await expect(saved).toContainText('951')
+      await expect(saved).toContainText('13:30 · Mon, Tue, Wed, Thu, Fri, Sat')
 
       await page.locator('tbody tr', { hasText: feedName }).getByRole('button', { name: 'Delete' }).click()
       await confirmDelete(page)

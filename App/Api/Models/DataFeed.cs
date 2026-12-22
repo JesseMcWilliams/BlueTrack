@@ -21,8 +21,17 @@ public sealed class DataFeedSummary
     public string? SourceSystemName { get; init; }
     /// <summary>D-237: AccountInventory feeds only -- skip rows whose UserName is a group ("*... group*").</summary>
     public bool SkipGroupRows { get; init; }
+    /// <summary>D-435: the feed's own run times ("04:00,13:00"); null = DataFeedRunTime.</summary>
+    public string? ScheduleTimes { get; init; }
+    /// <summary>D-435: the days it runs ("Mon,Wed,Fri"); null = every day.</summary>
+    public string? ScheduleDays { get; init; }
+    /// <summary>D-435: when the schedule next runs it; null when the feed is disabled. Set by the list endpoint.</summary>
+    public DateTime? NextRun { get; set; }
     public DataFeedRunSummary? LastRun { get; set; }
 }
+
+/// <summary>D-435: what the background service needs to know whether a feed is due.</summary>
+public sealed record FeedScheduleRow(int DataFeedKey, string? ScheduleTimes, string? ScheduleDays);
 
 public sealed class SaveDataFeedRequest
 {
@@ -37,6 +46,10 @@ public sealed class SaveDataFeedRequest
     public int? SourceSystemKey { get; init; }
     /// <summary>D-237: only for an AccountInventory feed.</summary>
     public bool SkipGroupRows { get; init; }
+    /// <summary>D-435: "HH:mm" times, comma-separated; null or blank = DataFeedRunTime.</summary>
+    public string? ScheduleTimes { get; init; }
+    /// <summary>D-435: day names, comma-separated; null = every day. Blank (no day chosen) is refused.</summary>
+    public string? ScheduleDays { get; init; }
 }
 
 /// <summary>D-212: a dim_source_system row an AccountInventory feed can use.</summary>

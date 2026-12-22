@@ -67,6 +67,71 @@ public class DataFeedScheduleTests
     }
 
     [Fact]
+    public void FeedTimesAndDays_AreParsedAndNormalized()
+    {
+        // D-435
+        Assert.Equal([new TimeOnly(4, 0), new TimeOnly(13, 30)], FeedSchedule.TryParseTimes("13:30, 04:00,04:00"));
+        Assert.Null(FeedSchedule.TryParseTimes("04:00,4pm"));
+        Assert.Null(FeedSchedule.TryParseTimes(" , "));
+        Assert.Equal("04:00,13:30", FeedSchedule.NormalizeTimes("13:30,04:00"));
+        Assert.Null(FeedSchedule.NormalizeTimes(null));
+        Assert.Equal("Mon,Fri,Sun", FeedSchedule.NormalizeDays("sun,fri,Mon"));
+        Assert.Null(FeedSchedule.NormalizeDays("Sun,Mon,Tue,Wed,Thu,Fri,Sat"));   // every day
+        Assert.Null(FeedSchedule.NormalizeDays(null));
+    }
+
+    [Fact]
+    public void ValidateFeedSchedule_ReportsBadTimesAndDays()
+    {
+        Assert.Empty(FeedSchedule.ValidateFeedSchedule(null, null));
+        Assert.Empty(FeedSchedule.ValidateFeedSchedule("04:00,13:00", "Mon,Fri"));
+        Assert.Single(FeedSchedule.ValidateFeedSchedule("04:00,24:00", null));
+        Assert.Single(FeedSchedule.ValidateFeedSchedule(null, "Mon,Funday"));
+        Assert.Single(FeedSchedule.ValidateFeedSchedule(null, ""));   // no day chosen
+        var tooMany = string.Join(",", Enumerable.Range(0, 25).Select(i => $"{i % 24:00}:{i / 24:00}"));
+        Assert.Contains(FeedSchedule.ValidateFeedSchedule(tooMany, null), e => e.Contains("at most"));
+    }
+
+    [Fact]
+    public void FeedFellDue_ChecksEachTimeAndTheDay()
+    {
+        var friday = new DateTime(2026, 10, 9);
+        IReadOnlyList<TimeOnly> times = [new TimeOnly(4, 0), new TimeOnly(13, 0)];
+        Assert.True(FeedSchedule.FeedFellDue(friday.AddHours(12).AddMinutes(59), friday.AddHours(13), times, null));
+        Assert.False(FeedSchedule.FeedFellDue(friday.AddHours(13), friday.AddHours(13).AddMinutes(1), times, null));
+        // Not on a Friday.
+        var monday = FeedSchedule.TryParseDays("Mon");
+        Assert.False(FeedSchedule.FeedFellDue(friday.AddHours(12).AddMinutes(59), friday.AddHours(13), times, monday));
+        // A window held open over a weekend (a long run) still finds Monday's 04:00.
+        Assert.True(FeedSchedule.FeedFellDue(friday.AddHours(14), friday.AddDays(3).AddHours(5), times, monday));
+        Assert.False(FeedSchedule.FeedFellDue(friday.AddHours(14), friday.AddDays(2).AddHours(23), times, monday));
+    }
+
+    [Fact]
+    public void NextFeedRun_IsTheSoonestTimeOnARunDay()
+    {
+        var friday = new DateTime(2026, 10, 9);
+        IReadOnlyList<TimeOnly> times = [new TimeOnly(4, 0), new TimeOnly(13, 0)];
+        Assert.Equal(friday.AddHours(13), FeedSchedule.NextFeedRun(friday.AddHours(5), times, null));
+        Assert.Equal(friday.AddDays(3).AddHours(4), FeedSchedule.NextFeedRun(friday.AddHours(14), times, FeedSchedule.TryParseDays("Mon,Wed")));
+        Assert.Equal(friday.AddDays(7).AddHours(4), FeedSchedule.NextFeedRun(friday.AddHours(14), times, FeedSchedule.TryParseDays("Fri")));
+        Assert.Null(FeedSchedule.NextFeedRun(friday, [], null));
+    }
+
+    [Fact]
+    public void DueFeedKeys_UsesEachFeedsScheduleOrTheDefault_InRunOrder()
+    {
+        var friday = new DateTime(2026, 10, 9);
+        static BlueTrack.Api.Models.FeedScheduleRow Feed(int key, string? times, string? days) => new(key, times, days);
+        var feeds = new[] { Feed(1, null, null), Feed(2, "04:00,13:00", null), Feed(3, "13:00", "Mon"), Feed(4, null, "Mon") };
+        // 04:00 on a Friday: the default feed and feed 2; not feed 4 (Mondays only).
+        Assert.Equal([1, 2], DataFeedBackgroundService.DueFeedKeys(feeds, "04:00", friday.AddHours(3).AddMinutes(59), friday.AddHours(4)));
+        // 13:00: only feed 2 (feed 3 runs on Mondays).
+        Assert.Equal([2], DataFeedBackgroundService.DueFeedKeys(feeds, "04:00", friday.AddHours(12).AddMinutes(59), friday.AddHours(13)));
+        Assert.Empty(DataFeedBackgroundService.DueFeedKeys(feeds, "04:00", friday.AddHours(13), friday.AddHours(13).AddMinutes(1)));
+    }
+
+    [Fact]
     public void Validate_ReportsEachBadSetting_AndSkipsNulls()
     {
         Assert.Empty(FeedSchedule.Validate(null, null, null, null, null));
