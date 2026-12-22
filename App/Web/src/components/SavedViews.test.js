@@ -22,11 +22,11 @@ function mockApi(defaultViewKey = null) {
   })
 }
 
-async function mountAt(path, permissions = []) {
+async function mountAt(path, permissions = [], props = {}) {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/safes', name: 'safes', component: { template: '<div />' } }] })
   await router.push(path)
   useRightsStore().permissionNames = permissions
-  const wrapper = mount(SavedViews, { props: { list: 'safes' }, global: { plugins: [router] } })
+  const wrapper = mount(SavedViews, { props: { list: 'safes', ...props }, global: { plugins: [router] } })
   await flushPromises()
   return { wrapper, router }
 }
@@ -61,7 +61,7 @@ describe('SavedViews.vue', () => {
     await wrapper.find('form input[type="text"]').setValue(' Web safes ')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
-    expect(calls.find(c => c.method === 'POST').body).toEqual({ list: 'safes', name: 'Web safes', query: { search: ['web'] }, isShared: false })
+    expect(calls.find(c => c.method === 'POST').body).toEqual({ list: 'safes', name: 'Web safes', query: { search: ['web'] }, columns: null, isShared: false })
     expect(wrapper.text()).toContain('Saved view "Web safes".')
   })
 
@@ -95,5 +95,25 @@ describe('SavedViews.vue', () => {
     await button(wrapper, 'Delete').trigger('click')
     await flushPromises()
     expect(calls.find(c => c.method === 'DELETE').url).toBe('/api/saved-views/4')
+  })
+
+  // D-441
+  it('saves the columns shown with a view, and choosing a view with columns asks the page to show them', async () => {
+    mockApi()
+    const { wrapper } = await mountAt('/safes?search=web', [], { columns: ['safeName', 'accountCount'] })
+    await button(wrapper, 'Save as new view...').trigger('click')
+    await wrapper.find('form input[type="text"]').setValue('Narrow')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(calls.find(c => c.method === 'POST').body.columns).toEqual(['safeName', 'accountCount'])
+
+    team.columns = ['safeName', 'source']
+    try {
+      await wrapper.vm.$nextTick()
+      await wrapper.find('select').setValue('9')
+      expect(wrapper.emitted('apply-columns')).toEqual([[['safeName', 'source']]])
+    } finally {
+      team.columns = null
+    }
   })
 })

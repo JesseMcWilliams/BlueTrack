@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { useThemeStore } from './theme'
 import { usePageSizeStore } from './pageSize'
+import { useListColumnsStore } from './listColumns'
 import { useLocaleStore } from './locale'
 import { t } from '../i18n'
 
@@ -86,6 +87,7 @@ export const useRightsStore = defineStore('rights', {
         this.loaded = true
         useThemeStore().loadFromServer(data.preferences)
         usePageSizeStore().loadFromServer(data.preferences)
+        useListColumnsStore().loadFromServer(data.preferences)   // D-441
         useLocaleStore().loadFromServer(data.preferences)
       } catch (err) {
         this.error = err.message

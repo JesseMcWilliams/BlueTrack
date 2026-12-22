@@ -12,6 +12,13 @@
     "clear": "Clear filters",
     "loadFailed": "Couldn't load the filter choices: {error}"
   },
+  "columnChooser": {
+    "summary": "Columns",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "reset": "Show every column",
+    "note": "Your choice is kept for you on this list. Exports always have every column."
+  },
   "savedViews": {
     "heading": "Saved views",
     "label": "View:",

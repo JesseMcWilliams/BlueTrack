@@ -24,6 +24,8 @@ import { useI18n } from 'vue-i18n'
 import EmptyListMessage from '../components/EmptyListMessage.vue'
 import ScopeFilters from '../components/ScopeFilters.vue'
 import SavedViews from '../components/SavedViews.vue'
+import ColumnChooser from '../components/ColumnChooser.vue'
+import { useListColumns } from '../composables/useListColumns'
 import { emptyScope, readScope, scopeQuery, appendScope, isScopeEmpty } from '../utils/scopeFilter'
 
 const { t } = useI18n()
@@ -249,6 +251,12 @@ const columns = [
   { field: 'riskScoreBandName', labelKey: 'pages.accountProgressList.colRiskBand' }
 ]
 
+// D-441: the columns the user chose for this list (the first, the record's name, always shows first); exports keep every column.
+const listColumns = useListColumns('accounts', [
+  ...columns.map(c => ({ key: c.field, labelKey: c.labelKey, sortable: true })),
+])
+const { visibleColumns } = listColumns
+
 function sortIndicator(field) {
   const idx = sortColumns.value.findIndex(s => s.field === field)
   if (idx === -1) return ''
@@ -448,7 +456,8 @@ watch(() => route.query, async (query) => {
   <div>
     <h1>{{ t('pages.accountProgressList.title') }}</h1>
     <!-- D-440: saved views of this list. -->
-    <SavedViews list="accounts" />
+    <SavedViews list="accounts" :columns="listColumns.visible.value" @apply-columns="listColumns.setColumns" />
+    <ColumnChooser :columns="listColumns" />
     <div class="filter-row">
       <label class="field-label"><span class="field-label-text">{{ t('pages.accountProgressList.search') }}</span> <input v-model="searchFilter" type="search" :placeholder="t('pages.accountProgressList.searchPlaceholder')" /></label>
       <label class="field-label"><span class="field-label-text">{{ t('pages.accountProgressList.stage') }}</span>
@@ -560,10 +569,12 @@ watch(() => route.query, async (query) => {
       <thead>
         <tr>
           <th v-if="selection.enabled"><span class="visually-hidden">{{ t('pages.accountProgressList.selected') }}</span></th>
-          <th v-for="col in columns" :key="col.field" :aria-sort="ariaSortFor(col.field)">
-            <button type="button" @click="toggleSort(col.field, $event)">
-              {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.field) }}</span>
+          <!-- D-441: the columns the user chose, in their order (ColumnChooser). -->
+          <th v-for="col in visibleColumns" :key="col.key" :aria-sort="col.sortable ? ariaSortFor(col.key) : undefined">
+            <button v-if="col.sortable" type="button" @click="toggleSort(col.key, $event)">
+              {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.key) }}</span>
             </button>
+            <template v-else>{{ t(col.labelKey) }}</template>
           </th>
         </tr>
       </thead>
@@ -573,37 +584,39 @@ watch(() => route.query, async (query) => {
             <td v-if="selection.enabled">
               <input type="checkbox" :checked="selection.isSelected(account.accountKey)" :aria-label="account.address ? t('pages.accountProgressList.selectRowOn', { name: account.userName || account.accountName, address: account.address }) : t('pages.accountProgressList.selectRow', { name: account.userName || account.accountName })" @change="selection.toggle(account.accountKey)" />
             </td>
-            <td>
-              <!-- D-191: an account with no username links by its account name, so it can always be opened. -->
-              <router-link :to="{ name: 'account-progress-detail', params: { accountKey: account.accountKey } }">{{ account.userName || account.accountName }}</router-link>
-              <span v-if="!account.userName" class="no-username">{{ ' ' + t('pages.accountProgressList.noUsername') }}</span>
-              <span v-if="decomNote(account)" class="decom-marker" :title="decomNote(account)"><span aria-hidden="true">⚠</span><span class="visually-hidden">{{ t('pages.accountProgressList.flaggedForDeletion', { note: decomNote(account) }) }}</span></span>
-              <span v-if="account.isDeleted" class="deleted-badge" :title="deletedNote(account)">{{ t('pages.accountProgressList.deleted') }}<span class="visually-hidden">{{ t('pages.accountProgressList.deletedHidden', { note: deletedNote(account) }) }}</span></span>
-              <span v-if="isFeedAccount(account)" class="source-badge">{{ t('pages.accountProgressList.fromSource', { source: account.sourceSystemName }) }}</span>
-              <router-link v-if="account.linkedToAccountKey" class="linked-badge" :to="{ name: 'account-progress-detail', params: { accountKey: account.linkedToAccountKey } }"
-                :title="t('pages.accountProgressList.linkedTitle', { name: account.linkedToAccountName })">{{ t('pages.accountProgressList.linked') }}<span class="visually-hidden">{{ t('pages.accountProgressList.linkedHidden', { name: account.linkedToAccountName }) }}</span></router-link>
-            </td>
-            <td>
-              <router-link v-if="canOpenTargets && account.addressTargetKey" :to="{ name: 'target-edit', params: { targetKey: account.addressTargetKey } }"
-                :title="t('pages.accountProgressList.addressTargetTitle', { address: account.address })">{{ account.address }}</router-link>
-              <template v-else>{{ account.address }}</template>
-            </td>
-            <td><router-link v-if="account.safeKey" :to="{ name: 'safe-detail', params: { safeKey: account.safeKey } }">{{ account.safeName }}</router-link></td>
-            <td>{{ account.stageName }}</td>
-            <td>{{ account.statusName }}</td>
-            <td :class="{ 'cpm-failing': account.cpmStatus === 'failure' }">{{ account.cpmStatus }}</td>
-            <td>{{ account.autoManaged === true ? t('common.yes') : account.autoManaged === false ? t('common.no') : '' }}</td>
-            <td class="used-as">{{ usedAsText(account) }}</td>
-            <td>{{ account.riskLevelName }}</td>
-            <td>
-              {{ account.ownerName }}
-              <!-- D-436: an owner disabled or gone in the directory -->
-              <span v-if="account.ownerDirectoryState === 'Disabled' || account.ownerDirectoryState === 'NotFound'" class="status-bad"
-                    :title="t('pages.accountProgressList.ownerLeftTitle')">{{ ' ⚠' }}<span class="visually-hidden">{{ t('pages.accountProgressList.ownerLeftTitle') }}</span></span>
-            </td>
-            <td>{{ formatDate(account.targetRemediationDate) }}</td>
-            <td>{{ formatCount(account.effectiveRiskScore) || '—' }}</td>
-            <td>{{ account.riskScoreBandName ?? '—' }}</td>
+            <template v-for="col in visibleColumns" :key="col.key">
+              <td v-if="col.key === 'userName'">
+                <!-- D-191: an account with no username links by its account name, so it can always be opened. -->
+                <router-link :to="{ name: 'account-progress-detail', params: { accountKey: account.accountKey } }">{{ account.userName || account.accountName }}</router-link>
+                <span v-if="!account.userName" class="no-username">{{ ' ' + t('pages.accountProgressList.noUsername') }}</span>
+                <span v-if="decomNote(account)" class="decom-marker" :title="decomNote(account)"><span aria-hidden="true">⚠</span><span class="visually-hidden">{{ t('pages.accountProgressList.flaggedForDeletion', { note: decomNote(account) }) }}</span></span>
+                <span v-if="account.isDeleted" class="deleted-badge" :title="deletedNote(account)">{{ t('pages.accountProgressList.deleted') }}<span class="visually-hidden">{{ t('pages.accountProgressList.deletedHidden', { note: deletedNote(account) }) }}</span></span>
+                <span v-if="isFeedAccount(account)" class="source-badge">{{ t('pages.accountProgressList.fromSource', { source: account.sourceSystemName }) }}</span>
+                <router-link v-if="account.linkedToAccountKey" class="linked-badge" :to="{ name: 'account-progress-detail', params: { accountKey: account.linkedToAccountKey } }"
+                  :title="t('pages.accountProgressList.linkedTitle', { name: account.linkedToAccountName })">{{ t('pages.accountProgressList.linked') }}<span class="visually-hidden">{{ t('pages.accountProgressList.linkedHidden', { name: account.linkedToAccountName }) }}</span></router-link>
+              </td>
+              <td v-else-if="col.key === 'address'">
+                <router-link v-if="canOpenTargets && account.addressTargetKey" :to="{ name: 'target-edit', params: { targetKey: account.addressTargetKey } }"
+                  :title="t('pages.accountProgressList.addressTargetTitle', { address: account.address })">{{ account.address }}</router-link>
+                <template v-else>{{ account.address }}</template>
+              </td>
+              <td v-else-if="col.key === 'safeName'"><router-link v-if="account.safeKey" :to="{ name: 'safe-detail', params: { safeKey: account.safeKey } }">{{ account.safeName }}</router-link></td>
+              <td v-else-if="col.key === 'stageName'">{{ account.stageName }}</td>
+              <td v-else-if="col.key === 'statusName'">{{ account.statusName }}</td>
+              <td v-else-if="col.key === 'cpmStatus'" :class="{ 'cpm-failing': account.cpmStatus === 'failure' }">{{ account.cpmStatus }}</td>
+              <td v-else-if="col.key === 'autoManaged'">{{ account.autoManaged === true ? t('common.yes') : account.autoManaged === false ? t('common.no') : '' }}</td>
+              <td v-else-if="col.key === 'usedAs'" class="used-as">{{ usedAsText(account) }}</td>
+              <td v-else-if="col.key === 'riskLevelName'">{{ account.riskLevelName }}</td>
+              <td v-else-if="col.key === 'ownerName'">
+                {{ account.ownerName }}
+                <!-- D-436: an owner disabled or gone in the directory -->
+                <span v-if="account.ownerDirectoryState === 'Disabled' || account.ownerDirectoryState === 'NotFound'" class="status-bad"
+                      :title="t('pages.accountProgressList.ownerLeftTitle')">{{ ' ⚠' }}<span class="visually-hidden">{{ t('pages.accountProgressList.ownerLeftTitle') }}</span></span>
+              </td>
+              <td v-else-if="col.key === 'targetRemediationDate'">{{ formatDate(account.targetRemediationDate) }}</td>
+              <td v-else-if="col.key === 'effectiveRiskScore'">{{ formatCount(account.effectiveRiskScore) || '—' }}</td>
+              <td v-else-if="col.key === 'riskScoreBandName'">{{ account.riskScoreBandName ?? '—' }}</td>
+            </template>
           </tr>
         </template>
       </tbody>

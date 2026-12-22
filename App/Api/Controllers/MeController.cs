@@ -73,6 +73,8 @@ public sealed class MeController(
         });
     }
 
+    private const string ListColumnsPrefix = "Columns.";
+
     /// <summary>
     /// Generalized self-service preference storage (D-93) -- Theme is the
     /// first consumer, but this endpoint isn't Theme-specific; any future
@@ -84,9 +86,16 @@ public sealed class MeController(
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
 
+        // D-441: web.user_preference holds keys of 50 and values of 2,000 characters (script 105).
+        if (key.Length > 50 || request.Value is null || request.Value.Length > 2000)
+            return Problem(title: "Invalid preference", detail: "A preference's name is up to 50 characters and its value up to 2,000.", statusCode: StatusCodes.Status400BadRequest);
+
         await userPreferenceRepository.SetAsync(user.UserKey, key, request.Value);
-        await auditLogger.LogAsync("FieldEdit", user.UserKey, "user_preference", key,
-            detail: $"Preference '{key}' set to '{request.Value}'");
+        // D-441: a list's columns (Columns.<list>) only change what the user's own screen shows, and change often, so
+        // they aren't audited.
+        if (!key.StartsWith(ListColumnsPrefix, StringComparison.Ordinal))
+            await auditLogger.LogAsync("FieldEdit", user.UserKey, "user_preference", key,
+                detail: $"Preference '{key}' set to '{request.Value}'");
 
         return NoContent();
     }
@@ -98,7 +107,7 @@ public sealed class MeController(
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
 
-        if (await userPreferenceRepository.DeleteAsync(user.UserKey, key))
+        if (await userPreferenceRepository.DeleteAsync(user.UserKey, key) && !key.StartsWith(ListColumnsPrefix, StringComparison.Ordinal))
         {
             await auditLogger.LogAsync("FieldEdit", user.UserKey, "user_preference", key, detail: $"Preference '{key}' cleared");
         }

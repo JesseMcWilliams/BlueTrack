@@ -15,6 +15,8 @@ import FilterCountSummary from '../components/FilterCountSummary.vue'
 import Pager from '../components/Pager.vue'
 import ReportExportButtons from '../components/ReportExportButtons.vue'
 import SavedViews from '../components/SavedViews.vue'
+import ColumnChooser from '../components/ColumnChooser.vue'
+import { useListColumns } from '../composables/useListColumns'
 
 const { t } = useI18n()
 const { totalCount, filteredCount, readTotalCount } = useTotalCount()
@@ -41,6 +43,12 @@ const columns = [
   { field: 'memberCount', labelKey: 'pages.safesList.colMembers' },
   { field: 'policyResult', labelKey: 'pages.safesList.colPolicy' }
 ]
+
+// D-441: the columns the user chose for this list (the first, the record's name, always shows first); exports keep every column.
+const listColumns = useListColumns('safes', [
+  ...columns.map(c => ({ key: c.field, labelKey: c.labelKey, sortable: true })),
+])
+const { visibleColumns } = listColumns
 
 const safes = ref([])
 const sources = ref([])
@@ -177,7 +185,8 @@ onMounted(async () => {
     <h2>{{ t('pages.safesList.title') }}</h2>
     <p class="hint">{{ t('pages.safesList.intro') }}</p>
     <!-- D-440: saved views of this list. -->
-    <SavedViews list="safes" />
+    <SavedViews list="safes" :columns="listColumns.visible.value" @apply-columns="listColumns.setColumns" />
+    <ColumnChooser :columns="listColumns" />
     <form class="filter-row" @submit.prevent="restart">
       <label class="field-label"><span class="field-label-text">{{ t('pages.safesList.search') }}</span>
         <input v-model="search" type="search" maxlength="300" @change="restart" />
@@ -206,25 +215,29 @@ onMounted(async () => {
     <table v-else>
       <thead>
         <tr>
-          <th v-for="col in columns" :key="col.field" :aria-sort="ariaSortFor(col.field)">
-            <button type="button" @click="toggleSort(col.field, $event)">
-              {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.field) }}</span>
+          <!-- D-441: the columns the user chose, in their order (ColumnChooser). -->
+          <th v-for="col in visibleColumns" :key="col.key" :aria-sort="col.sortable ? ariaSortFor(col.key) : undefined">
+            <button v-if="col.sortable" type="button" @click="toggleSort(col.key, $event)">
+              {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.key) }}</span>
             </button>
+            <template v-else>{{ t(col.labelKey) }}</template>
           </th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="safe in safes" :key="safe.safeKey">
-          <td><router-link :to="{ name: 'safe-detail', params: { safeKey: safe.safeKey } }">{{ safe.safeName }}</router-link></td>
-          <td>{{ safe.source }}</td>
-          <td><RecordLink v-if="safe.applicationKey" kind="application" :record-key="safe.applicationKey" :label="t('pages.safeDetail.applicationValue', { name: safe.applicationName, code: safe.applicationCode })" /></td>
-          <td>{{ safe.accountCount }}</td>
-          <td>
-            <template v-if="safe.highestRiskScore !== null">{{ safe.highestRiskScore }}<template v-if="safe.highestRiskBandName"> ({{ safe.highestRiskBandName }})</template></template>
-          </td>
-          <td>{{ safe.managingCPM }}</td>
-          <td>{{ safe.memberCount }}</td>
-          <td>{{ policyLabel(safe.policyResult) }}<template v-if="safe.policyName"> ({{ safe.policyName }})</template></td>
+          <template v-for="col in visibleColumns" :key="col.key">
+            <td v-if="col.key === 'safeName'"><router-link :to="{ name: 'safe-detail', params: { safeKey: safe.safeKey } }">{{ safe.safeName }}</router-link></td>
+            <td v-else-if="col.key === 'source'">{{ safe.source }}</td>
+            <td v-else-if="col.key === 'applicationCode'"><RecordLink v-if="safe.applicationKey" kind="application" :record-key="safe.applicationKey" :label="t('pages.safeDetail.applicationValue', { name: safe.applicationName, code: safe.applicationCode })" /></td>
+            <td v-else-if="col.key === 'accountCount'">{{ safe.accountCount }}</td>
+            <td v-else-if="col.key === 'highestRiskScore'">
+              <template v-if="safe.highestRiskScore !== null">{{ safe.highestRiskScore }}<template v-if="safe.highestRiskBandName"> ({{ safe.highestRiskBandName }})</template></template>
+            </td>
+            <td v-else-if="col.key === 'managingCPM'">{{ safe.managingCPM }}</td>
+            <td v-else-if="col.key === 'memberCount'">{{ safe.memberCount }}</td>
+            <td v-else-if="col.key === 'policyResult'">{{ policyLabel(safe.policyResult) }}<template v-if="safe.policyName"> ({{ safe.policyName }})</template></td>
+          </template>
         </tr>
       </tbody>
     </table>

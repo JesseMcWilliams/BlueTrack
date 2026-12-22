@@ -106,4 +106,30 @@ public class SavedViewsTests : IClassFixture<BlueTrackWebApplicationFactory>, IA
         Assert.Equal(4, events.Count);   // saved, unshared, shared, deleted
         Assert.Contains("deleted", events[^1]);
     }
+
+    // D-441: a list's columns are a preference of up to 2,000 characters (script 105), not audited.
+    [Fact]
+    public async Task ListColumns_AreKeptAsALongPreference_WithoutAnAuditRow()
+    {
+        var client = Client("TestUser.Viewer");
+        var columns = System.Text.Json.JsonSerializer.Serialize(Enumerable.Range(1, 60).Select(i => $"column{i:D2}{_tag}"));
+        Assert.True(columns.Length > 200);
+        var put = await client.PutAsJsonAsync("/api/me/preferences/Columns.accounts", new { value = columns });
+        Assert.Equal(HttpStatusCode.NoContent, put.StatusCode);
+        try
+        {
+            await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+            Assert.Equal(columns, await connection.QuerySingleAsync<string>("""
+                SELECT p.PreferenceValue FROM web.user_preference p JOIN web.app_user u ON u.UserKey = p.UserKey
+                WHERE u.ExternalIdentifier = 'TestUser.Viewer' AND p.PreferenceKey = 'Columns.accounts'
+                """));
+            Assert.Equal(0, await connection.QuerySingleAsync<int>(
+                "SELECT COUNT(*) FROM web.audit_event WHERE EntityName = 'user_preference' AND EntityKey = 'Columns.accounts'"));
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/me/preferences/Columns.accounts", new { value = new string('x', 2001) })).StatusCode);
+        }
+        finally
+        {
+            await client.DeleteAsync("/api/me/preferences/Columns.accounts");
+        }
+    }
 }
