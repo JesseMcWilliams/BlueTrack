@@ -26,6 +26,8 @@ When BlueTrack refuses a save or delete, the page says why: for example, a name,
 
 **Sharing a view.** The Accounts, Targets, Access Groups and Risk Exceptions lists, the Audit Log, and the Trends, Discovered Accounts, Risk Score, Overdue / At-Risk and Accounts Flagged for Deletion reports keep their filters, sort and page in the page address. Copy the address to share exactly what you see, or bookmark it. Opening a row and coming back (Save, Cancel or the breadcrumb) returns you to the list as you left it.
 
+**Saved views.** Accounts, Safes, Exceptions, Targets and Access Groups have **View:** above their filters. Set the filters and sort you want, click **Save as new view...**, give it a name and **Save**. Choosing a view from **View:** later shows the list that way again (it lists **My views** and, below them, **Shared views** with who shared each). With your own view chosen: **Save changes to view** puts the filters you have now into it, and **Delete** removes it. **Open the list with this view** (on any view you can see) makes it what the list shows when you open it from the menu or from another page; **Stop opening with this view** undoes that. If you last left the list with no filters, it opens that way until you reload BlueTrack. With the `ShareViews` permission (Admin and Analyst), **Share with everyone** when saving, or **Share with everyone** / **Stop sharing** on your view, makes it visible to every user; an administrator can also change or delete a shared view. A view only remembers filters: each person still sees only the records their own role and data scope allow. You can keep up to 50 views of each list.
+
 ## Signing in
 
 **Where**: the **Sign in** page (`/login`), which opens on its own when you aren't signed in.

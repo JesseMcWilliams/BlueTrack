@@ -20,6 +20,7 @@ import SelectionBar from '../components/SelectionBar.vue'
 import BulkFieldEditor from '../components/BulkFieldEditor.vue'
 import BulkReasonForm from '../components/BulkReasonForm.vue'
 import BulkResultSummary from '../components/BulkResultSummary.vue'
+import SavedViews from '../components/SavedViews.vue'
 import { useListSelectionStore } from '../stores/listSelection'
 import { useBulkAction } from '../composables/useBulkAction'
 import { formatCount } from '../utils/formatCount'
@@ -224,6 +225,8 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
         <router-link :to="{ name: 'risk-exceptions-approval-worklist' }">{{ t('pages.riskExceptionsList.approvalLink') }}</router-link>
       </template>
     </p>
+    <!-- D-440: saved views of this list. -->
+    <SavedViews list="risk-exceptions" />
     <p class="filter-row">
       <label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionsList.status') }}</span>
         <select v-model="statusFilter">

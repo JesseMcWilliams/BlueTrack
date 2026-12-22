@@ -50,7 +50,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 12 | 19 | A schedule per data feed | | **Done** (D-435) |
 | 13 | 4 | Owners from the directory | | **Done** (D-436, D-437) |
 | 14 | 16 | Dashboard and KPI filters, period comparison | 3 (scope) | **Done** (D-438, D-439) |
-| 15 | 18 | Saved views and column chooser | | |
+| 15 | 18 | Saved views and column chooser | | 15a **Done** (D-440); 15b next |
 | 16 | 9 | One record's change history | | |
 | 17 | 7 | Program goals and forecast | 16 | |
 | 18 | 5 | Scheduled report delivery | 18, 12 | |
@@ -174,6 +174,9 @@ Filters on the dashboard and KPI Summary: Application, business unit, Safe, tag,
 
 ### 18. Saved views and column chooser (step 15)
 Per user, per list: save the current filters, sort and columns under a name; optionally share a view with everyone; choose and order columns, remembered per user. Stored server-side.
+
+**The user's answers (2026-12-22):** the main working lists (Accounts, Safes, Risk Exceptions, Targets, Access Groups); sharing needs a new permission (Admin and Analyst by default); the column chooser on the same lists, exports keeping every column (so an Accounts export can still be imported back); one default view per user per list, which opening the list applies. Built in two parts.
+**15a built (D-440, 2026-12-22):** saved views, sharing and the default view. **15b next:** the column chooser (choose and order columns, remembered per user and saved in a view).
 
 ### 9. One record's change history (step 16)
 The Audit Log filters by record (entity and key). A **History** tab on Account, Target, Access Group, Exception, Application and Safe pages lists who changed what, with before and after values, from the audit log.

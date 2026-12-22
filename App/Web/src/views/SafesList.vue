@@ -14,6 +14,7 @@ import { readText, readOneOf, readPage, parseSort, compactQuery } from '../utils
 import FilterCountSummary from '../components/FilterCountSummary.vue'
 import Pager from '../components/Pager.vue'
 import ReportExportButtons from '../components/ReportExportButtons.vue'
+import SavedViews from '../components/SavedViews.vue'
 
 const { t } = useI18n()
 const { totalCount, filteredCount, readTotalCount } = useTotalCount()
@@ -175,6 +176,8 @@ onMounted(async () => {
   <div>
     <h2>{{ t('pages.safesList.title') }}</h2>
     <p class="hint">{{ t('pages.safesList.intro') }}</p>
+    <!-- D-440: saved views of this list. -->
+    <SavedViews list="safes" />
     <form class="filter-row" @submit.prevent="restart">
       <label class="field-label"><span class="field-label-text">{{ t('pages.safesList.search') }}</span>
         <input v-model="search" type="search" maxlength="300" @change="restart" />

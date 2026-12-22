@@ -7,4 +7,8 @@ import { i18n, resetI18n } from './i18n'
 
 config.global.plugins = [...(config.global.plugins ?? []), i18n]
 
+// D-440: the list pages' saved views load on their own (GET /api/saved-views) and add a select; a page's tests
+// stub them, and SavedViews.test.js mounts the component itself.
+config.global.stubs = { ...(config.global.stubs ?? {}), SavedViews: true }
+
 beforeEach(() => resetI18n())

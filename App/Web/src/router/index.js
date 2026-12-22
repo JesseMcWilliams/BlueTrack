@@ -1,6 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { nextTick } from 'vue'
 import { useRightsStore } from '../stores/rights'
+import { useListStateStore } from '../stores/listState'
+import { useSavedViewsStore } from '../stores/savedViews'
+import { LIST_ROUTES } from '../utils/savedViews'
 
 // Routes mirror the confirmed page inventory (Design_Application-Structure.md,
 // D-43), with Admin (D-47) and Reports (D-56) as hub pages with sub-navigation
@@ -773,7 +776,7 @@ const router = createRouter({
 // an authenticated user with zero permissions still gets a 200 with empty
 // roleNames/permissionNames (MeController), so this never fires for that
 // case, only for a genuinely unauthenticated request.
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   if (to.name === 'login' || to.name === 'login-provider') return true
 
   const rights = useRightsStore()
@@ -784,7 +787,20 @@ router.beforeEach(async (to) => {
   }
 
   // UI review step 4b: no permissions at all -> the no-access page; a page the user's permissions don't cover -> Access Denied.
-  return accessRedirect(rights, to) ?? true
+  const denied = accessRedirect(rights, to)
+  if (denied) return denied
+
+  // D-440: a list opened from elsewhere with nothing in its address opens with the user's default view, unless the
+  // user last left that list with no filters (the way back to it then keeps that).
+  const list = LIST_ROUTES[to.name]
+  if (list && from.name !== to.name && Object.keys(to.query).length === 0) {
+    const remembered = useListStateStore().queries[to.name]
+    if (remembered === undefined || Object.keys(remembered).length > 0) {
+      const query = await useSavedViewsStore().defaultQuery(list)
+      if (query && Object.keys(query).length > 0) return { name: to.name, params: to.params, query, replace: true }
+    }
+  }
+  return true
 })
 
 // D-92: a client-routed SPA gives assistive tech no "page changed" signal

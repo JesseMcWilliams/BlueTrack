@@ -58,6 +58,7 @@ import { formatCount } from '../utils/formatCount'
 import { useI18n } from 'vue-i18n'
 import EmptyListMessage from '../components/EmptyListMessage.vue'
 import Combobox from '../components/Combobox.vue'
+import SavedViews from '../components/SavedViews.vue'
 import { problemMessage } from '../utils/problemText'
 
 const { t } = useI18n()
@@ -414,6 +415,8 @@ async function remove(item) {
     </p>
     <p v-if="error" role="alert">{{ error }}</p>
 
+    <!-- D-440: saved views of this list. -->
+    <SavedViews list="targets" />
     <p class="filter-row">
       <label class="field-label"><span class="field-label-text">{{ t('pages.targets.search') }}</span> <input v-model="searchFilter" type="search" :placeholder="t('pages.targets.searchPlaceholder')" /></label>
       <label class="field-label"><span class="field-label-text">{{ t('pages.targets.type') }}</span>

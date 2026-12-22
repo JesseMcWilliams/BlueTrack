@@ -47,6 +47,7 @@ import { formatCount } from '../utils/formatCount'
 import { formatDate } from '../utils/formatDate'
 import { useI18n } from 'vue-i18n'
 import EmptyListMessage from '../components/EmptyListMessage.vue'
+import SavedViews from '../components/SavedViews.vue'
 
 const { t } = useI18n()
 
@@ -305,6 +306,8 @@ async function remove(item) {
     </p>
     <p v-if="error" role="alert">{{ error }}</p>
 
+    <!-- D-440: saved views of this list. -->
+    <SavedViews list="access-groups" />
     <p class="filter-row">
       <label class="field-label"><span class="field-label-text">{{ t('pages.accessGroups.scope') }}</span>
         <select v-model="scopeFilter">

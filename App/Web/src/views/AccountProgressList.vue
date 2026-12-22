@@ -23,6 +23,7 @@ import SelectionBar from '../components/SelectionBar.vue'
 import { useI18n } from 'vue-i18n'
 import EmptyListMessage from '../components/EmptyListMessage.vue'
 import ScopeFilters from '../components/ScopeFilters.vue'
+import SavedViews from '../components/SavedViews.vue'
 import { emptyScope, readScope, scopeQuery, appendScope, isScopeEmpty } from '../utils/scopeFilter'
 
 const { t } = useI18n()
@@ -446,6 +447,8 @@ watch(() => route.query, async (query) => {
 <template>
   <div>
     <h1>{{ t('pages.accountProgressList.title') }}</h1>
+    <!-- D-440: saved views of this list. -->
+    <SavedViews list="accounts" />
     <div class="filter-row">
       <label class="field-label"><span class="field-label-text">{{ t('pages.accountProgressList.search') }}</span> <input v-model="searchFilter" type="search" :placeholder="t('pages.accountProgressList.searchPlaceholder')" /></label>
       <label class="field-label"><span class="field-label-text">{{ t('pages.accountProgressList.stage') }}</span>
