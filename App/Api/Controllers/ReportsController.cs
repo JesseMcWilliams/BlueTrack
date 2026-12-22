@@ -143,20 +143,58 @@ public sealed class ReportsController(
     /// <summary>D-143: Total/In Scope/Onboarded/Managed/Compliant account counts. No specific permission required, matching Overdue/At-Risk and Stage/Status Summary above -- read-only, aggregate counts only, no account-level detail.</summary>
     [Authorize(Policy = Permissions.ViewDashboard)]   // D-197: reading tracked data needs ViewDashboard, not just a sign-in
     [HttpGet("kpi-summary")]
-    public async Task<IActionResult> GetKpiSummary([FromQuery] ScopeFilterQuery scope)
+    public async Task<IActionResult> GetKpiSummary([FromQuery] ScopeFilterQuery scope, [FromQuery] int? compare = null)
     {
-        var result = await repository.GetKpiSummaryAsync(scope.ToFilter());
+        if (InvalidCompare(compare) is { } invalid) return invalid;
+        var result = await repository.GetKpiSummaryAsync(scope.ToFilter(), compare ?? 0);
         return Ok(result);
     }
 
     [Authorize(Policy = Permissions.ViewDashboard)]
     [HttpGet("kpi-summary/export")]
-    public async Task<IActionResult> ExportKpiSummary([FromQuery] string? format, [FromQuery] ScopeFilterQuery scope)
+    public async Task<IActionResult> ExportKpiSummary([FromQuery] string? format, [FromQuery] ScopeFilterQuery scope, [FromQuery] int? compare = null)
     {
-        var table = ReportExports.KpiTable(await repository.GetKpiSummaryAsync(scope.ToFilter()));
-        return await exportService.ExportAsync(this, ReportExports.KpiSummary, format, ScopeParams(scope.ToFilter()),
+        if (InvalidCompare(compare) is { } invalid) return invalid;
+        var table = ReportExports.KpiTable(await repository.GetKpiSummaryAsync(scope.ToFilter(), compare ?? 0));
+        var audit = ScopeParams(scope.ToFilter());
+        if (compare is > 0) audit["compare"] = compare.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return await exportService.ExportAsync(this, ReportExports.KpiSummary, format, audit,
             table.Rows.Count, _ => Task.FromResult(table));
     }
+
+    /// <summary>D-438 (step 14b): compare with the snapshot this many days ago: 0 (none) to 366.</summary>
+    private ObjectResult? InvalidCompare(int? compare) => compare is < 0 or > 366
+        ? Problem(title: "Invalid comparison", detail: "Compare must be a number of days from 0 to 366.", statusCode: StatusCodes.Status400BadRequest)
+        : null;
+
+    /// <summary>D-438 (step 14b): the KPI counts per Application or business unit (by=application|businessUnit), with the dashboard filters.</summary>
+    [Authorize(Policy = Permissions.ViewDashboard)]
+    [HttpGet("kpi-breakdown")]
+    public async Task<IActionResult> GetKpiBreakdown([FromQuery] ScopeFilterQuery scope, [FromQuery] string? by = null)
+    {
+        if (BreakdownBy(by) is not { } groupBy) return InvalidBreakdown();
+        return Ok(await repository.GetKpiBreakdownAsync(groupBy, scope.ToFilter()));
+    }
+
+    [Authorize(Policy = Permissions.ViewDashboard)]
+    [HttpGet("kpi-breakdown/export")]
+    public async Task<IActionResult> ExportKpiBreakdown([FromQuery] string? format, [FromQuery] ScopeFilterQuery scope, [FromQuery] string? by = null)
+    {
+        if (BreakdownBy(by) is not { } groupBy) return InvalidBreakdown();
+        var table = ReportExports.KpiBreakdownTable(groupBy, await repository.GetKpiBreakdownAsync(groupBy, scope.ToFilter()));
+        var audit = ScopeParams(scope.ToFilter());
+        audit["by"] = groupBy;
+        return await exportService.ExportAsync(this, ReportExports.KpiBreakdown, format, audit,
+            table.Rows.Count, _ => Task.FromResult(table));
+    }
+
+    private static string? BreakdownBy(string? by) =>
+        string.IsNullOrEmpty(by) || string.Equals(by, ReportsRepository.ByApplication, StringComparison.OrdinalIgnoreCase) ? ReportsRepository.ByApplication
+        : string.Equals(by, ReportsRepository.ByBusinessUnit, StringComparison.OrdinalIgnoreCase) ? ReportsRepository.ByBusinessUnit
+        : null;
+
+    private ObjectResult InvalidBreakdown() =>
+        Problem(title: "Invalid breakdown", detail: "By must be application or businessUnit.", statusCode: StatusCodes.Status400BadRequest);
 
     /// <summary>D-101-105 Phase E: the new Risk Score report, gated by ViewRiskReport per the plan approved for D-119. D-124 Phase 3: page/pageSize add server-side paging; X-Filtered-Count is always equal to X-Total-Count here (no filter params on this report) but is still sent for consistency with the other five paginated endpoints.</summary>
     [HttpGet("risk-score")]

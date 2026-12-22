@@ -50,7 +50,7 @@ describe('Dashboard.vue', () => {
   beforeEach(() => {
     globalThis.fetch = vi.fn((url) => {
       if (url === '/api/reports/stage-status-summary') return Promise.resolve(jsonResponse(summary))
-      if (url === '/api/reports/kpi-summary') return Promise.resolve(jsonResponse(null, false, 500))
+      if (url.startsWith('/api/reports/kpi-summary')) return Promise.resolve(jsonResponse(null, false, 500))
       return Promise.resolve(jsonResponse([]))
     })
   })
@@ -92,6 +92,29 @@ describe('Dashboard.vue', () => {
     const planning = wrapper.findAll('tbody tr').find(r => r.text().startsWith('Planning'))
     expect(planning.text()).toContain('0')
     expect(planning.find('a').exists()).toBe(false)
+  })
+
+  // D-438 (step 14b)
+  it('compares the KPI percentages with 7 days earlier, and carries another choice to KPI Summary', async () => {
+    const counts = { totalAccounts: 100, inScopeAccounts: 80, onboardedAccounts: 40, managedAccounts: 20, compliantAccounts: 10, archivedAccounts: 0, discoveredAccounts: 100 }
+    globalThis.fetch = vi.fn(url => {
+      if (url === '/api/reports/stage-status-summary') return Promise.resolve(jsonResponse(summary))
+      if (url.startsWith('/api/reports/kpi-summary')) {
+        return Promise.resolve(jsonResponse({ ...counts, comparison: { days: 7, snapshotDate: '2026-12-15', ...counts, onboardedAccounts: 20 } }))
+      }
+      return Promise.resolve(jsonResponse([]))
+    })
+    const { wrapper, router } = await mountDashboard()
+
+    expect(globalThis.fetch.mock.calls.map(c => c[0])).toContain('/api/reports/kpi-summary?compare=7')
+    const onboarded = wrapper.findAll('tbody tr').find(r => r.text().startsWith('Onboarded vs.'))
+    expect(onboarded.text()).toContain('+25 pts')
+
+    await wrapper.find('select').setValue('30')
+    await flushPromises()
+    expect(router.currentRoute.value.query.compare).toBe('30')
+    expect(globalThis.fetch.mock.calls.at(-1)[0]).toBe('/api/reports/kpi-summary?compare=30')
+    expect(wrapper.find('a[href^="/reports/kpi-summary"]').attributes('href')).toBe('/reports/kpi-summary?compare=30')
   })
 
   it('following the link lands on the list with the stage in the address', async () => {

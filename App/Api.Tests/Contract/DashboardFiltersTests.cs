@@ -43,8 +43,9 @@ public class DashboardFiltersTests : IClassFixture<BlueTrackWebApplicationFactor
 
     public async Task DisposeAsync()
     {
-        await _created.DeleteAsync();
         await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        await connection.ExecuteAsync("DELETE FROM dbo.fact_account_progress_history WHERE AccountKey IN @keys", new { keys = new[] { _acc1, _acc2, _acc3 } });
+        await _created.DeleteAsync();
         await connection.ExecuteAsync("DELETE FROM dbo.dim_safe WHERE SafeKey IN @keys", new { keys = new[] { _safe1, _safe2 } });
     }
 
@@ -153,6 +154,58 @@ public class DashboardFiltersTests : IClassFixture<BlueTrackWebApplicationFactor
         Assert.Contains(OpsUnit, options.BusinessUnits);
         Assert.Contains(options.Applications, a => a.ApplicationKey == _appA);
         Assert.Equal([$"{_tag}-S1"], options.Safes.Select(s => s.SafeName));
+    }
+
+    // Step 14b: the snapshot 7 days ago, counted through today's Application.
+    [Fact]
+    public async Task KpiSummary_ComparesWithTheSnapshotDaysAgo_ThroughTodaysMembership()
+    {
+        await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        var snapshotDate = await connection.QuerySingleAsync<DateTime>("""
+            DECLARE @key INT = CAST(FORMAT(DATEADD(DAY, -7, GETDATE()), 'yyyyMMdd') AS INT);
+            INSERT INTO dbo.fact_account_progress_history (SnapshotDateKey, AccountKey, StageKey, StatusKey)
+            SELECT @key, a.AccountKey, (SELECT TOP (1) StageKey FROM dbo.dim_blueprint_stage ORDER BY StageOrder),
+                   (SELECT StatusKey FROM dbo.dim_progress_status WHERE StatusName = a.StatusName)
+            FROM (VALUES (@acc1, N'Archived'), (@acc2, N'In Progress'), (@acc3, N'In Progress')) a (AccountKey, StatusName);
+            SELECT FullDate FROM dbo.dim_date WHERE DateKey = @key;
+            """, new { acc1 = _acc1, acc2 = _acc2, acc3 = _acc3 });
+
+        var summary = await KpiAsync(("application", _appA), ("compare", 7));
+        var earlier = Assert.IsType<KpiComparison>(summary.Comparison);
+        Assert.Equal(DateOnly.FromDateTime(snapshotDate), earlier.SnapshotDate);
+        Assert.Equal(7, earlier.Days);
+        Assert.Equal(2, earlier.TotalAccounts);
+        Assert.Equal(1, earlier.ArchivedAccounts);
+        Assert.Equal(1, earlier.InScopeAccounts);
+        Assert.Null((await KpiAsync(("application", _appA))).Comparison);   // Not asked for.
+
+        var csv = ReportExportTests.ParseCsv(await Viewer().GetByteArrayAsync($"/api/reports/kpi-summary/export?format=csv&application={_appA}&compare=7"));
+        var day = earlier.SnapshotDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(["KPI", "Count", "Percentage", $"Count on {day}", $"Percentage on {day}", "Change in count", "Change in percentage points"], csv[0]);
+        var inScope = csv.Single(r => r[0] == "Accounts In Scope vs. All Accounts");
+        Assert.Equal(["2 / 2", "100", "1 / 2", "50", "1", "50"], inScope.Skip(1));
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await Viewer().GetAsync("/api/reports/kpi-summary?compare=-1")).StatusCode);
+    }
+
+    [Fact]
+    public async Task KpiBreakdown_CountsEachAccountOnce_ByApplicationOrBusinessUnit_AndExports()
+    {
+        async Task<List<KpiBreakdownRow>> BreakdownAsync(string query) =>
+            (await Viewer().GetFromJsonAsync<List<KpiBreakdownRow>>($"/api/reports/kpi-breakdown?{query}"))!;
+
+        var byApp = await BreakdownAsync($"safe={_safe1}&safe={_safe2}");
+        Assert.Equal([(_appA.ToString(), $"{_tag}A", 2), (_appB.ToString(), $"{_tag}B", 1)], byApp.Select(r => (r.Key, r.Name, r.TotalAccounts)));
+        Assert.All(byApp, r => Assert.Equal(r.TotalAccounts, r.InScopeAccounts));
+
+        var byUnit = await BreakdownAsync($"by=businessUnit&application={_appA}&application={_appB}");
+        Assert.Equal([(OpsUnit, 2), (SalesUnit, 1)], byUnit.Select(r => (r.Key!, r.TotalAccounts)));
+
+        var csv = ReportExportTests.ParseCsv(await Viewer().GetByteArrayAsync($"/api/reports/kpi-breakdown/export?format=csv&safe={_safe1}&safe={_safe2}"));
+        Assert.Equal(["Application", "All Accounts", "In Scope", "Onboarded", "Managed", "Compliant", "Archived", "% Compliant"], csv[0]);
+        Assert.Equal([$"{_tag}A", "2", "2", "0", "0", "0", "0", "0"], csv[1]);
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await Viewer().GetAsync("/api/reports/kpi-breakdown?by=owner")).StatusCode);
     }
 
     [Fact]

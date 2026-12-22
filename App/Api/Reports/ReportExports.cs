@@ -26,6 +26,7 @@ public static class ReportExports
     public static readonly ReportExportInfo DecomSafes = new("decom-safes", "SafesFlaggedForDeletion", "Safes Flagged for Deletion");
     public static readonly ReportExportInfo DecomAccounts = new("decom-accounts", "AccountsFlaggedForDeletion", "Accounts Flagged for Deletion");
     public static readonly ReportExportInfo KpiSummary = new("kpi-summary", "KpiSummary", "KPI Summary");
+    public static readonly ReportExportInfo KpiBreakdown = new("kpi-breakdown", "KpiBreakdown", "KPI Breakdown");   // D-438
     public static readonly ReportExportInfo Trends = new("trends", "Trends", "Trends");
     public static readonly ReportExportInfo AuditLog = new("audit-log", "AuditLog", "Audit Log");
     public static readonly ReportExportInfo CpmHealth = new("cpm-health", "CpmHealth", "CPM Health");   // D-288
@@ -601,12 +602,64 @@ public static class ReportExports
             ("Accounts Managed vs. Onboarded", s.ManagedAccounts, s.OnboardedAccounts),
             ("Accounts Managed vs. Compliance (% of Managed that are Compliant)", s.CompliantAccounts, s.ManagedAccounts)
         ];
+        static object Percent(int numerator, int denominator) =>
+            denominator == 0 ? "N/A" : Math.Round((double)numerator / denominator * 100, 1, MidpointRounding.AwayFromZero);
+
+        // D-438 (step 14b): with a comparison, the earlier snapshot's count and percentage, and the change in each.
+        // Everything discovered isn't in the snapshot, so its row has no earlier values.
+        if (s.Comparison is { } c)
+        {
+            var day = c.SnapshotDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            (int Numerator, int Denominator)?[] earlier =
+            [
+                null,
+                (c.InScopeAccounts, c.TotalAccounts),
+                (c.OnboardedAccounts, c.InScopeAccounts),
+                (c.ManagedAccounts, c.OnboardedAccounts),
+                (c.CompliantAccounts, c.ManagedAccounts)
+            ];
+            return new ReportTable(["KPI", "Count", "Percentage", $"Count on {day}", $"Percentage on {day}", "Change in count", "Change in percentage points"],
+                kpis.Select((k, i) =>
+                {
+                    var e = earlier[i];
+                    var now = Percent(k.Numerator, k.Denominator);
+                    var then = e is { } v ? Percent(v.Numerator, v.Denominator) : null;
+                    return new object?[]
+                    {
+                        k.Label,
+                        $"{k.Numerator} / {k.Denominator}",
+                        now,
+                        e is { } a ? $"{a.Numerator} / {a.Denominator}" : null,
+                        then,
+                        e is { } b ? k.Numerator - b.Numerator : null,
+                        now is double n && then is double p ? Math.Round(n - p, 1, MidpointRounding.AwayFromZero) : null
+                    };
+                }).ToList());
+        }
+
         return new ReportTable(["KPI", "Count", "Percentage"], kpis.Select(k => new object?[]
         {
             k.Label,
             $"{k.Numerator} / {k.Denominator}",
-            k.Denominator == 0 ? "N/A" : Math.Round((double)k.Numerator / k.Denominator * 100, 1, MidpointRounding.AwayFromZero)
+            Percent(k.Numerator, k.Denominator)
         }).ToList());
+    }
+
+    /// <summary>
+    /// D-438 (step 14b): KpiSummary.vue's breakdown: one row per Application or business unit ("(No Application)" /
+    /// "(No business unit)" for the rest), its counts and % Compliant (Compliant of In Scope, as Trends' % complete).
+    /// </summary>
+    public static ReportTable KpiBreakdownTable(string by, IReadOnlyList<KpiBreakdownRow> rows)
+    {
+        var byApplication = by == Data.ReportsRepository.ByApplication;
+        return new ReportTable(
+            [byApplication ? "Application" : "Business Unit", "All Accounts", "In Scope", "Onboarded", "Managed", "Compliant", "Archived", "% Compliant"],
+            rows.Select(r => new object?[]
+            {
+                r.Key is null ? (byApplication ? "(No Application)" : "(No business unit)") : r.Name ?? r.Key,
+                r.TotalAccounts, r.InScopeAccounts, r.OnboardedAccounts, r.ManagedAccounts, r.CompliantAccounts, r.ArchivedAccounts,
+                r.InScopeAccounts == 0 ? "N/A" : Math.Round((double)r.CompliantAccounts / r.InScopeAccounts * 100, 1, MidpointRounding.AwayFromZero)
+            }).ToList());
     }
 
     /// <summary>

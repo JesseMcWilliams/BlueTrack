@@ -20,14 +20,14 @@ describe('pages with the dashboard filters', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('KPI Summary sends the address\'s filters, exports and links with them, and drops the Discovered row', async () => {
-    globalThis.fetch = vi.fn(url => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(url.startsWith('/api/reports/kpi-summary') ? summary : { applications: [], businessUnits: [], safes: [] }) }))
+    globalThis.fetch = vi.fn(url => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(url.startsWith('/api/reports/kpi-summary') ? summary : url.startsWith('/api/reports/kpi-breakdown') ? [] : { applications: [], businessUnits: [], safes: [] }) }))
     const router = makeRouter()
     await router.push('/kpi?application=5&businessUnit=Ops')
     const wrapper = mount(KpiSummary, { global: { plugins: [router] } })
     await flushPromises()
 
-    expect(globalThis.fetch.mock.calls.map(c => c[0])).toContain('/api/reports/kpi-summary?application=5&businessUnit=Ops')
-    expect(wrapper.findComponent(ReportExportButtons).props('params')).toEqual({ application: ['5'], businessUnit: ['Ops'] })
+    expect(globalThis.fetch.mock.calls.map(c => c[0])).toContain('/api/reports/kpi-summary?compare=7&application=5&businessUnit=Ops')
+    expect(wrapper.findComponent(ReportExportButtons).props('params')).toEqual({ application: ['5'], businessUnit: ['Ops'], compare: 7 })
     expect(wrapper.find('a[href^="/accounts?kpi=total"]').attributes('href')).toBe('/accounts?kpi=total&application=5&businessUnit=Ops')
     expect(wrapper.text()).not.toContain('All accounts / Discovered')
   })
