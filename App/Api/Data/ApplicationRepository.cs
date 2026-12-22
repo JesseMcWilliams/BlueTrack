@@ -30,6 +30,13 @@ public sealed class ApplicationRepository(IDbConnectionFactory connectionFactory
         var sql = $"""
             SELECT a.ApplicationKey, a.ApplicationGUID, a.ApplicationCode, a.ApplicationName, a.Description,
                    a.OwnerName, a.OwnerEmail, a.TechnicalName, a.TechnicalEmail, a.Notes,
+                   -- D-436
+                   a.OwnerPersonKey,
+                   CASE WHEN a.OwnerPersonKey IS NOT NULL THEN (SELECT p.DirectoryState FROM web.directory_person p WHERE p.DirectoryPersonKey = a.OwnerPersonKey)
+                        WHEN NULLIF(LTRIM(RTRIM(a.OwnerName)), N'') IS NOT NULL OR NULLIF(LTRIM(RTRIM(a.OwnerEmail)), N'') IS NOT NULL THEN N'NotInDirectory' END AS OwnerDirectoryState,
+                   a.TechnicalPersonKey,
+                   CASE WHEN a.TechnicalPersonKey IS NOT NULL THEN (SELECT p.DirectoryState FROM web.directory_person p WHERE p.DirectoryPersonKey = a.TechnicalPersonKey)
+                        WHEN NULLIF(LTRIM(RTRIM(a.TechnicalName)), N'') IS NOT NULL OR NULLIF(LTRIM(RTRIM(a.TechnicalEmail)), N'') IS NOT NULL THEN N'NotInDirectory' END AS TechnicalDirectoryState,
                    (SELECT COUNT(*) FROM dbo.dim_safe s WHERE s.ApplicationKey = a.ApplicationKey) AS SafeCount,
                    (SELECT COUNT(*) FROM dbo.fact_account_progress p WHERE p.ApplicationKey = a.ApplicationKey) AS AccountCount,
                    (SELECT COUNT(*) FROM web.dim_target t WHERE t.ApplicationKey = a.ApplicationKey) AS TargetCount,
@@ -76,9 +83,9 @@ public sealed class ApplicationRepository(IDbConnectionFactory connectionFactory
         using var connection = connectionFactory.Create();
         const string sql = """
             INSERT INTO web.dim_application
-                (ApplicationCode, ApplicationName, Description, OwnerName, OwnerEmail, TechnicalName, TechnicalEmail, Notes)
+                (ApplicationCode, ApplicationName, Description, OwnerName, OwnerEmail, TechnicalName, TechnicalEmail, Notes, OwnerPersonKey, TechnicalPersonKey)
             OUTPUT inserted.ApplicationKey
-            VALUES (@ApplicationCode, @ApplicationName, @Description, @OwnerName, @OwnerEmail, @TechnicalName, @TechnicalEmail, @Notes)
+            VALUES (@ApplicationCode, @ApplicationName, @Description, @OwnerName, @OwnerEmail, @TechnicalName, @TechnicalEmail, @Notes, @OwnerPersonKey, @TechnicalPersonKey)
             """;
         return await connection.QuerySingleAsync<int>(sql, request);
     }
@@ -90,7 +97,14 @@ public sealed class ApplicationRepository(IDbConnectionFactory connectionFactory
             UPDATE web.dim_application
             SET ApplicationCode = @ApplicationCode, ApplicationName = @ApplicationName, Description = @Description,
                 OwnerName = @OwnerName, OwnerEmail = @OwnerEmail, TechnicalName = @TechnicalName,
-                TechnicalEmail = @TechnicalEmail, Notes = @Notes
+                TechnicalEmail = @TechnicalEmail, Notes = @Notes,
+                -- D-436: a picked person; else the link stays while the name and email are unchanged.
+                OwnerPersonKey = CASE WHEN @OwnerPersonKey IS NOT NULL THEN @OwnerPersonKey
+                                      WHEN ISNULL(LTRIM(RTRIM(OwnerName)), N'') = ISNULL(LTRIM(RTRIM(@OwnerName)), N'')
+                                       AND ISNULL(LTRIM(RTRIM(OwnerEmail)), N'') = ISNULL(LTRIM(RTRIM(@OwnerEmail)), N'') THEN OwnerPersonKey END,
+                TechnicalPersonKey = CASE WHEN @TechnicalPersonKey IS NOT NULL THEN @TechnicalPersonKey
+                                          WHEN ISNULL(LTRIM(RTRIM(TechnicalName)), N'') = ISNULL(LTRIM(RTRIM(@TechnicalName)), N'')
+                                           AND ISNULL(LTRIM(RTRIM(TechnicalEmail)), N'') = ISNULL(LTRIM(RTRIM(@TechnicalEmail)), N'') THEN TechnicalPersonKey END
             WHERE ApplicationKey = @ApplicationKey
             """;
         await connection.ExecuteAsync(sql, new
@@ -103,7 +117,9 @@ public sealed class ApplicationRepository(IDbConnectionFactory connectionFactory
             request.OwnerEmail,
             request.TechnicalName,
             request.TechnicalEmail,
-            request.Notes
+            request.Notes,
+            request.OwnerPersonKey,
+            request.TechnicalPersonKey
         });
     }
 

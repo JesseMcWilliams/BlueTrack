@@ -13,6 +13,7 @@ import { useRouter } from 'vue-router'
 import { flash, savedMessage } from '../../composables/useFlash'
 import { problemMessage } from '../../utils/problemText'
 import { useI18n } from 'vue-i18n'
+import DirectoryOwnerField from '../../components/DirectoryOwnerField.vue'
 
 const { t } = useI18n()
 
@@ -25,7 +26,7 @@ const saving = ref(false)
 const loadError = ref(null)
 const saveError = ref(null)
 
-const editing = ref({ applicationCode: '', applicationName: '', description: '', ownerName: '', ownerEmail: '', technicalName: '', technicalEmail: '', notes: '' })
+const editing = ref({ applicationCode: '', applicationName: '', description: '', ownerName: '', ownerEmail: '', technicalName: '', technicalEmail: '', notes: '', ownerPersonKey: null, technicalPersonKey: null })
 
 onMounted(async () => {
   if (isEditMode.value) {
@@ -79,10 +80,23 @@ function cancel() {
       <p><label class="field-label"><span class="field-label-text">{{ t('admin.applicationEdit.code') }}</span> <input v-model="editing.applicationCode" required /></label></p>
       <p><label class="field-label"><span class="field-label-text">{{ t('admin.applicationEdit.name') }}</span> <input v-model="editing.applicationName" required /></label></p>
       <p><label class="field-label"><span class="field-label-text">{{ t('admin.applicationEdit.description') }}</span> <input v-model="editing.description" /></label></p>
-      <p><label class="field-label"><span class="field-label-text">{{ t('admin.applicationEdit.ownerName') }}</span> <input v-model="editing.ownerName" /></label></p>
-      <p><label class="field-label"><span class="field-label-text">{{ t('admin.applicationEdit.ownerEmail') }}</span> <input v-model="editing.ownerEmail" type="email" /></label></p>
-      <p><label class="field-label"><span class="field-label-text">{{ t('admin.applicationEdit.technicalName') }}</span> <input v-model="editing.technicalName" /></label></p>
-      <p><label class="field-label"><span class="field-label-text">{{ t('admin.applicationEdit.technicalEmail') }}</span> <input v-model="editing.technicalEmail" type="email" /></label></p>
+      <!-- D-436: the owner and the technical contact can be picked from the directory. -->
+      <DirectoryOwnerField
+        v-model:name="editing.ownerName"
+        v-model:email="editing.ownerEmail"
+        v-model:person-key="editing.ownerPersonKey"
+        :label="t('admin.applicationEdit.ownerName')"
+        :email-label="t('admin.applicationEdit.ownerEmail')"
+        :state="editing.ownerDirectoryState ?? null"
+      />
+      <DirectoryOwnerField
+        v-model:name="editing.technicalName"
+        v-model:email="editing.technicalEmail"
+        v-model:person-key="editing.technicalPersonKey"
+        :label="t('admin.applicationEdit.technicalName')"
+        :email-label="t('admin.applicationEdit.technicalEmail')"
+        :state="editing.technicalDirectoryState ?? null"
+      />
       <p><label class="field-label"><span class="field-label-text">{{ t('admin.applicationEdit.notes') }}</span> <input v-model="editing.notes" /></label></p>
       <p v-if="saveError" role="alert">{{ saveError }}</p>
       <button type="submit" class="btn-primary" :disabled="saving">{{ t('common.save') }}</button>

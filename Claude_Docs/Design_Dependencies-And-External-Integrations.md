@@ -65,6 +65,8 @@ See `Claude_Docs/Design_Authentication-Architecture.md` for the full design, inc
 - `AdAccountDiscoveryService` (AD Account Discovery feature, 2026-09-16, D-137) enumerates real members of every already-inventoried Access Group's AD group, to find accounts not yet onboarded into CyberArk and risk-score them.
 - D-233: with account classification on, `AdAccountDiscoveryService` also runs `DirectorySearcher` searches (System.DirectoryServices, through the context's `PrincipalSearcher.GetUnderlyingSearcher()`) for UPN, employeeID/employeeNumber and an allow-list of attributes, 50 accounts per search, plus capped owner lookups (`Design_Risk-Scoring.md`, "Account classification").
 
+- D-436: `LdapPeopleDirectory` (`App/Api/Owners/`) searches users for the owner picker (prefix on displayName, sAMAccountName, userPrincipalName, mail) and looks them up exactly for matching and the refresh, the same way (`DirectorySearcher` through `LdapContextFactory`), in the domains with Use for integration on. It is the second reader of `mail`. No new package.
+
 - D-281: `SafeGroupAdExpansionService` (`App/Api/CyberArkDirect/`), inside the nightly Self-Hosted Direct pull, reads through `AdAccountDiscoveryService`'s `IAdDirectory` the users of each group that is a Safe member (a Self-Hosted directory group by DN, a Privilege Cloud group by name), for "who can use this account".
 
 Both share `LdapContextFactory` for binding and read `web.ldap_config` — now a real per-domain table (one row per AD domain/forest, each independently enabled with its own bind credential or trusted connection), not the singleton it originally shipped as. Opt-in per row via `IsEnabled`.

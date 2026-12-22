@@ -24,6 +24,13 @@ public sealed class AccountProgressDetail
     /// <summary>D-238: the account's own Application (in addition to its Safe's).</summary>
     public int? ApplicationKey { get; init; }
     public string? OwnerName { get; init; }
+    /// <summary>D-436: the owner, when it is a directory person (web.directory_person).</summary>
+    public int? OwnerPersonKey { get; init; }
+    public string? OwnerPersonDisplayName { get; init; }
+    public string? OwnerPersonUpn { get; init; }
+    public string? OwnerPersonEmail { get; init; }
+    /// <summary>D-436: Active, Disabled or NotFound for a directory owner; NotInDirectory for owner text alone; null for no owner.</summary>
+    public string? OwnerDirectoryState { get; init; }
     public string? BusinessUnit { get; init; }
     public DateTime? TargetRemediationDate { get; init; }
     public DateTime? ActualCompletionDate { get; init; }
@@ -137,6 +144,11 @@ public sealed class SaveAccountProgressRequest
     /// <summary>D-238: null clears the account's own Application.</summary>
     public int? ApplicationKey { get; init; }
     public string? OwnerName { get; init; }
+    /// <summary>
+    /// D-436: a directory person picked as the owner (from POST api/directory/people/select); OwnerName is then
+    /// stored as their name. Null keeps the current link while OwnerName is unchanged, and drops it when it changes.
+    /// </summary>
+    public int? OwnerPersonKey { get; init; }
     public string? BusinessUnit { get; init; }
     public DateTime? TargetRemediationDate { get; init; }
     public DateTime? ActualCompletionDate { get; init; }

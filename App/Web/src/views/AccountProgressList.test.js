@@ -403,6 +403,22 @@ describe('AccountProgressList.vue', () => {
     expect(calls.at(-1)).toContain('usedAs=Reconcile')
   })
 
+  // D-436: an owner who left the directory is marked, and the Owner filter under More filters.
+  it('marks an owner disabled or gone in the directory, and filters by where owners stand', async () => {
+    mockInitialLoad({ accounts: [{ ...sampleAccount, ownerName: 'Gone Person', ownerDirectoryState: 'NotFound' }, { ...sampleAccount, accountKey: 2, ownerName: 'Here Person', ownerDirectoryState: 'Active' }] })
+    const wrapper = mount(AccountProgressList, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0].find('.status-bad').exists()).toBe(true)
+    expect(rows[1].find('.status-bad').exists()).toBe(false)
+    const ownerSelect = wrapper.findAll('select').find(sel => sel.findAll('option').some(o => o.text() === 'Disabled or gone in the directory'))
+    await ownerSelect.setValue('Left')
+    await flushPromises()
+    const calls = globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/account-progress?'))
+    expect(calls.at(-1)).toContain('ownerState=Left')
+  })
+
   // UI review W2-2: the filters, sort and page are in the page address.
   describe('list state in the address', () => {
     const referenceData = {

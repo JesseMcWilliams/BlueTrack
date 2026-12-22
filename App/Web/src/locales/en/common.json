@@ -1,4 +1,15 @@
 {
+  "directoryOwner": {
+    "findLabel": "Find {field} in the directory",
+    "findPlaceholder": "Find in the directory: name, account name or email",
+    "optionDisabled": "Disabled in the directory",
+    "noDomains": "No AD domain has Use for integration on (Admin > Credentials & LDAP), so the directory can't be searched.",
+    "failedDomains": "Couldn't search {domains}.",
+    "stateActive": "In the directory: {upn}",
+    "stateDisabled": "Disabled in the directory. No owner emails go to this person; choose a new owner.",
+    "stateNotFound": "No longer found in the directory. No owner emails go to this person; choose a new owner.",
+    "stateNotInDirectory": "Not linked to the directory. If this is exactly one person's name, account name or email, BlueTrack links it shortly."
+  },
   "save": "Save",
   "cancel": "Cancel",
   "delete": "Delete",

@@ -46,6 +46,19 @@ test.describe('Account Progress edit form', () => {
     await expect(page.getByRole('heading', { name: 'Account Progress' })).toBeVisible()
   })
 
+  // D-436: the owner can be found in the directory; the test database has no AD domain set up for integration, so
+  // the picker says why it can't search. Nothing is saved.
+  test('Approver sees the directory owner picker, which says when no domain is set up', async ({ page }) => {
+    await signInAs(page, 'TestUser.Approver')
+    const accountKey = await getTestAccountKey(page, 'TestAccount03')
+    await page.goto(`/accounts/${accountKey}`)
+    await expect(page.locator('form button[type="submit"]')).toBeVisible()
+
+    await page.getByRole('combobox', { name: 'Find Owner Name in the directory' }).fill('ab')
+    await expect(page.locator('.directory-owner-field small', { hasText: 'No AD domain has Use for integration on' })).toBeVisible()
+    await page.request.delete(`/api/account-progress/${accountKey}/lock`)   // the page took the edit lock; give it back
+  })
+
   // D-308: the account's Safe opens the Safe's page, which lists its accounts and links to all of them on Accounts.
   test('Viewer opens an account Safe, then all of its accounts', async ({ page }) => {
     await signInAs(page, 'TestUser.Viewer')

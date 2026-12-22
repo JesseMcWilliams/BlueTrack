@@ -114,6 +114,8 @@ public sealed class DataFeedRunner(
                 logger.LogError(ex, "Could not record the run of data feed {Feed}.", feed.DisplayName);
             }
         }
+        // D-436: owners a feed brought in as text (account inventory, Applications) are matched in the background.
+        if (feeds.Count > 0) scope.ServiceProvider.GetRequiredService<Owners.OwnerMatchSignal>().RequestMatch();
     }
 
     private async Task<NewDataFeedRun> RunOneAsync(IServiceProvider services, DataFeedSummary feed, string triggerType, int? userKey)
