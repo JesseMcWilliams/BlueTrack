@@ -207,7 +207,9 @@ public class MoreNotificationsTests : IClassFixture<BlueTrackWebApplicationFacto
         // Requested: to the type's recipients.
         await AuditAsync("ExceptionRequested", requester, exceptionKey, "Exception requested, scoped to AccountKey 3; needs 2 approvals");
         await RunCycleAsync();
-        var requested = Assert.Single(_sender.Messages, m => m.Subject.Contains("waiting for approval"));
+        // Only this test's exception: the shared database can hold other recent exception events, which are emailed too.
+        var mine = () => _sender.Messages.Where(m => m.Body.Contains($"Vendor appliance {_id}")).ToList();
+        var requested = Assert.Single(mine(), m => m.Subject.Contains("waiting for approval"));
         Assert.Equal([_recipient], requested.To);
         Assert.Contains($"Vendor appliance {_id}", requested.Body);
 
@@ -215,24 +217,24 @@ public class MoreNotificationsTests : IClassFixture<BlueTrackWebApplicationFacto
         await exceptions.ApproveAsync(exceptionKey, approver, "Looks fine");
         await AuditAsync("ExceptionApproved", approver, exceptionKey, "approval 1 of 2", "Looks fine");
         await RunCycleAsync();
-        var approved = Assert.Single(_sender.Messages, m => m.Subject.Contains("has an approval"));
+        var approved = Assert.Single(mine(), m => m.Subject.Contains("has an approval"));
         Assert.Equal([requesterEmail], approved.To);
         Assert.Contains("Looks fine", approved.Body);
 
         // An edit clears it: to the approver who had approved, and to the type's recipients.
         await AuditAsync("ExceptionEdited", requester, exceptionKey, "1 approval(s) cleared");
         await RunCycleAsync();
-        var edited = Assert.Single(_sender.Messages, m => m.Subject.Contains("needs approval again"));
+        var edited = Assert.Single(mine(), m => m.Subject.Contains("needs approval again"));
         Assert.Equal(new[] { _recipient, approverEmail }.Order(), edited.To.Order());
 
         // A rejection: to the requester, with the reason. Each event once, across cycles.
         await AuditAsync("ExceptionRejected", approver, exceptionKey, null, "No compensating control");
         await RunCycleAsync();
         await RunCycleAsync();
-        var rejected = Assert.Single(_sender.Messages, m => m.Subject.Contains("was rejected"));
+        var rejected = Assert.Single(mine(), m => m.Subject.Contains("was rejected"));
         Assert.Equal([requesterEmail], rejected.To);
         Assert.Contains("No compensating control", rejected.Body);
-        Assert.Equal(4, _sender.Messages.Count(m => m.Body.Contains($"Vendor appliance {_id}")));
+        Assert.Equal(4, mine().Count);
     }
 
     [Fact]
@@ -296,7 +298,7 @@ public class MoreNotificationsTests : IClassFixture<BlueTrackWebApplicationFacto
         try
         {
             await SetResultAsync(false);
-            _sender.FailNext = true;
+            _sender.FailNextContaining = $"Policy {_id}";   // not an email about another test's Safe
             await RunCycleAsync();   // The send fails: named again next cycle.
             Assert.Empty(policyMessages());
             await RunCycleAsync();
