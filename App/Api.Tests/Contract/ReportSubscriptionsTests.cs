@@ -42,7 +42,7 @@ public class ReportSubscriptionsTests : IClassFixture<BlueTrackWebApplicationFac
     {
         public sealed record Message(IReadOnlyList<string> To, string Subject, string Body, IReadOnlyList<EmailAttachment> Attachments);
         private readonly List<Message> _messages = [];
-        public bool FailNext { get; set; }
+        public int FailTimes { get; set; }
         public IReadOnlyList<Message> Messages { get { lock (_messages) return _messages.ToList(); } }
 
         public Task SendAsync(IReadOnlyList<string> toAddresses, string subject, string body, string? htmlBody = null) =>
@@ -50,9 +50,9 @@ public class ReportSubscriptionsTests : IClassFixture<BlueTrackWebApplicationFac
 
         public Task SendAsync(IReadOnlyList<string> toAddresses, string subject, string body, string? htmlBody, IReadOnlyList<EmailAttachment> attachments)
         {
-            if (FailNext)
+            if (FailTimes > 0)
             {
-                FailNext = false;
+                FailTimes--;
                 throw new InvalidOperationException("SMTP down (test)");
             }
             lock (_messages) _messages.Add(new Message(toAddresses, subject, body, attachments));
@@ -297,16 +297,44 @@ public class ReportSubscriptionsTests : IClassFixture<BlueTrackWebApplicationFac
     }
 
     [Fact]
-    public async Task Run_AMailServerFailure_IsTriedAgainInFiveMinutes()
+    public async Task Run_AMailServerFailure_IsRetriedWithABackOff_AndSentWhenTheServerIsBack()
     {
         var created = await CreateAsync("Mail down");
-        _sender.FailNext = true;
-        var ran = await RunAsync(created.SubscriptionKey);
+        _sender.FailTimes = 3;
+        DateTime? firstDue = null;
+        foreach (var (retry, minutes) in new[] { (1, 5), (2, 10), (3, 20) })
+        {
+            var failed = await RunAsync(created.SubscriptionKey);
+            Assert.Equal(ScheduledReportRunner.MailFailed, failed.LastResult);
+            Assert.Equal(retry, failed.RetryCount);
+            Assert.InRange(failed.NextRunAt, DateTime.Now.AddMinutes(minutes - 1), DateTime.Now.AddMinutes(minutes + 1));
+            Assert.Contains($"retry {retry} of 6", failed.LastDetail);
+            firstDue ??= failed.RetryOf;
+            Assert.Equal(firstDue, failed.RetryOf);   // kept as when it first fell due
+        }
+        Assert.DoesNotContain(_sender.Messages, m => m.Subject.Contains(_tag));
+
+        var sent = await RunAsync(created.SubscriptionKey);
+        Assert.Equal(ScheduledReportRunner.Sent, sent.LastResult);
+        Assert.Equal(0, sent.RetryCount);
+        Assert.Null(sent.RetryOf);
+        Assert.True(sent.NextRunAt > DateTime.Now.AddHours(1));
+        Assert.Single(_sender.Messages, m => m.Subject.Contains(_tag));
+    }
+
+    [Fact]
+    public async Task Run_AfterSixRetries_GivesUpUntilTheNextScheduledRun()
+    {
+        var created = await CreateAsync("Mail still down");
+        _sender.FailTimes = 1;
+        var ran = await RunAsync(created.SubscriptionKey,
+            "UPDATE web.report_subscription SET RetryCount = 6, RetryOf = DATEADD(HOUR, -5, GETDATE()) WHERE SubscriptionKey = @key", new { key = created.SubscriptionKey });
 
         Assert.Equal(ScheduledReportRunner.MailFailed, ran.LastResult);
-        Assert.NotNull(ran.RetryOf);
-        Assert.InRange(ran.NextRunAt, DateTime.Now.AddMinutes(4), DateTime.Now.AddMinutes(6));
-        Assert.Empty(_sender.Messages.Where(m => m.Subject.Contains(_tag)));
+        Assert.Equal(0, ran.RetryCount);
+        Assert.Null(ran.RetryOf);
+        Assert.Contains("No more retries", ran.LastDetail);
+        Assert.True(ran.NextRunAt > DateTime.Now.AddHours(1));   // the daily 06:30 run, not a retry
     }
 
     [Fact]

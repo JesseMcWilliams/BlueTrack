@@ -23,6 +23,8 @@ public sealed class ReportSubscription
     public bool IsPaused { get; init; }
     public DateTime NextRunAt { get; init; }
     public DateTime? RetryOf { get; init; }
+    /// <summary>D-445: the retries the pending mail-server failure has had (0 when none is pending).</summary>
+    public int RetryCount { get; init; }
     public DateTime? LastRunAt { get; init; }
     public string? LastResult { get; init; }
     public string? LastDetail { get; init; }

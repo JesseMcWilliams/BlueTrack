@@ -13,7 +13,8 @@ namespace BlueTrack.Api.ScheduledReports;
 /// with their roles, permissions and Safes as of their latest use of BlueTrack;
 /// the result is kept on the subscription (LastResult, LastDetail), and the
 /// subscriber is emailed when a run fails for a new reason. A mail-server failure
-/// is tried again every five minutes for an hour.
+/// is tried again with a back-off (D-445): 5, 10, 20, 40, 80 and 160 minutes after
+/// each failure, never past the next scheduled run.
 /// </summary>
 public sealed class ScheduledReportRunner(
     IServiceScopeFactory scopeFactory,
@@ -32,8 +33,8 @@ public sealed class ScheduledReportRunner(
     public const string Failed = "Failed";
 
     public static readonly TimeSpan SignInWithin = TimeSpan.FromDays(30);
-    public static readonly TimeSpan RetryEvery = TimeSpan.FromMinutes(5);
-    public static readonly TimeSpan RetryFor = TimeSpan.FromHours(1);
+    public static readonly TimeSpan FirstRetryWait = TimeSpan.FromMinutes(5);
+    public const int MaxRetries = 6;
     public const int BatchSize = 20;
     public static readonly SitePage ScheduledReportsPage = new("Scheduled reports", "/scheduled-reports");
 
@@ -82,14 +83,18 @@ public sealed class ScheduledReportRunner(
         }
 
         DateTime? retryAt = null, retryOf = null;
+        var retryCount = 0;
         if (result == MailFailed)
         {
-            var firstDue = subscription.RetryOf ?? subscription.NextRunAt;
-            if (now - firstDue < RetryFor)
+            (retryAt, retryCount) = NextRetry(now, subscription.RetryCount, next);
+            if (retryAt is not null)
             {
-                retryAt = now + RetryEvery;
-                retryOf = firstDue;
-                detail += " It's tried again every five minutes for an hour.";
+                retryOf = subscription.RetryOf ?? subscription.NextRunAt;
+                detail += $" Trying again in {(int)(retryAt.Value - now).TotalMinutes} minutes (retry {retryCount} of {MaxRetries}).";
+            }
+            else
+            {
+                detail += " No more retries: it is sent again at its next time.";
             }
         }
 
@@ -105,7 +110,7 @@ public sealed class ScheduledReportRunner(
             notified = result;
         }
 
-        await repository.RecordResultAsync(subscription.SubscriptionKey, now, result, detail, notified, retryAt, retryOf);
+        await repository.RecordResultAsync(subscription.SubscriptionKey, now, result, detail, notified, retryAt, retryOf, retryCount);
         logger.LogInformation("Scheduled report {SubscriptionKey}: {Result}.", subscription.SubscriptionKey, result);
         return true;
     }
@@ -175,6 +180,18 @@ public sealed class ScheduledReportRunner(
         return asLink
             ? (SentAsLink, $"Sent to {recipients.Count} recipient(s) as a link: the file was {Megabytes(response.Body.LongLength)} MB.")
             : (Sent, $"Sent to {recipients.Count} recipient(s), {Megabytes(response.Body.LongLength)} MB attached.");
+    }
+
+    /// <summary>
+    /// D-445: when to try a mail-server failure again, after <paramref name="retriesDone"/> retries of it:
+    /// the wait doubles from five minutes, for at most <see cref="MaxRetries"/> retries, and never reaches
+    /// the next scheduled run. Null = give up (the count goes back to 0 for the next run).
+    /// </summary>
+    public static (DateTime? RetryAt, int RetryCount) NextRetry(DateTime now, int retriesDone, DateTime nextScheduledRun)
+    {
+        if (retriesDone >= MaxRetries) return (null, 0);
+        var retryAt = now + FirstRetryWait * Math.Pow(2, retriesDone);
+        return retryAt < nextScheduledRun ? (retryAt, retriesDone + 1) : (null, 0);
     }
 
     public static ScheduledRunFeature FeatureFor(UserRightsSnapshot rights, string? subscriptionName) => new()

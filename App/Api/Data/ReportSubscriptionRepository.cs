@@ -22,7 +22,7 @@ public sealed class ReportSubscriptionRepository(IDbConnectionFactory connection
                s.SubscriptionName, s.ReportTitle, s.ExportPath, s.Query, s.PagePath, s.Format, s.Frequency,
                CONVERT(varchar(5), s.RunTime, 108) AS RunTime,
                CAST(s.RunDayOfWeek AS int) AS RunDayOfWeek, CAST(s.RunDayOfMonth AS int) AS RunDayOfMonth,
-               s.Recipients, s.IsPaused, s.NextRunAt, s.RetryOf, s.LastRunAt, s.LastResult, s.LastDetail,
+               s.Recipients, s.IsPaused, s.NextRunAt, s.RetryOf, CAST(s.RetryCount AS int) AS RetryCount, s.LastRunAt, s.LastResult, s.LastDetail,
                s.LastNotifiedResult, s.CreatedDate
         FROM web.report_subscription s
         JOIN web.app_user u ON u.UserKey = s.OwnerUserKey
@@ -69,7 +69,7 @@ public sealed class ReportSubscriptionRepository(IDbConnectionFactory connection
             UPDATE web.report_subscription
             SET SubscriptionName = @SubscriptionName, Format = @Format, Frequency = @Frequency,
                 RunTime = CAST(@RunTime AS time(0)), RunDayOfWeek = @RunDayOfWeek, RunDayOfMonth = @RunDayOfMonth,
-                Recipients = @Recipients, NextRunAt = @nextRunAt, RetryOf = NULL, ModifiedDate = SYSUTCDATETIME()
+                Recipients = @Recipients, NextRunAt = @nextRunAt, RetryOf = NULL, RetryCount = 0, ModifiedDate = SYSUTCDATETIME()
             WHERE SubscriptionKey = @subscriptionKey
             """, new { subscriptionKey, s.SubscriptionName, s.Format, s.Frequency, s.RunTime, s.RunDayOfWeek, s.RunDayOfMonth, s.Recipients, nextRunAt });
     }
@@ -80,7 +80,7 @@ public sealed class ReportSubscriptionRepository(IDbConnectionFactory connection
         using var connection = connectionFactory.Create();
         await connection.ExecuteAsync("""
             UPDATE web.report_subscription
-            SET IsPaused = @paused, NextRunAt = @nextRunAt, RetryOf = NULL, ModifiedDate = SYSUTCDATETIME()
+            SET IsPaused = @paused, NextRunAt = @nextRunAt, RetryOf = NULL, RetryCount = 0, ModifiedDate = SYSUTCDATETIME()
             WHERE SubscriptionKey = @subscriptionKey
             """, new { subscriptionKey, paused, nextRunAt });
     }
@@ -90,7 +90,7 @@ public sealed class ReportSubscriptionRepository(IDbConnectionFactory connection
     {
         using var connection = connectionFactory.Create();
         await connection.ExecuteAsync(
-            "UPDATE web.report_subscription SET NextRunAt = @now, RetryOf = NULL WHERE SubscriptionKey = @subscriptionKey AND IsPaused = 0",
+            "UPDATE web.report_subscription SET NextRunAt = @now, RetryOf = NULL, RetryCount = 0 WHERE SubscriptionKey = @subscriptionKey AND IsPaused = 0",
             new { subscriptionKey, now });
     }
 
@@ -124,20 +124,21 @@ public sealed class ReportSubscriptionRepository(IDbConnectionFactory connection
 
     /// <summary>
     /// A run's result. <paramref name="retryAt"/> set: a mail-server failure, tried
-    /// again then (NextRunAt), with <paramref name="retryOf"/> kept as when it first fell due.
+    /// again then (NextRunAt), with <paramref name="retryOf"/> kept as when it first fell due
+    /// and <paramref name="retryCount"/> the retries it has had so far (D-445; 0 when none is pending).
     /// </summary>
     public async Task RecordResultAsync(
-        int subscriptionKey, DateTime ranAt, string result, string? detail, string? notifiedResult, DateTime? retryAt, DateTime? retryOf)
+        int subscriptionKey, DateTime ranAt, string result, string? detail, string? notifiedResult, DateTime? retryAt, DateTime? retryOf, int retryCount)
     {
         using var connection = connectionFactory.Create();
         await connection.ExecuteAsync("""
             UPDATE web.report_subscription
             SET LastRunAt = @ranAt, LastResult = @result, LastDetail = @detail, LastNotifiedResult = @notifiedResult,
-                RetryOf = @retryOf, NextRunAt = COALESCE(@retryAt, NextRunAt)
+                RetryOf = @retryOf, RetryCount = @retryCount, NextRunAt = COALESCE(@retryAt, NextRunAt)
             WHERE SubscriptionKey = @subscriptionKey
             """, new
         {
-            subscriptionKey, ranAt, result, notifiedResult, retryAt, retryOf,
+            subscriptionKey, ranAt, result, notifiedResult, retryAt, retryOf, retryCount,
             detail = detail is { Length: > MaxDetailLength } ? detail[..(MaxDetailLength - 3)] + "..." : detail
         });
     }
