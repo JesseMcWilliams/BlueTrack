@@ -10,6 +10,8 @@ import FilterCountSummary from '../../components/FilterCountSummary.vue'
 import Pager from '../../components/Pager.vue'
 import { formatDate } from '../../utils/formatDate'
 import ReportExportButtons from '../../components/ReportExportButtons.vue'
+import ScopeFilters from '../../components/ScopeFilters.vue'
+import { emptyScope, readScope, scopeQuery, withScope } from '../../utils/scopeFilter'
 import { useI18n } from 'vue-i18n'
 import { formatCount } from '../../utils/formatCount'
 
@@ -18,6 +20,9 @@ const { t } = useI18n()
 const accounts = ref([])
 const error = ref(null)
 const loading = ref(true)
+// D-438: the dashboard's filters (from its Overdue / At-Risk card), part of the page's address state.
+const scope = ref(emptyScope())
+const scopeText = () => JSON.stringify(scopeQuery(scope.value))
 
 // UI review W7-4: search, sort, count and paging in the page (the API sends every overdue account), and how many days
 // past its target date each account is.
@@ -43,13 +48,18 @@ const table = useClientTable({
   pageSize: () => pageSizeStore.current
 })
 const { isApplying } = useAddressState({
-  sources: () => [table.search.value, table.sortText.value, table.page.value],
+  sources: () => [table.search.value, table.sortText.value, table.page.value, scopeText()],
   apply(query) {
+    scope.value = readScope(query)
     table.search.value = readText(query, 'q')
     table.applySortText(readText(query, 'sort'))
     table.page.value = readPage(query)
   },
-  current: () => compactQuery({ q: table.search.value.trim(), sort: table.sortText.value, page: table.page.value }, { page: 1 })
+  current: () => ({ ...compactQuery({ q: table.search.value.trim(), sort: table.sortText.value, page: table.page.value }, { page: 1 }), ...scopeQuery(scope.value) })
+})
+watch(scopeText, () => {
+  if (!isApplying()) table.page.value = 1
+  load()
 })
 watch(table.search, () => {
   if (!isApplying()) table.page.value = 1
@@ -64,9 +74,13 @@ const columnList = [
   { field: 'daysOverdue', label: 'reports.overdueAtRiskWorklist.colDaysOverdue' }
 ]
 
-onMounted(async () => {
+onMounted(load)
+
+async function load() {
+  loading.value = true
+  error.value = null
   try {
-    const response = await fetch('/api/reports/overdue-at-risk')
+    const response = await fetch(withScope('/api/reports/overdue-at-risk', scope.value))
     if (!response.ok) {
       throw new Error(t('common.requestFailed', { status: response.status }))
     }
@@ -76,13 +90,14 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
+}
 </script>
 
 <template>
   <div>
     <h2>{{ t('reports.overdueAtRiskWorklist.title') }}</h2>
-    <ReportExportButtons path="/api/reports/overdue-at-risk/export" />
+    <ScopeFilters v-model="scope" />
+    <ReportExportButtons path="/api/reports/overdue-at-risk/export" :params="scopeQuery(scope)" />
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="error" role="alert">{{ t('reports.overdueAtRiskWorklist.loadFailed', { error }) }}</p>
     <p v-else-if="accounts.length === 0">{{ t('reports.overdueAtRiskWorklist.empty') }}</p>

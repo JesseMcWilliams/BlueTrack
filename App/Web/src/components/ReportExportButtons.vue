@@ -40,7 +40,9 @@ async function download(format) {
   try {
     const query = new URLSearchParams({ format })
     for (const [key, value] of Object.entries(props.params ?? {})) {
-      if (value !== null && value !== undefined && value !== '' && value !== false) query.set(key, String(value))
+      // D-438: a list (the dashboard's filters) repeats its key.
+      if (Array.isArray(value)) value.forEach(item => query.append(key, String(item)))
+      else if (value !== null && value !== undefined && value !== '' && value !== false) query.set(key, String(value))
     }
     const response = await fetch(`${props.path}?${query.toString()}`)
     if (!response.ok) throw new Error(await problemMessage(response))

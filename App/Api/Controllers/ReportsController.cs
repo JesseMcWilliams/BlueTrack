@@ -59,33 +59,44 @@ public sealed class ReportsController(
 
     [Authorize(Policy = Permissions.ViewDashboard)]   // D-197: reading tracked data needs ViewDashboard, not just a sign-in
     [HttpGet("overdue-at-risk")]
-    public async Task<IActionResult> GetOverdueAtRisk()
+    public async Task<IActionResult> GetOverdueAtRisk([FromQuery] ScopeFilterQuery scope)
     {
-        var results = await repository.GetOverdueAtRiskListAsync();
+        var results = await repository.GetOverdueAtRiskListAsync(scope.ToFilter());   // D-438: the dashboard's filters
         return Ok(results);
     }
 
     [Authorize(Policy = Permissions.ViewDashboard)]
     [HttpGet("overdue-at-risk/export")]
-    public async Task<IActionResult> ExportOverdueAtRisk([FromQuery] string? format) =>
-        await exportService.ExportAsync(this, ReportExports.OverdueAtRisk, format, ReportExportService.NoParameters,
-            await repository.GetOverdueAtRiskListAsync(), ReportExports.OverdueAtRiskColumns);
+    public async Task<IActionResult> ExportOverdueAtRisk([FromQuery] string? format, [FromQuery] ScopeFilterQuery scope) =>
+        await exportService.ExportAsync(this, ReportExports.OverdueAtRisk, format, ScopeParams(scope.ToFilter()),
+            await repository.GetOverdueAtRiskListAsync(scope.ToFilter()), ReportExports.OverdueAtRiskColumns);
+
+    /// <summary>
+    /// D-438: the dashboard filters' choices: every Application, the business units accounts use, and the names of the
+    /// Safes in <paramref name="safe"/> (a link's chosen Safes; the Safe filter searches GET /api/safe-list).
+    /// </summary>
+    [Authorize(Policy = Permissions.ViewDashboard)]
+    [HttpGet("scope-filter-options")]
+    public async Task<IActionResult> GetScopeFilterOptions([FromQuery] int[]? safe) =>
+        Ok(await repository.GetScopeFilterOptionsAsync(safe ?? []));
+
+    private static Dictionary<string, string?> ScopeParams(AccountScopeFilter scope) => scope.AuditParameters().ToDictionary(p => p.Key, p => p.Value);
 
     [Authorize(Policy = Permissions.ViewDashboard)]   // D-197: reading tracked data needs ViewDashboard, not just a sign-in
     [HttpGet("stage-status-summary")]
-    public async Task<IActionResult> GetStageStatusSummary()
+    public async Task<IActionResult> GetStageStatusSummary([FromQuery] ScopeFilterQuery scope)
     {
-        var results = await repository.GetStageStatusFunnelSummaryAsync();
+        var results = await repository.GetStageStatusFunnelSummaryAsync(scope.ToFilter());
         return Ok(results);
     }
 
     /// <summary>D-220: exported as the page shows it -- a row per stage, a column per status, then Total.</summary>
     [Authorize(Policy = Permissions.ViewDashboard)]
     [HttpGet("stage-status-summary/export")]
-    public async Task<IActionResult> ExportStageStatusSummary([FromQuery] string? format)
+    public async Task<IActionResult> ExportStageStatusSummary([FromQuery] string? format, [FromQuery] ScopeFilterQuery scope)
     {
-        var table = ReportExports.StageStatusTable(await repository.GetStageStatusFunnelSummaryAsync());
-        return await exportService.ExportAsync(this, ReportExports.StageStatusSummary, format, ReportExportService.NoParameters,
+        var table = ReportExports.StageStatusTable(await repository.GetStageStatusFunnelSummaryAsync(scope.ToFilter()));
+        return await exportService.ExportAsync(this, ReportExports.StageStatusSummary, format, ScopeParams(scope.ToFilter()),
             table.Rows.Count, _ => Task.FromResult(table));
     }
 
@@ -132,18 +143,18 @@ public sealed class ReportsController(
     /// <summary>D-143: Total/In Scope/Onboarded/Managed/Compliant account counts. No specific permission required, matching Overdue/At-Risk and Stage/Status Summary above -- read-only, aggregate counts only, no account-level detail.</summary>
     [Authorize(Policy = Permissions.ViewDashboard)]   // D-197: reading tracked data needs ViewDashboard, not just a sign-in
     [HttpGet("kpi-summary")]
-    public async Task<IActionResult> GetKpiSummary()
+    public async Task<IActionResult> GetKpiSummary([FromQuery] ScopeFilterQuery scope)
     {
-        var result = await repository.GetKpiSummaryAsync();
+        var result = await repository.GetKpiSummaryAsync(scope.ToFilter());
         return Ok(result);
     }
 
     [Authorize(Policy = Permissions.ViewDashboard)]
     [HttpGet("kpi-summary/export")]
-    public async Task<IActionResult> ExportKpiSummary([FromQuery] string? format)
+    public async Task<IActionResult> ExportKpiSummary([FromQuery] string? format, [FromQuery] ScopeFilterQuery scope)
     {
-        var table = ReportExports.KpiTable(await repository.GetKpiSummaryAsync());
-        return await exportService.ExportAsync(this, ReportExports.KpiSummary, format, ReportExportService.NoParameters,
+        var table = ReportExports.KpiTable(await repository.GetKpiSummaryAsync(scope.ToFilter()));
+        return await exportService.ExportAsync(this, ReportExports.KpiSummary, format, ScopeParams(scope.ToFilter()),
             table.Rows.Count, _ => Task.FromResult(table));
     }
 

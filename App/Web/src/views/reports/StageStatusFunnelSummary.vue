@@ -5,6 +5,9 @@
 import { ref, computed, onMounted } from 'vue'
 import { formatCount } from '../../utils/formatCount'
 import ReportExportButtons from '../../components/ReportExportButtons.vue'
+import ScopeFilters from '../../components/ScopeFilters.vue'
+import { useRouteScope } from '../../composables/useRouteScope'
+import { withScope, scopeQuery } from '../../utils/scopeFilter'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -12,10 +15,17 @@ const { t } = useI18n()
 const rows = ref([])
 const error = ref(null)
 const loading = ref(true)
+// D-438: the dashboard's filters, in the address; the counts, links and export follow them.
+const scope = useRouteScope(load)
+const accountsLink = query => ({ name: 'account-progress-list', query: { ...query, ...scopeQuery(scope.value) } })
 
-onMounted(async () => {
+onMounted(load)
+
+async function load() {
+  loading.value = true
+  error.value = null
   try {
-    const response = await fetch('/api/reports/stage-status-summary')
+    const response = await fetch(withScope('/api/reports/stage-status-summary', scope.value))
     if (!response.ok) {
       throw new Error(t('common.requestFailed', { status: response.status }))
     }
@@ -25,7 +35,7 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
+}
 
 // Pivot the flat (stage, status, count) rows into a stage x status grid.
 const statuses = computed(() => [...new Set(rows.value.map(r => r.statusName))])
@@ -47,7 +57,8 @@ function stageTotal(stageName) {
 <template>
   <div>
     <h2>{{ t('reports.stageStatusFunnelSummary.title') }}</h2>
-    <ReportExportButtons path="/api/reports/stage-status-summary/export" />
+    <ScopeFilters v-model="scope" />
+    <ReportExportButtons path="/api/reports/stage-status-summary/export" :params="scopeQuery(scope)" />
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="error" role="alert">{{ t('reports.stageStatusFunnelSummary.loadFailed', { error }) }}</p>
     <p v-else-if="rows.length === 0">{{ t('reports.stageStatusFunnelSummary.empty') }}</p>
@@ -65,12 +76,12 @@ function stageTotal(stageName) {
           <!-- UI review W2-1/W7-1: a count opens the accounts behind it (the Accounts list's default view, which hides deleted
                accounts, as this report does). A zero has nothing behind it. -->
           <td v-for="status in statuses" :key="status">
-            <router-link v-if="countFor(stage, status) > 0" :to="{ name: 'account-progress-list', query: { stage, status } }"
+            <router-link v-if="countFor(stage, status) > 0" :to="accountsLink({ stage, status })"
                          :aria-label="t('reports.stageStatusFunnelSummary.showCell', { count: formatCount(countFor(stage, status)), stage, status })">{{ formatCount(countFor(stage, status)) }}</router-link>
             <template v-else>{{ formatCount(countFor(stage, status)) }}</template>
           </td>
           <td>
-            <router-link v-if="stageTotal(stage) > 0" :to="{ name: 'account-progress-list', query: { stage } }"
+            <router-link v-if="stageTotal(stage) > 0" :to="accountsLink({ stage })"
                          :aria-label="t('reports.stageStatusFunnelSummary.showStage', { count: formatCount(stageTotal(stage)), stage })">{{ formatCount(stageTotal(stage)) }}</router-link>
             <template v-else>{{ formatCount(stageTotal(stage)) }}</template>
           </td>

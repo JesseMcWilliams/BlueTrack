@@ -65,19 +65,22 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
         int? page = null,
         int? pageSize = null,
         int? exportLimit = null,
-        int? userKey = null)
+        int? userKey = null,
+        AccountScopeFilter? scope = null)
     {
+        scope ??= AccountScopeFilter.None;
         using var connection = connectionFactory.Create();
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
         // D-420: an export reads every matching row from the first, up to its row limit, not one page.
         if (exportLimit is { } limit) (normalizedPage, normalizedPageSize) = (1, limit);
 
         var sql = ListSqlBase + ListFilterConditionsSql + $"""
+              AND {AccountScopeFilter.ExceptionSql("re")}
             ORDER BY {BuildOrderByClause(sortBy)}
             OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY
             """;
 
-        var rows = await connection.QueryAsync<RiskExceptionSummary>(sql, new
+        var rows = await connection.QueryAsync<RiskExceptionSummary>(sql, scope.Parameters(new
         {
             StatusName = statusName,
             AccountKey = accountKey,
@@ -85,7 +88,7 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
             UserKey = userKey,
             Offset = PagingParams.Offset(normalizedPage, normalizedPageSize),
             PageSize = normalizedPageSize
-        });
+        }));
         return rows.AsList();
     }
 
@@ -97,11 +100,13 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
     }
 
     /// <summary>D-124 Phase 3: how many rows match GetListAsync's current filter (ignoring paging) -- backs the new X-Filtered-Count header, distinct from GetTotalCountAsync's unfiltered grand total.</summary>
-    public async Task<int> GetFilteredCountAsync(string? statusName = null, long? accountKey = null, string? scopeType = null, int? userKey = null)
+    public async Task<int> GetFilteredCountAsync(string? statusName = null, long? accountKey = null, string? scopeType = null, int? userKey = null,
+        AccountScopeFilter? scope = null)
     {
         using var connection = connectionFactory.Create();
-        var sql = "SELECT COUNT(*)\n" + FromJoinSql + ListFilterConditionsSql;
-        return await connection.QuerySingleAsync<int>(sql, new { StatusName = statusName, AccountKey = accountKey, ScopeType = scopeType, UserKey = userKey });
+        var sql = "SELECT COUNT(*)\n" + FromJoinSql + ListFilterConditionsSql + $"\n  AND {AccountScopeFilter.ExceptionSql("re")}";
+        return await connection.QuerySingleAsync<int>(sql, (scope ?? AccountScopeFilter.None).Parameters(
+            new { StatusName = statusName, AccountKey = accountKey, ScopeType = scopeType, UserKey = userKey }));
     }
 
     private static string BuildOrderByClause(IReadOnlyList<(string Field, bool Descending)>? sortBy)

@@ -463,6 +463,24 @@ describe('AccountProgressList.vue', () => {
       expect(router.currentRoute.value.query.safe).toBeUndefined()
     })
 
+    // D-438: the dashboard links here with several Applications, business units and Safes.
+    it('reads several Applications, business units and Safes from the address, opens More filters, and Clear filters removes them', async () => {
+      mockWithReferenceData()
+      const { wrapper, router } = await mountAt('/accounts?application=5&application=6&businessUnit=Sales%2C%20East&safe=7&safe=8&kpi=total')
+
+      const last = new URLSearchParams(listCalls().at(-1).split('?')[1])
+      expect(last.getAll('application')).toEqual(['5', '6'])
+      expect(last.getAll('businessUnit')).toEqual(['Sales, East'])
+      expect(last.getAll('safe')).toEqual(['7', '8'])
+      expect(wrapper.find('details.more-filters').attributes('open')).toBeDefined()
+      expect(wrapper.text()).not.toContain('Showing the accounts in Safe')   // that line is for one Safe
+
+      await wrapper.findAll('button').find(b => b.text() === 'Clear filters').trigger('click')
+      await flushPromises()
+      expect(listCalls().at(-1)).not.toMatch(/application=|businessUnit=|safe=/)
+      expect(router.currentRoute.value.query.application).toBeUndefined()
+    })
+
     it('ignores a Safe in the address that is not a number', async () => {
       mockWithReferenceData()
       await mountAt('/accounts?safe=abc')

@@ -14,6 +14,9 @@ import { formatDate } from '../utils/formatDate'
 import FilterCountSummary from './FilterCountSummary.vue'
 import Pager from './Pager.vue'
 import ReportExportButtons from './ReportExportButtons.vue'
+import ScopeFilters from './ScopeFilters.vue'
+import { useRouteScope } from '../composables/useRouteScope'
+import { appendScope, scopeQuery } from '../utils/scopeFilter'
 
 const props = defineProps({
   status: { type: String, required: true },
@@ -41,6 +44,8 @@ const scopeTypeFilter = ref('')
 const page = ref(1)
 const pageCount = computed(() => Math.max(1, Math.ceil((filteredCount.value ?? 0) / pageSizeStore.current)))
 const sortColumns = ref([...props.initialSort])
+// D-438: the dashboard's filters (from its exception cards), in the address; "scope" here is already Account/Application.
+const filters = useRouteScope(() => restart())
 
 const columns = computed(() => [
   { field: 'exceptionID', labelKey: 'pages.riskExceptionsList.colExceptionId' },
@@ -54,7 +59,8 @@ const sortQueryParam = computed(() => sortColumns.value.map(s => `${s.field}:${s
 const exportParams = computed(() => ({
   status: props.status,
   scopeType: scopeTypeFilter.value || undefined,
-  sort: sortQueryParam.value || undefined
+  sort: sortQueryParam.value || undefined,
+  ...scopeQuery(filters.value)
 }))
 
 function sortIndicator(field) {
@@ -98,6 +104,7 @@ async function load() {
     if (sortQueryParam.value) params.set('sort', sortQueryParam.value)
     params.set('page', page.value)
     params.set('pageSize', pageSizeStore.current)
+    appendScope(params, filters.value)
     const response = await fetch(`/api/risk-exceptions?${params.toString()}`)
     if (!response.ok) throw new Error(t('common.requestFailed', { status: response.status }))
     const body = await response.json()
@@ -131,6 +138,7 @@ onMounted(load)
     <p>{{ intro }}</p>
     <p v-if="!allowed" role="alert">{{ noPermission }}</p>
     <template v-else>
+      <ScopeFilters v-model="filters" />
       <p class="filter-row">
         <label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionsList.scope') }}</span>
           <select v-model="scopeTypeFilter">

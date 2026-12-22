@@ -53,13 +53,15 @@ public sealed class RiskExceptionsController(
         [FromQuery] string? scopeType = null,
         [FromQuery] string? sort = null,
         [FromQuery] int? page = null,
-        [FromQuery] int? pageSize = null)
+        [FromQuery] int? pageSize = null,
+        [FromQuery] Data.ScopeFilterQuery? scope = null)
     {
         var sortBy = SortParser.Parse(sort);
         var userKey = await UserKeyForStatusAsync(status);
-        var results = await repository.GetListAsync(status, accountKey, scopeType, sortBy, page, pageSize, userKey: userKey);
+        var filter = scope?.ToFilter();   // D-438: the dashboard's filters
+        var results = await repository.GetListAsync(status, accountKey, scopeType, sortBy, page, pageSize, userKey: userKey, scope: filter);
         Response.Headers["X-Total-Count"] = (await repository.GetTotalCountAsync()).ToString();
-        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(status, accountKey, scopeType, userKey)).ToString();
+        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(status, accountKey, scopeType, userKey, filter)).ToString();
         return Ok(results);
     }
 
@@ -67,14 +69,17 @@ public sealed class RiskExceptionsController(
     [Authorize(Policy = Permissions.ViewDashboard)]
     [HttpGet("export")]
     public async Task<IActionResult> Export([FromServices] Reports.ReportExportService exportService, [FromQuery] string? format,
-        [FromQuery] string? status = null, [FromQuery] long? accountKey = null, [FromQuery] string? scopeType = null, [FromQuery] string? sort = null)
+        [FromQuery] string? status = null, [FromQuery] long? accountKey = null, [FromQuery] string? scopeType = null, [FromQuery] string? sort = null,
+        [FromQuery] Data.ScopeFilterQuery? scope = null)
     {
         var userKey = await UserKeyForStatusAsync(status);
-        var matching = await repository.GetFilteredCountAsync(status, accountKey, scopeType, userKey);
+        var filter = scope?.ToFilter() ?? Data.AccountScopeFilter.None;
+        var matching = await repository.GetFilteredCountAsync(status, accountKey, scopeType, userKey, filter);
         var parameters = new Dictionary<string, string?> { ["status"] = status, ["accountKey"] = accountKey?.ToString(), ["scopeType"] = scopeType, ["sort"] = sort };
+        foreach (var (key, value) in filter.AuditParameters()) parameters[key] = value;
         return await exportService.ExportAsync(this, Reports.ReportExports.RiskExceptions, format, parameters, matching, async limit =>
             Reports.ReportTable.From(Reports.ReportExports.RiskExceptionsColumns,
-                await repository.GetListAsync(status, accountKey, scopeType, SortParser.Parse(sort), null, null, exportLimit: limit, userKey: userKey)));
+                await repository.GetListAsync(status, accountKey, scopeType, SortParser.Parse(sort), null, null, exportLimit: limit, userKey: userKey, scope: filter)));
     }
 
     /// <summary>Every currently-Active exception (requires ApproveExceptions, D-07). Kept for API callers; since D-426 the Approval Worklist reads GET ?status=AwaitingMe instead.</summary>

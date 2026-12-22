@@ -1,4 +1,17 @@
-{
+{
+  "scopeFilters": {
+    "heading": "Filters",
+    "application": "Application:",
+    "addApplication": "Add an Application",
+    "businessUnit": "Business unit:",
+    "addBusinessUnit": "Add a business unit",
+    "safe": "Safe:",
+    "addSafe": "Add a Safe (type 2 letters)",
+    "owner": "Owner contains:",
+    "active": "Filtered: only the accounts that match every filter are counted, and exceptions on them (an exception on a whole Application only when just Applications are chosen).",
+    "clear": "Clear filters",
+    "loadFailed": "Couldn't load the filter choices: {error}"
+  },
   "directoryOwner": {
     "findLabel": "Find {field} in the directory",
     "findPlaceholder": "Find in the directory: name, account name or email",
