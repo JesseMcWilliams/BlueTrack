@@ -96,6 +96,21 @@ describe('AuditLogViewer.vue', () => {
     expect(calls.at(-1)).toContain('eventType=FieldEdit')
   })
 
+  it('narrows to one record with the record key (D-442)', async () => {
+    mockInitialLoad()
+    const wrapper = mount(AuditLogViewer)
+    await flushPromises()
+
+    await wrapper.get('input[placeholder="e.g. risk_exception"]').setValue('fact_account_progress')
+    await wrapper.get('input.entity-key-filter').setValue(' 42 ')
+    await wrapper.get('form.filter-row').trigger('submit')
+    await flushPromises()
+
+    const calls = globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/audit-log?'))
+    expect(calls.at(-1)).toContain('entityName=fact_account_progress')
+    expect(calls.at(-1)).toContain('entityKey=42')
+  })
+
   it('changing the page size persists the preference and re-fetches with the new pageSize', async () => {
     mockInitialLoad({ events: [sampleEvent], totalCount: 900, filteredCount: 900 })
     const wrapper = mount(AuditLogViewer)
@@ -123,7 +138,7 @@ describe('AuditLogViewer.vue', () => {
 
     const exportButtons = wrapper.getComponent(ReportExportButtons)
     expect(exportButtons.props('path')).toBe('/api/audit-log/export')
-    expect(exportButtons.props('params')).toEqual({ eventType: '', entityName: '', fromDate: '', toDate: '', performedByUserKey: '', sort: '' })
+    expect(exportButtons.props('params')).toEqual({ eventType: '', entityName: '', entityKey: '', fromDate: '', toDate: '', performedByUserKey: '', sort: '' })
 
     await wrapper.get('input[placeholder="e.g. FieldEdit"]').setValue('FieldEdit')
     await wrapper.get('input[placeholder="e.g. risk_exception"]').setValue('risk_exception')
@@ -135,7 +150,7 @@ describe('AuditLogViewer.vue', () => {
     await wrapper.get('input[placeholder="e.g. FieldEdit"]').setValue('Logon')
 
     expect(wrapper.getComponent(ReportExportButtons).props('params')).toEqual({
-      eventType: 'FieldEdit', entityName: 'risk_exception', fromDate: '', toDate: '', performedByUserKey: '', sort: 'occurredAt:asc'
+      eventType: 'FieldEdit', entityName: 'risk_exception', entityKey: '', fromDate: '', toDate: '', performedByUserKey: '', sort: 'occurredAt:asc'
     })
   })
 

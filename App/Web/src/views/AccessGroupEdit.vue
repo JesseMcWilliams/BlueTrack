@@ -23,6 +23,7 @@ import { useI18n } from 'vue-i18n'
 import { formatDate } from '../utils/formatDate'
 import { formatCount } from '../utils/formatCount'
 import RecordLink from '../components/RecordLink.vue'
+import RecordHistory from '../components/RecordHistory.vue'
 
 const { t } = useI18n()
 
@@ -252,6 +253,7 @@ function cancel() {
           <p v-if="relations.discoveredAccountTotal > relations.discoveredAccounts.length">{{ t('pages.accessGroupEdit.showingFirst', { shown: formatCount(relations.discoveredAccounts.length), count: formatCount(relations.discoveredAccountTotal) }) }}</p>
         </section>
       </template>
+      <RecordHistory kind="access-group" :record-key="accessGroupKey" />
     </template>
   </div>
 </template>

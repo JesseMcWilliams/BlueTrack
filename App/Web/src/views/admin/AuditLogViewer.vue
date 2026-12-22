@@ -33,12 +33,14 @@ const eventTypeOptions = computed(() => (eventTypeFilter.value && !eventTypes.va
   ? [eventTypeFilter.value, ...eventTypes.value]
   : eventTypes.value))
 const entityNameFilter = ref('')
+// D-442: one record (with the entity name), e.g. from a record's History.
+const entityKeyFilter = ref('')
 const fromDateFilter = ref('')
 const toDateFilter = ref('')
 
 // D-231: the filters last submitted (Filter button). The grid's paging/sort
 // reloads and the Export buttons both use these, never unsubmitted form edits.
-const appliedFilters = ref({ eventType: '', entityName: '', fromDate: '', toDate: '', performedByUserKey: '', performedByName: '' })
+const appliedFilters = ref({ eventType: '', entityName: '', entityKey: '', fromDate: '', toDate: '', performedByUserKey: '', performedByName: '' })
 // UI review W11-1: who did it. The picked person (applied with the Filter button like the other filters).
 const performerChoice = ref(null)
 
@@ -71,6 +73,7 @@ function loadFiltered() {
   appliedFilters.value = {
     eventType: eventTypeFilter.value,
     entityName: entityNameFilter.value,
+    entityKey: entityKeyFilter.value.trim(),
     fromDate: fromDateFilter.value,
     toDate: toDateFilter.value,
     performedByUserKey: performerChoice.value ? String(performerChoice.value.userKey) : '',
@@ -147,6 +150,7 @@ async function load() {
     const applied = appliedFilters.value
     if (applied.eventType) params.set('eventType', applied.eventType)
     if (applied.entityName) params.set('entityName', applied.entityName)
+    if (applied.entityKey) params.set('entityKey', applied.entityKey)
     if (applied.fromDate) params.set('fromDate', applied.fromDate)
     if (applied.toDate) params.set('toDate', applied.toDate)
     if (applied.performedByUserKey) params.set('performedByUserKey', applied.performedByUserKey)
@@ -175,6 +179,7 @@ const { isApplying } = useAddressState({
     const applied = {
       eventType: readText(query, 'eventType'),
       entityName: readText(query, 'entityName'),
+      entityKey: readText(query, 'entityKey'),
       fromDate: readDate(query, 'from'),
       toDate: readDate(query, 'to'),
       performedByUserKey: /^\d+$/.test(readText(query, 'by')) ? readText(query, 'by') : '',
@@ -184,13 +189,14 @@ const { isApplying } = useAddressState({
     performerChoice.value = applied.performedByUserKey ? { userKey: Number(applied.performedByUserKey), displayName: applied.performedByName || applied.performedByUserKey } : null
     eventTypeFilter.value = applied.eventType
     entityNameFilter.value = applied.entityName
+    entityKeyFilter.value = applied.entityKey
     fromDateFilter.value = applied.fromDate
     toDateFilter.value = applied.toDate
     sortColumns.value = parseSort(readText(query, 'sort'), columns.map(c => c.field))
     page.value = readPage(query)
   },
   current: () => compactQuery({
-    eventType: appliedFilters.value.eventType, entityName: appliedFilters.value.entityName,
+    eventType: appliedFilters.value.eventType, entityName: appliedFilters.value.entityName, entityKey: appliedFilters.value.entityKey,
     from: appliedFilters.value.fromDate, to: appliedFilters.value.toDate, by: appliedFilters.value.performedByUserKey, byName: appliedFilters.value.performedByName, sort: sortQueryParam.value, page: page.value
   }, { page: 1 }),
   onApplied: load
@@ -210,12 +216,13 @@ onMounted(async () => {
 onMounted(load)
 
 // UI review W11-5: back to no filters, applied at once.
-const anyFilter = computed(() => !!(eventTypeFilter.value || entityNameFilter.value || fromDateFilter.value || toDateFilter.value
+const anyFilter = computed(() => !!(eventTypeFilter.value || entityNameFilter.value || entityKeyFilter.value || appliedFilters.value.entityKey || fromDateFilter.value || toDateFilter.value
   || appliedFilters.value.eventType || appliedFilters.value.entityName || appliedFilters.value.fromDate || appliedFilters.value.toDate || performerChoice.value || appliedFilters.value.performedByUserKey))
 
 function clearFilters() {
   eventTypeFilter.value = ''
   entityNameFilter.value = ''
+  entityKeyFilter.value = ''
   fromDateFilter.value = ''
   toDateFilter.value = ''
   performerChoice.value = null
@@ -261,6 +268,7 @@ async function toggleFieldChanges(event) {
         </select>
         <input v-else v-model="eventTypeFilter" :placeholder="t('admin.auditLogViewer.eventTypePlaceholder')" /></label>
       <label class="field-label"><span class="field-label-text">{{ t('admin.auditLogViewer.entityLabel') }}</span> <input v-model="entityNameFilter" :placeholder="t('admin.auditLogViewer.entityPlaceholder')" /></label>
+      <label class="field-label"><span class="field-label-text">{{ t('admin.auditLogViewer.entityKeyLabel') }}</span> <input v-model="entityKeyFilter" class="entity-key-filter" size="10" /></label>
       <span class="field-label-text">{{ t('admin.auditLogViewer.byLabel') }}</span>
       <Combobox v-model="performerChoice" :label="t('admin.auditLogViewer.byLabel')" :search="searchPerformers" :item-key="p => p.userKey" :item-label="p => p.displayName" :placeholder="t('admin.auditLogViewer.byPlaceholder')" />
       <label class="field-label"><span class="field-label-text">{{ t('admin.auditLogViewer.fromLabel') }}</span> <input v-model="fromDateFilter" type="date" /></label>

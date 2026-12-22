@@ -13,6 +13,7 @@
 // small curated list (ApplicationRepository.GetAllAsync loads it in full).
 import RecordPager from '../components/RecordPager.vue'
 import RecordLink from '../components/RecordLink.vue'
+import RecordHistory from '../components/RecordHistory.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { formatDate } from '../utils/formatDate'
@@ -435,6 +436,7 @@ async function revoke() {
         <p><label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionEdit.reasonToRevoke') }}</span> <input v-model="revokeReason" size="60" maxlength="1000" /></label></p>
         <button :disabled="saving || !revokeReason.trim()" @click="revoke">{{ t('pages.riskExceptionEdit.revokeException') }}</button>
       </template>
+      <RecordHistory kind="exception" :record-key="exceptionKey" />
     </template>
 
     <p v-else-if="approvalSettings && !canCreate" role="alert">{{ t('pages.riskExceptionEdit.approvalsOff') }}</p>

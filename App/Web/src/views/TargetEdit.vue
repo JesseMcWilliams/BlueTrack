@@ -26,6 +26,7 @@
 import RecordPager from '../components/RecordPager.vue'
 import { ref, computed, onMounted } from 'vue'
 import RecordLink from '../components/RecordLink.vue'
+import RecordHistory from '../components/RecordHistory.vue'
 import { useRouter } from 'vue-router'
 import { useListStateStore } from '../stores/listState'
 import { flash, savedMessage } from '../composables/useFlash'
@@ -369,6 +370,7 @@ function cancel() {
           </tbody>
         </table>
       </section>
+      <RecordHistory kind="target" :record-key="targetKey" />
     </template>
   </div>
 </template>
