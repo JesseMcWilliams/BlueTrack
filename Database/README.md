@@ -117,6 +117,7 @@ instead.
 | 99 | `99_BlueTrack_NotificationWebhooks.sql` | D-432: `web.notification_webhook` (name, format Json/Teams/Slack, the credential holding the URL, active, last post) and `web.notification_webhook_type`. |
 | 100 | `100_BlueTrack_Monitoring.sql` | D-434: `web.app_config.HealthEndpointEnabled` (on), `VerifyScheduledBackups` (off) and `ScheduledBackupTimeSetAt`, and the `BackupMissing` notification type (off). The first three-digit script: the Migrator runs it after 99 (D-433). |
 | 102 | `102_BlueTrack_DirectoryOwners.sql` | D-436: `web.directory_person` (AD people as owners: SID, names, email, Active/Disabled/NotFound), `fact_account_progress.OwnerPersonKey`, `web.dim_application.OwnerPersonKey` and `TechnicalPersonKey`, and the `DirectoryOwnersMatched` audit type. |
+| 104 | `104_BlueTrack_SavedViews.sql` | D-440: `web.saved_view` and `web.saved_view_default` (saved views of the main lists and each user's default); permission `ShareViews` (Admin, Analyst); audit event `SharedView`. |
 | 103 | `103_BlueTrack_OwnerEmails.sql` | D-437: `web.dim_notification_type.EmailAccountOwners` (off) and `web.notification_config.ApplicationContactEmails` (`Owner`, `Technical` or `Both`; `Owner`). |
 | 101 | `101_BlueTrack_FeedSchedules.sql` | D-435: `web.data_feed.ScheduleTimes` and `ScheduleDays`, a feed's own run times and days (NULL: `DataFeedRunTime`, every day). |
 
@@ -143,7 +144,7 @@ scripts but not up to `51` is refused; upgrade it first from the
 
 ## Adding a script
 
-1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`104` is next). The Migrator runs scripts by that number, so `100` runs after `99` (D-433); don't pad numbers with extra zeros, because the journal (`dbo.SchemaVersions`) knows each script by its exact file name.
+1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`105` is next). The Migrator runs scripts by that number, so `100` runs after `99` (D-433); don't pad numbers with extra zeros, because the journal (`dbo.SchemaVersions`) knows each script by its exact file name.
 2. Start with a header comment: the file name, `RUN THIS AFTER 01-NN.`, what
    it changes and why (with the `D-n` decision), and whether it's safe to
    re-run.
