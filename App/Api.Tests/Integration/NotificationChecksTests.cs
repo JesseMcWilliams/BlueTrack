@@ -202,7 +202,7 @@ public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFact
         Assert.Empty(MessagesFor(RunMarker(runKey)));
 
         await SetEnabledAsync(true, NightlyImportFailedCheck.TypeName);
-        _sender.FailNext = true;
+        _sender.FailNextContaining = RunMarker(runKey);
         await NewService().RunOnceAsync(CancellationToken.None);
         Assert.Empty(MessagesFor(RunMarker(runKey)));
         var repository = new NotificationRepository(new TestDbConnectionFactory());
@@ -421,10 +421,21 @@ public class NotificationChecksTests : IClassFixture<BlueTrackWebApplicationFact
         private readonly List<Message> _messages = [];
         public bool FailNext { get; set; }
 
+        /// <summary>
+        /// Fails the next send whose subject or body contains this text, once. Unlike FailNext, an email about
+        /// something else (left in the shared test database by other tests or an E2E run) can't use it up.
+        /// </summary>
+        public string? FailNextContaining { get; set; }
+
         public IReadOnlyList<Message> Messages { get { lock (_messages) return _messages.ToList(); } }
 
         public Task SendAsync(IReadOnlyList<string> toAddresses, string subject, string body, string? htmlBody = null)
         {
+            if (FailNextContaining is { } text && (subject.Contains(text, StringComparison.Ordinal) || body.Contains(text, StringComparison.Ordinal)))
+            {
+                FailNextContaining = null;
+                throw new InvalidOperationException("SMTP down (test)");
+            }
             if (FailNext)
             {
                 FailNext = false;

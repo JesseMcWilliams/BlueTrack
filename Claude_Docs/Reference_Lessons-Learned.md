@@ -181,6 +181,14 @@ While tracking down a batch of E2E failures that looked like the already-documen
 
 **Lesson:** when SQL compares a `DateTime` parameter with a datetime2 column at sub-second closeness (a run's window, an equality), add it with `DbType.DateTime2` (`DynamicParameters`, or `AccessGroupRepository`'s `WithDateTime2`, D-387). Day or minute cutoffs don't need it. A test that fails only on the faster machine is often timing at that scale.
 
+## 2026-12-22 — Notification tests failed only on a local database that had been used before (fixed same day)
+
+**What happened:** after a full API run and an E2E run on `BlueTrackTest_Local`, two `MoreNotificationsTests` failed: a second "waiting for approval" email, and a policy email sent at once although the test failed the first send. The Risk Exception event types email every unsent `risk_exception` audit event of the last 24 hours, so events left by other tests and E2E runs were emailed too (and the class deletes its own notification log on dispose, so they count as unsent again each run); `FakeSender.FailNext` failed whichever email came first, which was one of those. CI rebuilds its database each run, so it never showed there. The same database also gave KPI Summary a Breakdown, whose second **Export CSV** broke a strict E2E locator.
+
+**Fixed:** the assertions take only the test's own emails (its exception's text), and `FakeSender.FailNextContaining` fails only the email about the test's own record (also used by `NotificationChecksTests`' failed-send test); the E2E locator takes the first button.
+
+**Lesson:** a test on the shared database asserts on what it made (filter by its own marker), never on a count of everything, and a simulated failure targets its own item. Before a fix is called flaky, run the suite twice without rebuilding the database.
+
 ## Process notes
 
 - **Check the Decision Register first.** `Claude_Docs/Design_Decision-Register.md` is the index of every design decision made so far, resolved and open. Don't re-derive or re-litigate something it already answers.

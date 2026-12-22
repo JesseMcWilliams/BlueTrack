@@ -60,7 +60,7 @@ test.describe('Scheduled reports (D-444)', () => {
   test('Viewer has no Schedule... and no Scheduled Reports in the user menu', async ({ page }) => {
     await signInAs(page, 'TestUser.Viewer')
     await page.goto('/reports/kpi-summary')
-    await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Export CSV' }).first()).toBeVisible()   // with data, the Breakdown has its own
     await expect(page.getByRole('button', { name: 'Schedule...' })).toHaveCount(0)
     await page.locator('button.user-menu__button').click()
     await expect(page.getByRole('link', { name: 'Scheduled Reports' })).toHaveCount(0)
