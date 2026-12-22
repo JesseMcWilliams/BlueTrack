@@ -68,4 +68,47 @@ public class ScheduledBackupTests
             Directory.Delete(folder, recursive: true);
         }
     }
+
+    /// <summary>D-434: with VerifyScheduledBackups on, the new backup is checked with RESTORE VERIFYONLY; a file that can't be restored fails it.</summary>
+    [Fact]
+    public async Task RunAsync_WithVerifyOn_VerifiesTheBackup_AndVerifyRefusesABrokenFile()
+    {
+        await using var connection = new SqlConnection(TestDatabase.ConnectionString);
+        await connection.OpenAsync();
+        var folder = await TestBackupFolder.CreateAsync();
+        var startedAfter = DateTime.UtcNow.AddSeconds(-1);
+        var services = new ServiceCollection()
+            .AddSingleton<IDbConnectionFactory>(new TestDbConnectionFactory())
+            .AddSingleton(new AllowedFileRoots(new ConfigurationBuilder().Build()))
+            .AddScoped<DeploymentRepository>()
+            .AddScoped<BackupRunRepository>()
+            .BuildServiceProvider();
+        var service = new ScheduledBackupService(services.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System, NullLogger<ScheduledBackupService>.Instance);
+        var config = new GlobalApplicationConfig
+        {
+            BreadcrumbPosition = "TopLeft", ExceptionIdPattern = "EXC-{yyyy}-{seq:0000}", ActiveRiskAlgorithm = "DominantPlusTail",
+            DataFeedRunTime = "04:00", BusinessHoursStart = "07:00", BusinessHoursEnd = "18:00", BusinessDays = "Mon",
+            SafeDecomMode = "Off", AccountDecomMode = "Off", SafeIgnoreMode = "Off",
+            BackupFolder = folder, ScheduledBackupTime = "01:00", ScheduledBackupRetentionDays = 14, VerifyScheduledBackups = true,
+        };
+
+        try
+        {
+            await service.RunAsync(services, config);
+            var run = await connection.QuerySingleAsync<(string Outcome, string? ErrorMessage)>(
+                "SELECT TOP 1 Outcome, ErrorMessage FROM web.backup_run WHERE TriggerType = 'Schedule' AND StartedAt >= @startedAfter ORDER BY BackupRunKey DESC",
+                new { startedAfter });
+            Assert.Equal("Succeeded", run.Outcome);
+            Assert.Contains("Verified with RESTORE VERIFYONLY.", run.ErrorMessage);
+
+            var broken = Path.Combine(folder, "broken.bak");
+            await File.WriteAllTextAsync(broken, "not a backup");
+            await Assert.ThrowsAsync<SqlException>(() => services.GetRequiredService<DeploymentRepository>().VerifyBackupAsync(broken));
+        }
+        finally
+        {
+            await connection.ExecuteAsync("DELETE FROM web.backup_run WHERE StartedAt >= @startedAfter AND FilePath LIKE @folder + '%'", new { startedAfter, folder });
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 }

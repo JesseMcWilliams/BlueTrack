@@ -46,7 +46,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 8 | 22 | API-key limits: per-key permissions | | **Done** (D-428) |
 | 9 | 3 | Scoping by Safe membership; Auditor and admin roles | | **Done** (D-429) |
 | 10 | 13 | Notifications: failures, exception events, digests, a webhook channel | 1, 2, 3 | **Done** (D-430, D-431, D-432) |
-| 11 | 20 | Monitoring: status-only health endpoint, backup results | 13 | |
+| 11 | 20 | Monitoring: status-only health endpoint, backup results | 13 | **Done** (D-434) |
 | 12 | 19 | A schedule per data feed | | |
 | 13 | 4 | Owners from the directory | | |
 | 14 | 16 | Dashboard and KPI filters, period comparison | 3 (scope) | |
@@ -113,6 +113,8 @@ Walk the flow first and write it into `Design_Application-Structure.md`: Dashboa
 - A status-only health endpoint for load balancers and monitoring: `Healthy` or `Unhealthy`, no detail, with a setting to turn it off. The detailed checks stay on the signed-in Deployment page (D-96).
 - The backup check reports the last scheduled backup's result and age, not only the folder's permissions; a failed or missing backup is a warning and an email (step 10).
 - Optional: `RESTORE VERIFYONLY` on the newest backup after it's written.
+
+**Built (D-434, 2026-12-21).** The user's answers: the endpoint is anonymous and on by default, Unhealthy only when the database can't be read; a backup is missing after 25 hours without a success; verify is a setting, off. `GET /api/health`, a Scheduled Backup check on the Deployment page, the BackupMissing email and **Verify each scheduled backup** (`Design_Admin-Deployment-Management.md`).
 
 ### 19. A schedule per data feed (step 12)
 Each feed gets its own time (or times, or an interval); `DataFeedRunTime` stays as the default for feeds that don't set one.

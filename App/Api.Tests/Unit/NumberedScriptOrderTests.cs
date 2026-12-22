@@ -23,13 +23,16 @@ public class NumberedScriptOrderTests
     }
 
     [Fact]
-    public void TheRealScripts_InNumberOrder_AreAlsoInTextOrder_UpTo99()
+    public void TheRealScripts_UpTo99_RunAsBefore_AndTheThreeDigitOnesAfter()
     {
-        // Every script so far has two digits, so the new order runs them exactly as before.
+        // Every script up to 99 has two digits, so the new order runs those exactly as the old one did.
         var folder = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Database");
         var names = Directory.GetFiles(folder, "*.sql").Select(Path.GetFileName).OfType<string>().ToList();
-        Assert.True(names.Count >= 99, $"Expected the Database scripts in {folder}");
-        Assert.Equal(names.Order(StringComparer.Ordinal), names.Order(NumberedScriptOrder.Instance));
+        Assert.True(names.Count >= 100, $"Expected the Database scripts in {folder}");
+        var twoDigit = names.Where(n => NumberedScriptOrder.LeadingNumber(n).Number <= 99).ToList();
+        Assert.Equal(twoDigit.Order(StringComparer.Ordinal), twoDigit.Order(NumberedScriptOrder.Instance));
+        var ordered = names.Order(NumberedScriptOrder.Instance).ToList();
+        Assert.Equal(ordered.Count - names.Count(n => NumberedScriptOrder.LeadingNumber(n).Number >= 100), ordered.FindIndex(n => n.StartsWith("100_", StringComparison.Ordinal)));
     }
 
     [Theory]

@@ -987,7 +987,11 @@
     "historyRetentionLabel": "Keep account history snapshots (days):",
     "historyRetentionHint": "How long the daily snapshot of every account's stage, status and risk is kept, from 30 to 3,650 days. 0 (the default) keeps it for ever. Trends, the weekly summary email and Power BI can't show anything older. On a large installation this is usually most of the database.",
     "runLogRetentionLabel": "Keep run and import logs (days):",
-    "runLogRetentionHint": "How long Import and Load runs, the import log, backup runs and sent notifications are kept, from 30 to 3,650 days. 0 (the default) keeps them for ever. The newest of each is always kept. Pulls, data feed runs, AD discovery, the Progress Rules log, DNA imports and the audit log have their own settings."
+    "runLogRetentionHint": "How long Import and Load runs, the import log, backup runs and sent notifications are kept, from 30 to 3,650 days. 0 (the default) keeps them for ever. The newest of each is always kept. Pulls, data feed runs, AD discovery, the Progress Rules log, DNA imports and the audit log have their own settings.",
+    "verifyScheduledBackups": "Verify each scheduled backup (RESTORE VERIFYONLY)",
+    "verifyScheduledBackupsHint": "After each scheduled backup, SQL Server reads the file again to check it could be restored. This reads the whole backup a second time, so it adds disk load at the backup time. A backup that fails the check is recorded as Failed.",
+    "healthEndpointEnabled": "Health endpoint for load balancers and monitoring",
+    "healthEndpointHint": "GET /api/health, without signing in, answers only Healthy (200) or Unhealthy (503: the database can't be read). Turn it off to answer 404. The detailed checks are on Admin > Deployment."
   },
   "groupRoleMapping": {
     "emptyNone": "No group-to-role mappings yet. Until one is added, only users with direct roles can sign in with a role.",

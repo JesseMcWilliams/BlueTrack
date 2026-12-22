@@ -22,6 +22,8 @@ const baseConfig = {
   dataFeedRunRetentionDays: 30,
   scheduledBackupTime: null,
   scheduledBackupRetentionDays: 14,
+  verifyScheduledBackups: false,
+  healthEndpointEnabled: true,
   businessHoursStart: '08:00',
   businessHoursEnd: '17:00',
   businessDays: 'Mon,Tue,Wed,Thu,Fri',
@@ -226,5 +228,21 @@ describe('GlobalApplicationConfiguration.vue exception expiry', () => {
     await flushPromises()
 
     expect(sent.exceptionReminderDays).toBe('')
+  })
+
+  it('saves the backup verify and health endpoint settings (D-434)', async () => {
+    let sent = null
+    mockFetch([baseConfig], body => { sent = body; return { ok: true, status: 204 } })
+    const wrapper = mount(GlobalApplicationConfiguration)
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="verify-scheduled-backups"]').element.checked).toBe(false)
+    expect(wrapper.find('[data-testid="health-endpoint-enabled"]').element.checked).toBe(true)
+    await wrapper.find('[data-testid="verify-scheduled-backups"]').setValue(true)
+    await wrapper.find('[data-testid="health-endpoint-enabled"]').setValue(false)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(sent).toMatchObject({ verifyScheduledBackups: true, healthEndpointEnabled: false })
   })
 })

@@ -81,6 +81,16 @@ public sealed class DeploymentRepository(IDbConnectionFactory connectionFactory)
         return fullPath;
     }
 
+    /// <summary>
+    /// D-434: SQL Server reads the backup file again and checks it could be restored (RESTORE VERIFYONLY), without
+    /// restoring it. Throws when it couldn't be. Reads the whole file, so it is a setting, off by default.
+    /// </summary>
+    public async Task VerifyBackupAsync(string fullPath)
+    {
+        using var connection = connectionFactory.Create();
+        await connection.ExecuteAsync("RESTORE VERIFYONLY FROM DISK = @FullPath", new { FullPath = fullPath }, commandTimeout: 600);
+    }
+
     public async Task<string> GetDatabaseNameAsync()
     {
         using var connection = connectionFactory.Create();

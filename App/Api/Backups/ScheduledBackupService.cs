@@ -107,6 +107,21 @@ public sealed class ScheduledBackupService(
             return;
         }
 
+        // D-434: when asked, SQL Server checks the new file could be restored. A file that can't be isn't a backup.
+        if (config.VerifyScheduledBackups)
+        {
+            try
+            {
+                await deployment.VerifyBackupAsync(filePath);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Scheduled database backup {File} failed its RESTORE VERIFYONLY check.", filePath);
+                await runs.RecordAsync(Result("Failed", filePath, error: $"The backup was written but failed RESTORE VERIFYONLY: {ex.Message}"));
+                return;
+            }
+        }
+
         // Clean-up: a failure here doesn't undo a good backup, so it's reported, not "Failed".
         int? deleted = null;
         string? note = null;
@@ -135,7 +150,8 @@ public sealed class ScheduledBackupService(
         }
 
         logger.LogInformation("Scheduled database backup written to {File}; {Deleted} old scheduled backups deleted.", filePath, deleted);
-        var notes = string.Join(" ", new[] { access.Note, note }.Where(n => n is not null));
+        var verified = config.VerifyScheduledBackups ? "Verified with RESTORE VERIFYONLY." : null;
+        var notes = string.Join(" ", new[] { access.Note, note, verified }.Where(n => n is not null));
         await runs.RecordAsync(Result("Succeeded", filePath, deleted, notes.Length == 0 ? null : notes));
     }
 

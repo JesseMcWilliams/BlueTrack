@@ -380,6 +380,8 @@ FROM web.siem_forwarding_state;
 
 Each prints PASS / FAIL / WARN / INFO lines and exits with 1 if anything failed.
 
+**From a load balancer or monitoring tool:** probe `https://<server>/BlueTrack/api/health` (GET or HEAD, no sign-in). It answers `Healthy` with HTTP 200, or `Unhealthy` with HTTP 503 when BlueTrack can't read its database, and nothing else. It doesn't include the Deployment page's other checks (Secrets Store, SIEM, backups), so a problem there doesn't take the server out of rotation; watch those on Admin > Deployment or with `Test-BlueTrackHealth.ps1`. It is on by default; turn it off on Admin > Global Application Configuration (it then answers 404).
+
 ## See also
 
 - `Admin_DeploymentRunbook.md` — the full step-by-step procedure for building or rebuilding an environment, including the nightly job's own initial creation (step 5) and the environment-specific items an initial identity provider/secrets store/admin group setup must not skip.
