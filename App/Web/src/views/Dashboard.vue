@@ -13,6 +13,7 @@ import { withScope, scopeQuery, isScopeEmpty } from '../utils/scopeFilter'
 import KpiCompareSelect from '../components/KpiCompareSelect.vue'
 import { useRouteChoice } from '../composables/useRouteChoice'
 import { COMPARE_KEY, COMPARE_CHOICES, COMPARE_DEFAULT, compareDays, withCompare, pointsChange, formatPoints, formatSnapshotDate } from '../utils/kpiCompare'
+import { goalDate, goalPercent, goalStatusLabel } from '../utils/goals'
 
 const { t } = useI18n()
 
@@ -29,6 +30,10 @@ const overdueAtRiskCount = ref(null)
 const overdueReviewCount = ref(null)
 const activeExceptionsCount = ref(null)
 const kpiSummary = ref(null)
+// D-443: the program goals and where each stands. Each goal has its own scope, so the dashboard's filters don't apply;
+// loaded once, and the card shows only when there are goals.
+const goals = ref([])
+const goalsError = ref(null)
 const errors = ref({})
 const loading = ref(true)
 
@@ -192,6 +197,16 @@ async function load() {
 }
 
 onMounted(load)
+onMounted(async () => {
+  try {
+    const response = await fetch('/api/goals')
+    if (!response.ok) throw new Error(t('common.requestFailed', { status: response.status }))
+    const body = await response.json()
+    goals.value = Array.isArray(body) ? body : []
+  } catch (err) {
+    goalsError.value = err.message
+  }
+})
 </script>
 
 <template>
@@ -227,6 +242,20 @@ onMounted(load)
               <router-link :to="withFilters('risk-exceptions-approval-worklist')">{{ t('pages.dashboard.viewWorklist') }}</router-link>
             </p>
           </template>
+        </section>
+
+        <section v-if="goals.length > 0 || goalsError" class="dash-card dash-goals">
+          <h2>{{ t('pages.dashboard.goalsTitle') }}</h2>
+          <p v-if="goalsError" role="alert">{{ goalsError }}</p>
+          <ul v-else class="dash-goal-list">
+            <li v-for="goal in goals" :key="goal.goalKey">
+              <router-link :to="{ name: 'reports-trends', query: { goal: String(goal.goalKey) } }">{{ goal.goalName }}</router-link>:
+              {{ t('pages.dashboard.goalLine', { current: goal.progress?.currentPercent === null || goal.progress?.currentPercent === undefined ? '—' : goalPercent(goal.progress.currentPercent), target: goalPercent(goal.targetPercent), date: goalDate(goal.targetDate) }) }}
+              <strong class="goal-status" :class="`goal-status-${goal.progress?.status ?? 'NoData'}`">{{ goalStatusLabel(t, goal.progress?.status) }}</strong>
+              <template v-if="goal.progress?.projectedDate && goal.progress.status !== 'Met'"> {{ t('pages.dashboard.goalProjected', { date: goalDate(goal.progress.projectedDate) }) }}</template>
+            </li>
+          </ul>
+          <p><router-link :to="{ name: 'reports-goals' }">{{ t('pages.dashboard.viewGoals') }}</router-link></p>
         </section>
       </div>
 
@@ -313,6 +342,9 @@ onMounted(load)
 </template>
 
 <style scoped>
+.dash-goal-list { margin: 0; padding-left: 1.2em; }
+.goal-status-Met, .goal-status-OnTrack { color: var(--color-success-text); }
+.goal-status-AtRisk { color: var(--color-error-text); }
 .stage-funnel-layout {
   display: flex;
   align-items: flex-start;

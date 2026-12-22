@@ -29,7 +29,9 @@ function makeRouter() {
       { path: '/reports/kpi-summary', name: 'reports-kpi-summary', component: page },
       { path: '/reports/overdue', name: 'reports-overdue-worklist', component: page },
       { path: '/exceptions/overdue', name: 'risk-exceptions-overdue-worklist', component: page },
-      { path: '/exceptions/approvals', name: 'risk-exceptions-approval-worklist', component: page }
+      { path: '/exceptions/approvals', name: 'risk-exceptions-approval-worklist', component: page },
+      { path: '/reports/trends', name: 'reports-trends', component: page },
+      { path: '/reports/goals', name: 'reports-goals', component: page }
     ]
   })
 }
@@ -56,6 +58,34 @@ describe('Dashboard.vue', () => {
   })
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  // D-443: the Goals card, only when there are goals.
+  it('shows each goal with where it stands, linking to Trends', async () => {
+    const goals = [
+      { goalKey: 3, goalName: 'Payroll compliant', targetPercent: 90, targetDate: '2027-03-01', progress: { currentPercent: 50, projectedDate: '2027-04-01', status: 'AtRisk' } },
+      { goalKey: 4, goalName: 'Finance managed', targetPercent: 75, targetDate: '2027-06-30', progress: { currentPercent: 80, projectedDate: null, status: 'Met' } }
+    ]
+    const fallback = globalThis.fetch
+    globalThis.fetch = vi.fn(url => (url === '/api/goals' ? Promise.resolve(jsonResponse(goals)) : fallback(url)))
+    const { wrapper } = await mountDashboard()
+
+    const card = wrapper.get('.dash-goals')
+    const items = card.findAll('li')
+    expect(items).toHaveLength(2)
+    expect(items[0].text()).toContain('Payroll compliant')
+    expect(items[0].text()).toContain('50% of 90% by')
+    expect(items[0].text()).toContain('At risk')
+    expect(items[0].text()).toContain('(projected')
+    expect(items[0].get('a').attributes('href')).toBe('/reports/trends?goal=3')
+    expect(items[1].text()).toContain('Met')
+    expect(items[1].text()).not.toContain('projected')
+    expect(card.findAll('a').at(-1).attributes('href')).toBe('/reports/goals')
+  })
+
+  it('has no Goals card when there are no goals', async () => {
+    const { wrapper } = await mountDashboard()
+    expect(wrapper.find('.dash-goals').exists()).toBe(false)
   })
 
   it('links each stage count to the Accounts list filtered to that stage', async () => {

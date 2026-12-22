@@ -72,6 +72,9 @@ const OTHER = {
   'reports-safe-administrators': 'ViewDashboard',   // D-335
   'reports-stage-status-summary': 'ViewDashboard',
   'reports-trends': 'ViewDashboard',
+  'reports-goals': 'ViewDashboard',   // D-443
+  'goal-create': 'ManageGoals',
+  'goal-edit': 'ManageGoals',
   'reports-unresolved-entitlement-members': 'ViewDashboard'
 }
 
@@ -82,7 +85,7 @@ for (const section of ADMIN_SECTIONS) {
 
 // The reports in ReportsHub.vue's order, so the Reports entry can open the first one the user may see.
 export const REPORT_PAGES = [
-  'reports-overdue-worklist', 'reports-stage-status-summary', 'reports-kpi-summary', 'reports-trends',
+  'reports-overdue-worklist', 'reports-stage-status-summary', 'reports-kpi-summary', 'reports-trends', 'reports-goals',
   'reports-reconciliation-review', 'reports-possible-matches', 'reports-unresolved-entitlement-members',
   'reports-discovered-accounts', 'reports-pending-accounts', 'reports-dna-accounts', 'reports-dna-hard-coded-credentials', 'reports-risk-score', 'reports-risk-exception-sod',
   'reports-safe-access', 'reports-safe-administrators', 'reports-cyberark-applications', 'reports-cpm-health', 'reports-account-use', 'reports-decom-safes', 'reports-decom-accounts'

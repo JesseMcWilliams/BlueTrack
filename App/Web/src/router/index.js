@@ -274,6 +274,26 @@ const routes = [
         meta: { breadcrumb: 'shell.routes.reportsTrends', breadcrumbParent: 'reports' },
         component: () => import('../views/reports/Trends.vue')
       },
+      // D-443: program goals, where each stands, and their own pages to add and change them (ManageGoals).
+      {
+        path: 'goals',
+        name: 'reports-goals',
+        meta: { breadcrumb: 'shell.routes.reportsGoals', breadcrumbParent: 'reports' },
+        component: () => import('../views/reports/Goals.vue')
+      },
+      {
+        path: 'goals/new',
+        name: 'goal-create',
+        meta: { breadcrumb: 'shell.routes.reportsGoalCreate', breadcrumbParent: 'reports-goals' },
+        component: () => import('../views/reports/GoalEdit.vue')
+      },
+      {
+        path: 'goals/:goalKey',
+        name: 'goal-edit',
+        meta: { breadcrumb: 'shell.routes.reportsGoalEdit', breadcrumbParent: 'reports-goals' },
+        component: () => import('../views/reports/GoalEdit.vue'),
+        props: true
+      },
       // D-300/D-301: each Safe's Safe access policy check and its accounts' compliance reviews.
       {
         path: 'safe-access',

@@ -24,6 +24,7 @@ import { useChartTheme } from '../../utils/chartTheme'
 import { useAddressState } from '../../composables/useAddressState'
 import { readDate, readOneOf, readText, compactQuery } from '../../utils/listQuery'
 import ReportExportButtons from '../../components/ReportExportButtons.vue'
+import GoalTrend from '../../components/GoalTrend.vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -42,28 +43,31 @@ function defaultRange() {
   return { from: isoDate(from), to: isoDate(to) }
 }
 
-const filters = reactive({ ...defaultRange(), granularity: 'day', applicationKey: '', safeKey: '' })
+// D-443: goalKey shows one program goal's chart (GoalTrend.vue) above the others, in the goal's own scope.
+const filters = reactive({ ...defaultRange(), granularity: 'day', applicationKey: '', safeKey: '', goalKey: '' })
 
 // UI review W7-2: the range, grouping, Application and Safe are in the page address (?from=...&application=7), so a
 // view can be shared, repeated and reloaded. The defaults (the last 90 days, by day, no Application or Safe) are left
 // out. Read before the watchers below, so a Safe named in the address isn't cleared before the choices have loaded.
 const defaults = defaultRange()
 useAddressState({
-  sources: () => [filters.from, filters.to, filters.granularity, filters.applicationKey, filters.safeKey],
+  sources: () => [filters.from, filters.to, filters.granularity, filters.applicationKey, filters.safeKey, filters.goalKey],
   apply(query) {
     filters.from = readDate(query, 'from', defaults.from)
     filters.to = readDate(query, 'to', defaults.to)
     filters.granularity = readOneOf(query, 'granularity', ['day', 'week'], 'day')
     filters.applicationKey = readText(query, 'application')
     filters.safeKey = readText(query, 'safe')
+    filters.goalKey = /^\d+$/.test(readText(query, 'goal')) ? readText(query, 'goal') : ''
   },
   current: () => compactQuery(
-    { from: filters.from, to: filters.to, granularity: filters.granularity, application: filters.applicationKey, safe: filters.safeKey },
+    { from: filters.from, to: filters.to, granularity: filters.granularity, application: filters.applicationKey, safe: filters.safeKey, goal: filters.goalKey },
     { from: defaults.from, to: defaults.to, granularity: 'day' })
 })
 
 const applications = ref([])
 const safes = ref([])
+const goals = ref([])
 const report = ref(null)
 const loading = ref(true)
 const error = ref(null)
@@ -129,6 +133,16 @@ onMounted(async () => {
     // Non-fatal: the Application and Safe filters just have no choices.
   }
 })
+
+onMounted(async () => {
+  try {
+    const response = await fetch('/api/goals')
+    if (response.ok) goals.value = await response.json()
+  } catch {
+    // Non-fatal: no Goal choice.
+  }
+})
+const showGoal = computed(() => filters.goalKey !== '' && !!filters.from && !!filters.to && !rangeError.value)
 
 // UI review W7-5: a range with a missing date (a half-typed one) or From after To is not sent; the page says so and keeps the
 // last report, instead of asking the API (and showing its error) on every keystroke.
@@ -279,9 +293,17 @@ const percentOptions = computed(() => baseOptions(theme.value, { stacked: false,
           <option v-for="safe in safeOptions" :key="safe.safeKey" :value="String(safe.safeKey)">{{ safe.safeName }} ({{ safe.sourceSystemName }})</option>
         </select>
       </label>
+      <label v-if="goals.length > 0 || filters.goalKey !== ''" class="field-label"><span class="field-label-text">{{ t('reports.trends.goal') }}</span>
+        <select v-model="filters.goalKey" name="goalKey">
+          <option value="">{{ t('reports.trends.noGoal') }}</option>
+          <option v-for="g in goals" :key="g.goalKey" :value="String(g.goalKey)">{{ g.goalName }}</option>
+        </select>
+      </label>
     </p>
 
     <ReportExportButtons path="/api/reports/trends/export" :params="queryParams" />
+
+    <GoalTrend v-if="showGoal" :goal-key="filters.goalKey" :from="filters.from" :to="filters.to" :granularity="filters.granularity" />
 
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
     <p v-else-if="error" role="alert">{{ t('reports.trends.loadFailed', { error }) }}</p>

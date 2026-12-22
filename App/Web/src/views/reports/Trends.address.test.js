@@ -20,10 +20,13 @@ const options = {
   ]
 }
 
+let goalsList = []
 function mockApi() {
   globalThis.fetch = vi.fn(url => {
     if (url === '/api/reports/trends/filter-options') return Promise.resolve({ ok: true, json: () => Promise.resolve(options) })
     if (url.startsWith('/api/reports/trends?')) return Promise.resolve({ ok: true, json: () => Promise.resolve(report) })
+    if (url === '/api/goals') return Promise.resolve({ ok: true, json: () => Promise.resolve(goalsList) })
+    if (url.startsWith('/api/goals/3/series?')) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ goal: goalsList[0], granularity: 'week', points: [] }) })
     return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })
   })
 }
@@ -98,5 +101,30 @@ describe('Trends.vue address', () => {
     expect(lastQuery().get('granularity')).toBe('week')
     expect(lastQuery().get('applicationKey')).toBe('7')
     expect(wrapper.get('select[name="granularity"]').element.value).toBe('week')
+  })
+  // D-443: a goal named in the address shows its chart (in the goal's own scope) without changing the report's query.
+  it('offers the goals, and shows the goal the address names', async () => {
+    goalsList = [{ goalKey: 3, goalName: 'Payroll compliant', measure: 'Compliant', targetPercent: 90, targetDate: '2027-03-01', progress: { status: 'OnTrack' } }]
+    try {
+      mockApi()
+      const { wrapper, router } = await mountAt('/reports/trends?goal=3&granularity=week')
+      expect(wrapper.get('select[name="goalKey"]').element.value).toBe('3')
+      expect(wrapper.get('#trends-goal-title').text()).toBe('Goal: Payroll compliant')
+      expect(globalThis.fetch.mock.calls.map(c => c[0]).some(u => u.startsWith('/api/goals/3/series?') && u.includes('granularity=week'))).toBe(true)
+      expect(lastQuery().has('goal')).toBe(false)
+
+      await wrapper.get('select[name="goalKey"]').setValue('')
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({ granularity: 'week' })
+      expect(wrapper.find('#trends-goal-title').exists()).toBe(false)
+    } finally {
+      goalsList = []
+    }
+  })
+
+  it('has no Goal choice when there are no goals', async () => {
+    mockApi()
+    const { wrapper } = await mountAt('/reports/trends')
+    expect(wrapper.find('select[name="goalKey"]').exists()).toBe(false)
   })
 })

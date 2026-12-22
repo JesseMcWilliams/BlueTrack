@@ -58,12 +58,14 @@ A user can belong to more than one mapped group, and therefore hold more than on
 | Role | Permissions Included |
 |---|---|
 | Viewer | ViewDashboard |
-| Analyst | ViewDashboard, EditAccountProgress, ManageTargets, ManageAccessGroups, RequestExceptions (D-426), ShareViews (D-440) |
+| Analyst | ViewDashboard, EditAccountProgress, ManageTargets, ManageAccessGroups, RequestExceptions (D-426), ShareViews (D-440), ManageGoals (D-443) |
 | Approver | ViewDashboard, EditAccountProgress, ConfirmReconciliation, ApproveExceptions, RequestExceptions (D-426) |
 | Auditor | ViewAuditLog; since D-429 also ViewDashboard, ViewRiskReport, ViewDiscoveredAccounts, ViewRiskExceptionSodReport (sees all data) |
-| Admin | ViewDashboard, EditAccountProgress, ConfirmReconciliation, ApproveExceptions, ManageIdentityProviders, ManageGroupRoleMapping, CuratePlatformMapping, ManageRolesAndPermissions, CurateApplicationMapping, ManageSecretsStore, ManageFieldMetadata, ViewAuditLog, ManageApplicationConfiguration, ReloadRights, ViewDeploymentInfo, ManageTargets, ManageAccessGroups, ViewRiskReport, ManageRiskScoreBands, ShareViews (D-440) |
+| Admin | ViewDashboard, EditAccountProgress, ConfirmReconciliation, ApproveExceptions, ManageIdentityProviders, ManageGroupRoleMapping, CuratePlatformMapping, ManageRolesAndPermissions, CurateApplicationMapping, ManageSecretsStore, ManageFieldMetadata, ViewAuditLog, ManageApplicationConfiguration, ReloadRights, ViewDeploymentInfo, ManageTargets, ManageAccessGroups, ViewRiskReport, ManageRiskScoreBands, ShareViews (D-440), ManageGoals (D-443) |
 
 **Updated 2026-12-22 (D-440)**: `ShareViews` (share a saved view of a list with everyone) is granted by script 104 to Admin and Analyst. Saving private views needs only a sign-in, and so does using a shared one: a view holds a list's filters, and the list checks its own permission and data scope when it opens. An admin (`ManageApplicationConfiguration`) may change or delete anyone's shared view.
+
+**Updated 2026-12-22 (D-443)**: `ManageGoals` (create, change and delete program goals) is granted by script 107 to Admin and Analyst. Seeing goals and their progress needs `ViewDashboard`; the figures follow the user's Safe scope (D-429).
 
 **Updated 2026-12-21 (D-426)**: `RequestExceptions` (request a Risk Exception that approvers then approve or reject) is granted by script 93 to Admin and to every role holding `EditAccountProgress`, so a customised role with that permission gets it too. Creating an exception needs it or `ApproveExceptions`; with 0 approvals required, only `ApproveExceptions`. A route in the SPA's `routePermissions.js` may now name a list of permissions, any one of which opens it (New Exception).
 
