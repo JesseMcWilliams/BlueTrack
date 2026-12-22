@@ -15,13 +15,16 @@ namespace BlueTrack.Api.Notifications;
 /// (RiskExceptionExpiryService). Sent to them, not to the type's recipient list. A reminder is one email per person
 /// per day (DedupKey); a rejection is emailed once per person and exception, if it happened in the last
 /// <see cref="RejectedWithinDays"/> days (turning the type on doesn't email old news).
+/// D-437: with Email account owners on, the owner of the account an exception is scoped to (a directory person who is
+/// Active) is one of those people too; someone who is both gets one email, as before.
 /// </summary>
 public sealed class RiskExceptionRemindersCheck(
     NotificationRepository notificationRepository,
     RiskExceptionExpiryRepository expiryRepository,
     AppConfigRepository appConfigRepository,
     TimeProvider timeProvider,
-    ApplicationRecipients applicationRecipients) : INotificationCheck
+    ApplicationRecipients applicationRecipients,
+    AccountOwners accountOwners) : INotificationCheck
 {
     public const string TypeName = "RiskExceptionReminders";
     public const int MaxListed = 100;
@@ -41,7 +44,8 @@ public sealed class RiskExceptionRemindersCheck(
         var todayUtc = timeProvider.GetUtcNow().UtcDateTime.Date;
         var results = new List<NotificationCheckResult>();
 
-        var reminders = await expiryRepository.GetReminderRowsAsync(ExceptionReminderDays.Parse(settings.ReminderDays));
+        var owners = await accountOwners.IsOnAsync(TypeName);
+        var reminders = await expiryRepository.GetReminderRowsAsync(ExceptionReminderDays.Parse(settings.ReminderDays), owners);
         foreach (var person in reminders.GroupBy(r => r.Email, StringComparer.OrdinalIgnoreCase))
         {
             var dedupKey = $"{dayKey}|reminder:{EmailHash(person.Key)}";
@@ -65,8 +69,9 @@ public sealed class RiskExceptionRemindersCheck(
             }
         }
 
-        var rejected = await expiryRepository.GetRecentExpiryRejectionRowsAsync(timeProvider.GetUtcNow().UtcDateTime.AddDays(-RejectedWithinDays));
-        foreach (var row in rejected)
+        var rejected = await expiryRepository.GetRecentExpiryRejectionRowsAsync(timeProvider.GetUtcNow().UtcDateTime.AddDays(-RejectedWithinDays), owners);
+        // A requester or approver who also owns the account is told once, as the requester or approver (rows sort them first).
+        foreach (var row in rejected.DistinctBy(r => (r.ExceptionKey, r.Email.ToUpperInvariant())))
         {
             var dedupKey = string.Create(CultureInfo.InvariantCulture, $"expired:{row.ExceptionKey}|{EmailHash(row.Email)}");
             if (await notificationRepository.WasSentAsync(TypeName, dedupKey)) continue;
@@ -81,6 +86,13 @@ public sealed class RiskExceptionRemindersCheck(
         var count = rows.Select(r => r.ExceptionKey).Distinct().Count();
         var title = $"{NotificationEmail.Count(count)} Risk {(count == 1 ? "Exception" : "Exceptions")} due for review soon";
         var name = rows.Select(r => r.DisplayName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+        // D-437: why they get it: requested or approved, owns the accounts, or both.
+        var why = (rows.Any(r => !r.AsAccountOwner), rows.Any(r => r.AsAccountOwner)) switch
+        {
+            (true, true) => "you requested or approved these Active Risk Exceptions, or own the accounts they apply to",
+            (false, true) => "you own, in BlueTrack, the accounts these Active Risk Exceptions apply to",
+            _ => "you requested or approved these Active Risk Exceptions"
+        };
         var reject = string.Equals(settings.Action, "Reject", StringComparison.Ordinal);
         var advice = reject
             ? $"Extend each one's review date, or revoke it, before then. An exception still past its review date {NotificationEmail.Count(settings.GraceDays)} {(settings.GraceDays == 1 ? "day" : "days")} later is rejected, and the accounts linked to it are set to {settings.AccountStatusName}."
@@ -88,7 +100,7 @@ public sealed class RiskExceptionRemindersCheck(
         var body = new NotificationEmail(title, siteUrl)
             .Paragraph(forApplications
                 ? "These Active Risk Exceptions belong to the Applications you get BlueTrack's emails for. Their review date is coming up."
-                : $"{(name is null ? "Hello" : "Hello " + name.Trim())}, you requested or approved these Active Risk Exceptions. Their review date is coming up.")
+                : $"{(name is null ? "Hello" : "Hello " + name.Trim())}, {why}. Their review date is coming up.")
             .Paragraph(advice)
             .Table(reject ? ["Exception", "Applies to", "Review date", "Days left", "Rejected on"] : ["Exception", "Applies to", "Review date", "Days left"],
                 rows.DistinctBy(r => r.ExceptionKey).Take(MaxListed).Select(r => (IReadOnlyList<string>)(reject
@@ -105,7 +117,9 @@ public sealed class RiskExceptionRemindersCheck(
     {
         var title = $"Risk Exception {row.ExceptionID} was rejected at expiry";
         var email = new NotificationEmail(title, siteUrl)
-            .Paragraph("You requested or approved this Risk Exception. It was past its review date and wasn't extended or revoked, so BlueTrack rejected it.")
+            .Paragraph(row.AsAccountOwner
+                ? "You own, in BlueTrack, the account this Risk Exception applied to. It was past its review date and wasn't extended or revoked, so BlueTrack rejected it."
+                : "You requested or approved this Risk Exception. It was past its review date and wasn't extended or revoked, so BlueTrack rejected it.")
             .Facts([
                 ("Exception", row.ExceptionID),
                 ("Applies to", $"{row.ScopeType}: {row.ScopeName}"),

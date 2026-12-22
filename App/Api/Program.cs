@@ -277,6 +277,7 @@ builder.Services.AddScoped<INotificationCheck, AdDiscoveryNewOuAccountCheck>(); 
 // D-430: failures, Risk Exception events and two more daily digests.
 builder.Services.AddScoped<RiskExceptionEventReader>();
 builder.Services.AddScoped<ApplicationRecipients>();
+builder.Services.AddScoped<AccountOwners>();   // D-437
 builder.Services.AddScoped<BlueTrack.Api.Backups.ScheduledBackupStatusReader>();   // D-434
 builder.Services.AddScoped<INotificationCheck, BackupMissingCheck>();   // D-434
 // D-432: the webhook channel. No redirects (a 307 would re-post to another host) and a 15-second timeout.

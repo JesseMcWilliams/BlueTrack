@@ -1,6 +1,6 @@
 # BlueTrack: Owners from the Directory
 
-> **Stage: Design.** How an account's owner and an Application's owner and technical contact are linked to people in the directory (D-436, the feature gaps plan's step 13a). Owner emails (step 13b) and Entra ID are not built yet; see "Not built yet" below.
+> **Stage: Design.** How an account's owner and an Application's owner and technical contact are linked to people in the directory (D-436, the feature gaps plan's step 13a), and who is emailed as an owner (D-437, step 13b). Entra ID is not built yet; see "Not built yet" below.
 
 ## What the user decided (2026-12-22)
 
@@ -9,8 +9,8 @@
 | Which owner fields | The account's Owner, and the Application's Owner and Technical contact. Discovered AD accounts keep their rule-based owner (D-233). |
 | Which directories | AD over LDAP now: the domains with **Use for integration** on (Admin > Credentials & LDAP, D-328). Entra ID (Microsoft Graph) is a later step. |
 | Matching owner text | Automatic, exact: one person only. Anything else stays text. |
-| A person who left | Stays the owner, flagged; gets no owner emails (13b). |
-| Owner emails | Configured per notification type (13b); nothing changes on upgrade. |
+| A person who left | Stays the owner, flagged; gets no owner emails. |
+| Owner emails | Configured per notification type; nothing changes on upgrade (D-437, below). |
 | Deferred | **My accounts** filter; owner UPN/email columns in exports and imports. |
 
 ## Data (script 102)
@@ -43,9 +43,19 @@ The rule is in the UPDATE itself (`AccountProgressRepository.UpdateAsync`, `Appl
 - Accounts list: **Owner:** under More filters (`ownerState` = `Directory`, `Left`, `NotInDirectory`), and ⚠ after an owner who is disabled or gone.
 - `GET /api/directory/people?search=` and `POST .../select` need `EditAccountProgress` or `CurateApplicationMapping`.
 
+## Owner emails (D-437, script 103)
+
+| Setting (Admin > Notifications) | What it does | On upgrade |
+|---|---|---|
+| **Email account owners**, per type: RemediationOverdue, CpmHealth, OverdueRiskExceptions, RiskExceptionReminders (`dim_notification_type.EmailAccountOwners`) | Each account's owner also gets an email of their own: their overdue accounts; their newly failing accounts; the overdue exceptions scoped to their accounts; the reminders and rejections at expiry of those exceptions. | Off |
+| **Email it to:** under Application contacts (`notification_config.ApplicationContactEmails`) | Who OverdueRiskExceptions' Application email (D-334) goes to: the owner, the technical contact, or both. | Owner |
+
+- Only an owner linked to a person who is `Active` and has an email address is emailed (`AccountOwners.PersonJoinSql`); owner text that isn't linked, and people who left, are not. An Application contact linked to a person who isn't `Active` gets no email either; an unlinked contact keeps getting it by its typed email.
+- One email per address per day, DedupKey `<base>|accountowner:<hash of the address>`, `Recipients` = the owner, so it is claimed and retried on its own and never posted to webhooks. The type must be on.
+- The exception emails cover exceptions scoped to the owner's account, not Application-scoped ones (those go to the Application's contacts). Someone who is both requester and owner gets one reminder, worded for both.
+
 ## Not built yet
 
-- **13b, owner emails:** per notification type, "email account owners" and the Application contacts (Owner, Technical or both), off on upgrade; only `Active` people are emailed.
 - **Entra ID** through Microsoft Graph: an app registration and its permissions, checked against Microsoft's documentation when built; a lab tenant is needed to test it.
 - **My accounts** and owner columns in exports and imports (deferred by the user, 2026-12-22).
 - Not tried against a real domain: the prefix search, `mail`, and the refresh are tested with a fake directory only.

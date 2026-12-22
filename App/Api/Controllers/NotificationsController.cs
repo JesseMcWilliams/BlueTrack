@@ -200,6 +200,32 @@ public sealed class NotificationsController(
         return NoContent();
     }
 
+    /// <summary>
+    /// D-437: turns a type's account owner emails on or off. Only the types in AccountOwners.Types can email owners;
+    /// turning it on for another is refused.
+    /// </summary>
+    [HttpPut("types/{notificationTypeKey:int}/account-owners")]
+    public async Task<IActionResult> SetNotificationTypeAccountOwners(int notificationTypeKey, [FromBody] SetNotificationTypeAccountOwnersRequest request)
+    {
+        var user = await currentUserResolver.ResolveAsync(User);
+        if (user is null) return Unauthorized();
+        var type = (await repository.GetNotificationTypesAsync()).FirstOrDefault(t => t.NotificationTypeKey == notificationTypeKey);
+        if (type is null) return NotFound();
+        if (request.EmailAccountOwners && !type.CanEmailAccountOwners)
+        {
+            return Problem(title: "Not an account notification",
+                detail: $"{type.NotificationTypeName} isn't about accounts, so it can't email account owners.", statusCode: StatusCodes.Status400BadRequest);
+        }
+        await repository.SetNotificationTypeAccountOwnersAsync(notificationTypeKey, request.EmailAccountOwners);
+        if (type.EmailAccountOwners != request.EmailAccountOwners)
+        {
+            await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_notification_type", notificationTypeKey.ToString(),
+                detail: $"{type.NotificationTypeName} account owner emails {(request.EmailAccountOwners ? "on" : "off")}",
+                fieldChanges: [new FieldChange("EmailAccountOwners", type.EmailAccountOwners.ToString(), request.EmailAccountOwners.ToString())]);
+        }
+        return NoContent();
+    }
+
     /// <summary>D-222: when the daily digests and the weekly summary go out (server local time).</summary>
     [HttpGet("schedule")]
     public async Task<IActionResult> GetSchedule() => Ok(await repository.GetScheduleAsync());
@@ -226,6 +252,8 @@ public sealed class NotificationsController(
             changes.Add(new FieldChange("OwnerIncludeAccountExceptions", before.OwnerIncludeAccountExceptions.ToString(), request.OwnerIncludeAccountExceptions.ToString()));
         if (before.OwnerReminderDays != request.OwnerReminderDays)
             changes.Add(new FieldChange("OwnerReminderDays", before.OwnerReminderDays.ToString(CultureInfo.InvariantCulture), request.OwnerReminderDays.ToString(CultureInfo.InvariantCulture)));
+        if (before.ApplicationContactEmails != request.ApplicationContactEmails)
+            changes.Add(new FieldChange("ApplicationContactEmails", before.ApplicationContactEmails, request.ApplicationContactEmails));
         if (changes.Count > 0)
         {
             await auditLogger.LogAsync("FieldEdit", user.UserKey, "notification_config", null,

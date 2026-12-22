@@ -152,8 +152,10 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
     /// exceptions always; with <paramref name="includeAccountExceptions"/>, also single-account ones, through the
     /// account's own Application or its Safe's (D-238's two routes). An exception reaching two applications with
     /// different owners is listed for each. Applications without an owner email are left out.
+    /// D-437: <paramref name="contacts"/> (Owner, Technical or Both) says whether the owner, the technical contact
+    /// (TechnicalEmail) or both are emailed; a contact linked to a directory person who isn't Active (D-436) isn't.
     /// </summary>
-    public async Task<IReadOnlyList<OwnerReviewRow>> GetOwnerReviewsAsync(bool includeAccountExceptions, int reminderDays)
+    public async Task<IReadOnlyList<OwnerReviewRow>> GetOwnerReviewsAsync(bool includeAccountExceptions, int reminderDays, string contacts = "Owner")
     {
         using var connection = connectionFactory.Create();
         const string sql = """
@@ -181,17 +183,50 @@ public sealed class RiskExceptionRepository(IDbConnectionFactory connectionFacto
                 SELECT ex.ExceptionKey, fap.ApplicationKey
                 FROM ex JOIN dbo.fact_account_progress fap ON fap.AccountKey = ex.AccountKey
                 WHERE fap.ApplicationKey IS NOT NULL
+            ),
+            contact AS (
+                SELECT ApplicationKey, ApplicationName, OwnerEmail AS Email, OwnerName AS Name, OwnerPersonKey AS PersonKey, 'Owner' AS ContactRole
+                FROM web.dim_application WHERE @Contacts IN ('Owner', 'Both')
+                UNION ALL
+                SELECT ApplicationKey, ApplicationName, TechnicalEmail, TechnicalName, TechnicalPersonKey, 'Technical'
+                FROM web.dim_application WHERE @Contacts IN ('Technical', 'Both')
             )
-            SELECT LTRIM(RTRIM(app.OwnerEmail)) AS OwnerEmail, app.OwnerName, app.ApplicationName,
+            SELECT LTRIM(RTRIM(c.Email)) AS OwnerEmail, c.Name AS OwnerName, c.ApplicationName, c.ContactRole,
                    ex.ExceptionKey, ex.ExceptionID, ex.ScopeType, ex.ScopeName, ex.ReviewDate, ex.Kind
             FROM ex
             JOIN owned o ON o.ExceptionKey = ex.ExceptionKey
-            JOIN web.dim_application app ON app.ApplicationKey = o.ApplicationKey
-            WHERE NULLIF(LTRIM(RTRIM(app.OwnerEmail)), '') IS NOT NULL
-            ORDER BY OwnerEmail, ex.ReviewDate, ex.ExceptionID, app.ApplicationName
+            JOIN contact c ON c.ApplicationKey = o.ApplicationKey
+            LEFT JOIN web.directory_person dp ON dp.DirectoryPersonKey = c.PersonKey
+            WHERE NULLIF(LTRIM(RTRIM(c.Email)), '') IS NOT NULL
+              AND (c.PersonKey IS NULL OR dp.DirectoryState = N'Active')
+            ORDER BY OwnerEmail, ex.ReviewDate, ex.ExceptionID, c.ApplicationName, c.ContactRole
             """;
         var rows = await connection.QueryAsync<OwnerReviewRow>(sql,
-            new { IncludeAccounts = includeAccountExceptions, ReminderDays = reminderDays });
+            new { IncludeAccounts = includeAccountExceptions, ReminderDays = reminderDays, Contacts = contacts });
+        return rows.AsList();
+    }
+
+    /// <summary>
+    /// D-437: the Active exceptions scoped to one account that are overdue for review, for that account's owner (a
+    /// directory person who is Active and has an email address). OwnerEmail is the person's; ContactRole is
+    /// "AccountOwner"; ApplicationName is empty.
+    /// </summary>
+    public async Task<IReadOnlyList<OwnerReviewRow>> GetAccountOwnerReviewsAsync()
+    {
+        using var connection = connectionFactory.Create();
+        var rows = await connection.QueryAsync<OwnerReviewRow>($"""
+            SELECT LTRIM(RTRIM(dp.Email)) AS OwnerEmail, dp.DisplayName AS OwnerName, N'' AS ApplicationName, 'AccountOwner' AS ContactRole,
+                   re.ExceptionKey, re.ExceptionID, 'Account' AS ScopeType,
+                   COALESCE(NULLIF(fa.UserName, ''), fa.AccountName) AS ScopeName, re.ReviewDate, 'Overdue' AS Kind
+            FROM web.risk_exception re
+            JOIN web.dim_exception_status des ON des.ExceptionStatusKey = re.ExceptionStatusKey
+            JOIN dbo.fact_account fa ON fa.AccountKey = re.AccountKey
+            JOIN dbo.fact_account_progress fap ON fap.AccountKey = re.AccountKey
+            {BlueTrack.Api.Notifications.AccountOwners.PersonJoinSql}
+            WHERE des.StatusName = 'Active' AND fa.IsDeleted = 0
+              AND re.ReviewDate < CAST(SYSUTCDATETIME() AS DATE)
+            ORDER BY OwnerEmail, re.ReviewDate, re.ExceptionID
+            """);
         return rows.AsList();
     }
 

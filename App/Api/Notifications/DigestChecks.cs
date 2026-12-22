@@ -6,14 +6,16 @@ namespace BlueTrack.Api.Notifications;
 
 /// <summary>
 /// D-430: once a day, from the daily digest time, the accounts past their target remediation date and not complete
-/// (as Reports > Overdue / At-Risk lists them). Nothing is sent when there are none.
+/// (as Reports > Overdue / At-Risk lists them). Nothing is sent when there are none. D-437: with Email account owners
+/// on, each owner also gets their own overdue accounts.
 /// </summary>
 public sealed class RemediationOverdueCheck(
     NotificationRepository notificationRepository,
     IDbConnectionFactory connectionFactory,
     AppConfigRepository appConfigRepository,
     TimeProvider timeProvider,
-    ApplicationRecipients applicationRecipients) : INotificationCheck
+    ApplicationRecipients applicationRecipients,
+    AccountOwners accountOwners) : INotificationCheck
 {
     public const string TypeName = "RemediationOverdue";
     public const int MaxListed = 100;
@@ -39,15 +41,53 @@ public sealed class RemediationOverdueCheck(
             if (await BuildAsync(recipient.ApplicationKeys, siteUrl, key) is { } theirs)
                 results.Add(theirs with { Subject = theirs.Subject + " (your Applications)", Recipients = [recipient.Email] });
         }
+
+        // D-437: each account owner gets their own overdue accounts.
+        if (await accountOwners.IsOnAsync(TypeName))
+        {
+            foreach (var owner in await GetOwnersAsync())
+            {
+                var key = AccountOwners.DedupKeyFor(dedupKey, owner.Email);
+                if (await notificationRepository.WasSentAsync(TypeName, key)) continue;
+                if (await BuildAsync(null, siteUrl, key, owner) is { } theirs)
+                    results.Add(theirs with { Subject = theirs.Subject + " (your accounts)", Recipients = [owner.Email] });
+            }
+        }
         return results;
     }
 
-    private async Task<NotificationCheckResult?> BuildAsync(IReadOnlySet<int>? applicationKeys, string? siteUrl, string dedupKey)
+    /// <summary>D-437: the emailable owners (one per address) of overdue accounts.</summary>
+    private async Task<IReadOnlyList<(string Email, string? Name)>> GetOwnersAsync()
+    {
+        using var connection = connectionFactory.Create();
+        var rows = await connection.QueryAsync<(string Email, string? Name)>($$"""
+            SELECT LTRIM(RTRIM(dp.Email)) AS Email, MIN(dp.DisplayName) AS Name
+            FROM dbo.fact_account_progress fap
+            JOIN dbo.fact_account fa ON fa.AccountKey = fap.AccountKey
+            {{AccountOwners.PersonJoinSql}}
+            WHERE {{OverdueSql}}
+            GROUP BY LTRIM(RTRIM(dp.Email))
+            ORDER BY Email
+            """);
+        return rows.AsList();
+    }
+
+    /// <summary>Not complete and past the target remediation date (ReportsRepository.GetOverdueAtRiskListAsync); fa and fap.</summary>
+    private const string OverdueSql = """
+        fa.IsDeleted = 0
+          AND NOT EXISTS (SELECT 1 FROM dbo.vw_linked_feed_account l WHERE l.AccountKey = fa.AccountKey)
+          AND fap.ActualCompletionDate IS NULL
+          AND fap.TargetRemediationDate IS NOT NULL
+          AND fap.TargetRemediationDate < CAST(SYSUTCDATETIME() AS DATE)
+        """;
+
+    private async Task<NotificationCheckResult?> BuildAsync(IReadOnlySet<int>? applicationKeys, string? siteUrl, string dedupKey, (string Email, string? Name)? owner = null)
     {
         using var connection = connectionFactory.Create();
         // The same rows as ReportsRepository.GetOverdueAtRiskListAsync, oldest target first; for a limited recipient
-        // (D-431) only the accounts whose Safe or progress record belongs to one of their Applications.
-        var rows = (await connection.QueryAsync<Row>("""
+        // (D-431) only the accounts whose Safe or progress record belongs to one of their Applications; for an owner
+        // (D-437) only the accounts whose owner is a person with their address.
+        var rows = (await connection.QueryAsync<Row>($$"""
             SELECT TOP (@max) fa.AccountName, ds.SafeName, da.ApplicationName, stg.StageName, fap.OwnerName, fap.TargetRemediationDate,
                    COUNT(*) OVER () AS Total
             FROM dbo.fact_account_progress fap
@@ -55,21 +95,21 @@ public sealed class RemediationOverdueCheck(
             LEFT JOIN dbo.dim_safe ds ON ds.SafeKey = fa.SafeKey
             LEFT JOIN web.dim_application da ON da.ApplicationKey = fap.ApplicationKey
             LEFT JOIN dbo.dim_blueprint_stage stg ON stg.StageKey = fap.CurrentStageKey
-            WHERE fa.IsDeleted = 0
-              AND NOT EXISTS (SELECT 1 FROM dbo.vw_linked_feed_account l WHERE l.AccountKey = fa.AccountKey)
-              AND fap.ActualCompletionDate IS NULL
-              AND fap.TargetRemediationDate IS NOT NULL
-              AND fap.TargetRemediationDate < CAST(SYSUTCDATETIME() AS DATE)
+            WHERE {{OverdueSql}}
+              AND (@owner IS NULL OR EXISTS (SELECT 1 FROM web.directory_person dp
+                                             WHERE dp.DirectoryPersonKey = fap.OwnerPersonKey AND dp.DirectoryState = N'Active'
+                                               AND LTRIM(RTRIM(dp.Email)) = @owner))
               AND (@apps IS NULL OR ds.ApplicationKey IN (SELECT CAST(value AS INT) FROM STRING_SPLIT(@apps, ','))
                                  OR fap.ApplicationKey IN (SELECT CAST(value AS INT) FROM STRING_SPLIT(@apps, ',')))
             ORDER BY fap.TargetRemediationDate, fa.AccountName
-            """, new { max = MaxListed, apps = applicationKeys is null ? null : string.Join(',', applicationKeys) })).ToList();
+            """, new { max = MaxListed, apps = applicationKeys is null ? null : string.Join(',', applicationKeys), owner = owner?.Email })).ToList();
         if (rows.Count == 0) return null;
 
         var total = rows[0].Total;
         var heading = total == 1 ? "1 account is past its target remediation date" : $"{ServerTextCulture.Count(total)} accounts are past their target remediation date";
-        var email = new NotificationEmail(heading, siteUrl)
-            .Paragraph("These accounts aren't complete and their target remediation date has passed, oldest first.")
+        var email = new NotificationEmail(heading, siteUrl);
+        if (owner is { } o) email.Paragraph($"{AccountOwners.Greeting(o.Name)}, you get this email as the owner, in BlueTrack, of these accounts.");
+        email.Paragraph("These accounts aren't complete and their target remediation date has passed, oldest first.")
             .Table(["Account", "Safe", "Application", "Stage", "Owner", "Target date"],
                 rows.Select(r => (IReadOnlyList<string>)[r.AccountName, r.SafeName ?? "", r.ApplicationName ?? "", r.StageName ?? "", r.OwnerName ?? "",
                     ServerTextCulture.Date(r.TargetRemediationDate)]));

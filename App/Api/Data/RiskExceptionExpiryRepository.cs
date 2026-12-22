@@ -15,8 +15,10 @@ public sealed class RiskExceptionExpiryRepository(IDbConnectionFactory connectio
     /// <summary>
     /// Who is emailed about an exception: its requester, its approvers (web.risk_exception_approval) and the approver
     /// of an older exception (ApprovedBy), each once, with an email address. Expects a CTE named ex (ExceptionKey, ...).
+    /// D-437: with @AccountOwners = 1, also the owner of the account an exception is scoped to (a directory person who is
+    /// Active and has an email address), AsAccountOwner = 1.
     /// </summary>
-    private const string RecipientsSql = """
+    private const string RecipientsSql = $$"""
         people AS (
             SELECT ex.ExceptionKey, re.RequestedBy AS UserKey FROM ex JOIN web.risk_exception re ON re.ExceptionKey = ex.ExceptionKey WHERE re.RequestedBy IS NOT NULL
             UNION
@@ -25,12 +27,20 @@ public sealed class RiskExceptionExpiryRepository(IDbConnectionFactory connectio
             SELECT ex.ExceptionKey, rea.ApprovedBy FROM ex JOIN web.risk_exception_approval rea ON rea.ExceptionKey = ex.ExceptionKey
         )
         SELECT LTRIM(RTRIM(u.Email)) AS Email, u.DisplayName, ex.ExceptionKey, ex.ExceptionID, ex.ScopeType, ex.ScopeName,
-               ex.ReviewDate, ex.RejectedComment
+               ex.ReviewDate, ex.RejectedComment, CAST(0 AS BIT) AS AsAccountOwner
         FROM ex
         JOIN people p ON p.ExceptionKey = ex.ExceptionKey
         JOIN web.app_user u ON u.UserKey = p.UserKey
         WHERE NULLIF(LTRIM(RTRIM(u.Email)), '') IS NOT NULL
-        ORDER BY Email, ex.ReviewDate, ex.ExceptionID
+        UNION ALL
+        SELECT LTRIM(RTRIM(dp.Email)), dp.DisplayName, ex.ExceptionKey, ex.ExceptionID, ex.ScopeType, ex.ScopeName,
+               ex.ReviewDate, ex.RejectedComment, CAST(1 AS BIT)
+        FROM ex
+        JOIN web.risk_exception re ON re.ExceptionKey = ex.ExceptionKey
+        JOIN dbo.fact_account_progress fap ON fap.AccountKey = re.AccountKey
+        {{BlueTrack.Api.Notifications.AccountOwners.PersonJoinSql}}
+        WHERE @AccountOwners = 1
+        ORDER BY Email, ReviewDate, ExceptionID, AsAccountOwner
         """;
 
     private const string ScopeColumnsSql = """
@@ -117,7 +127,7 @@ public sealed class RiskExceptionExpiryRepository(IDbConnectionFactory connectio
     }
 
     /// <summary>The requesters and approvers of Active exceptions whose review date is one of <paramref name="days"/> days from today.</summary>
-    public async Task<IReadOnlyList<ExceptionRecipientRow>> GetReminderRowsAsync(IReadOnlyList<int> days)
+    public async Task<IReadOnlyList<ExceptionRecipientRow>> GetReminderRowsAsync(IReadOnlyList<int> days, bool accountOwners = false)
     {
         if (days.Count == 0) return [];
         using var connection = connectionFactory.Create();
@@ -133,7 +143,7 @@ public sealed class RiskExceptionExpiryRepository(IDbConnectionFactory connectio
                 WHERE des.StatusName = 'Active' AND DATEDIFF(DAY, @Today, re.ReviewDate) IN @Days
             ),
             {RecipientsSql}
-            """, new { Days = days });
+            """, new { Days = days, AccountOwners = accountOwners });
         return rows.AsList();
     }
 
@@ -157,7 +167,7 @@ public sealed class RiskExceptionExpiryRepository(IDbConnectionFactory connectio
     }
 
     /// <summary>The requesters and approvers of exceptions rejected for Expiration since <paramref name="sinceUtc"/>.</summary>
-    public async Task<IReadOnlyList<ExceptionRecipientRow>> GetRecentExpiryRejectionRowsAsync(DateTime sinceUtc)
+    public async Task<IReadOnlyList<ExceptionRecipientRow>> GetRecentExpiryRejectionRowsAsync(DateTime sinceUtc, bool accountOwners = false)
     {
         using var connection = connectionFactory.Create();
         var rows = await connection.QueryAsync<ExceptionRecipientRow>($"""
@@ -171,7 +181,7 @@ public sealed class RiskExceptionExpiryRepository(IDbConnectionFactory connectio
                 WHERE des.StatusName = 'Rejected' AND re.RejectedReason = @Reason AND re.RejectedAt >= @SinceUtc
             ),
             {RecipientsSql}
-            """, new { Reason = ExpirationReason, SinceUtc = sinceUtc });
+            """, new { Reason = ExpirationReason, SinceUtc = sinceUtc, AccountOwners = accountOwners });
         return rows.AsList();
     }
 }
