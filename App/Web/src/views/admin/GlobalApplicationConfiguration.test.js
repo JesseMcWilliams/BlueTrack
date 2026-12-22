@@ -45,6 +45,8 @@ const baseConfig = {
   safeIgnoreValue: null,
   regexSupported: false,
   siteUrl: null,
+  scheduledReportMaxAttachmentMb: 10,
+  scheduledReportRecipientDomains: null,
   formatCulture: 'en-US',
   exceptionReminderDays: '30,7,1',
   exceptionExpiryAction: 'NotifyOnly',
@@ -244,5 +246,34 @@ describe('GlobalApplicationConfiguration.vue exception expiry', () => {
     await flushPromises()
 
     expect(sent).toMatchObject({ verifyScheduledBackups: true, healthEndpointEnabled: false })
+  })
+
+  it('saves the scheduled report domains trimmed and the attachment limit, then shows the domains as stored (D-444)', async () => {
+    let sent = null
+    mockFetch([baseConfig, { ...baseConfig, scheduledReportRecipientDomains: 'example.com, corp.example.org' }], body => { sent = body; return { ok: true, status: 204 } })
+    const wrapper = mount(GlobalApplicationConfiguration)
+    await flushPromises()
+
+    const domains = wrapper.find('input[name="scheduledReportRecipientDomains"]')
+    expect(domains.element.value).toBe('')
+    expect(wrapper.find('input[name="scheduledReportMaxAttachmentMb"]').element.value).toBe('10')
+    await domains.setValue('  Example.com; corp.example.org ')
+    await wrapper.find('input[name="scheduledReportMaxAttachmentMb"]').setValue(25)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(sent).toMatchObject({ scheduledReportRecipientDomains: 'Example.com; corp.example.org', scheduledReportMaxAttachmentMb: 25 })
+    expect(domains.element.value).toBe('example.com, corp.example.org')
+  })
+
+  it('sends blank scheduled report domains as "" (own address only), never null (D-444)', async () => {
+    let sent = null
+    mockFetch([{ ...baseConfig, scheduledReportRecipientDomains: 'example.com' }], body => { sent = body; return { ok: true, status: 204 } })
+    const wrapper = mount(GlobalApplicationConfiguration)
+    await flushPromises()
+    await wrapper.find('input[name="scheduledReportRecipientDomains"]').setValue('')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(sent.scheduledReportRecipientDomains).toBe('')
   })
 })

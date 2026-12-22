@@ -25,7 +25,7 @@ public sealed class PermissionClaimsTransformation(UserRightsResolver rightsReso
     // authentication type, so "already resolved" means "our identity is
     // present" -- not "some permission claim is present", which a token from
     // an identity provider could have supplied.
-    private const string PermissionIdentityType = "BlueTrack.Permissions";
+    public const string PermissionIdentityType = "BlueTrack.Permissions";
 
     /// <summary>D-429: the BlueTrack roles this transformation found (never a claim another identity carries).</summary>
     public static IReadOnlyList<string> RoleNamesOf(ClaimsPrincipal principal) =>

@@ -303,6 +303,20 @@ const routes = [
       }
     ]
   },
+  // D-444: the user's scheduled reports (an administrator's list also has everyone's) and the page to change one.
+  {
+    path: '/scheduled-reports',
+    name: 'scheduled-reports',
+    meta: { breadcrumb: 'shell.routes.scheduledReports' },
+    component: () => import('../views/ScheduledReports.vue')
+  },
+  {
+    path: '/scheduled-reports/:subscriptionKey',
+    name: 'scheduled-report-edit',
+    meta: { breadcrumb: 'shell.routes.scheduledReportEdit', breadcrumbParent: 'scheduled-reports' },
+    component: () => import('../views/ScheduledReportEdit.vue'),
+    props: true
+  },
   {
     path: '/profile',
     name: 'my-profile',

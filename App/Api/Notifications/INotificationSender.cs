@@ -18,4 +18,13 @@ public interface INotificationSender
     /// <paramref name="body"/> as its plain-text alternative.
     /// </summary>
     Task SendAsync(IReadOnlyList<string> toAddresses, string subject, string body, string? htmlBody = null);
+
+    /// <summary>D-444: the same, with files attached (a scheduled report). A sender that can't attach refuses.</summary>
+    Task SendAsync(IReadOnlyList<string> toAddresses, string subject, string body, string? htmlBody, IReadOnlyList<EmailAttachment> attachments) =>
+        attachments.Count == 0
+            ? SendAsync(toAddresses, subject, body, htmlBody)
+            : throw new NotSupportedException("This notification sender can't attach files.");
 }
+
+/// <summary>D-444: a file attached to an email.</summary>
+public sealed record EmailAttachment(string FileName, string ContentType, byte[] Content);

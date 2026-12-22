@@ -11,4 +11,8 @@ config.global.plugins = [...(config.global.plugins ?? []), i18n]
 // stub them, and SavedViews.test.js mounts the component itself.
 config.global.stubs = { ...(config.global.stubs ?? {}), SavedViews: true }
 
+// D-444: likewise Schedule... beside the export buttons (rules from GET /api/report-subscriptions/rules); its own
+// tests are ScheduleReport.test.js.
+config.global.stubs.ScheduleReport = true
+
 beforeEach(() => resetI18n())

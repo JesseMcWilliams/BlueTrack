@@ -53,7 +53,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 15 | 18 | Saved views and column chooser | | **Done** (D-440, D-441) |
 | 16 | 9 | One record's change history | | **Done** (D-442) |
 | 17 | 7 | Program goals and forecast | 16 | **Done** (D-443) |
-| 18 | 5 | Scheduled report delivery | 18, 12 | |
+| 18 | 5 | Scheduled report delivery | 18, 12 | **Done** (D-444) |
 | 19 | 11 | What each source discovered; Privilege Cloud Direct and PSM; Bulk Onboarding | a Privilege Cloud lab tenant; the customer's answer | |
 | 20 | 21 | Safe Access Policies: more than first match | the customer's example | |
 
@@ -156,7 +156,6 @@ Scoping applies everywhere data is read: lists, reports, exports, the dashboard,
 - Read-only settings pages for the Auditor.
 - A scoped API key sees nothing today (it has no Vault identity): decide whether a key can be scoped to its owner's or a chosen set of Safes.
 - A sign-in through OIDC or SAML without a SID claim matches AD group members only by DOMAIN\user, which such tokens rarely carry; matching by UPN would need AD Discovery to store it.
-- Scheduled reports (when built) run with the subscriber's scope (`web.user_scope_identity` keeps what is needed).
 
 ### 4. Owners from the directory (step 13)
 - Owner picked from the directory: the LDAP domains already set up for AD discovery, and Entra ID through Microsoft Graph (a new integration: its app registration and permissions are checked against Microsoft's documentation when built).
@@ -192,6 +191,9 @@ Goals: a target share of accounts at a stage or status by a date, overall or per
 
 ### 5. Scheduled report delivery (step 18)
 Subscriptions: a report or saved view, a format (CSV or Excel), a schedule (daily, weekly, monthly, a time), recipients. The report runs with the rights and scope of the user who made the subscription. Size limit on attachments; a link instead when it's over.
+
+**The user's answers (2026-12-22):** every export can be scheduled, with the page's filters and sort (Schedule... beside the export buttons); a new permission ScheduleReports (Admin and Analyst) plus the report's own permission, and administrators see and stop everyone's; recipients only at allowed email domains (a setting; none set: only the subscriber's own address); over the size limit (10 MB, a setting) the email links to the page with the same filters; a run uses the subscriber's permissions and Safes as of their latest use of BlueTrack, and waits (emailing them) after 30 days without sign-in or stops when they've lost a permission; the last run and result are shown and failures emailed, a mail-server failure retried for up to an hour; a Scheduled Reports page in the user menu.
+**Built (D-444, 2026-12-22).**
 
 ### 11. Backlog items (step 19)
 - **What each source discovered:** a page per source run (LDAP objects found, a pull's accounts, Safes and members), like DNA's.

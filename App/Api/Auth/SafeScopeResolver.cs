@@ -78,6 +78,10 @@ public sealed class SafeScopeResolver(IDbConnectionFactory connectionFactory, Ti
     }
 
     /// <summary>Works the user's Safes out again on their next request (Reload Rights).</summary>
+    /// <summary>D-444: whether any of these roles sees all data (a role's SeesAllData).</summary>
+    public async Task<bool> SeesAllDataAsync(IReadOnlyCollection<string> roleNames) =>
+        roleNames.Count > 0 && roleNames.Any((await RolesSeeingAllAsync()).Contains);
+
     public void Forget(ClaimsPrincipal principal)
     {
         var externalIdentifier = ExternalIdentifierReader.Resolve(principal);
@@ -162,11 +166,29 @@ public sealed class SafeScopeResolver(IDbConnectionFactory connectionFactory, Ti
 /// </summary>
 public sealed class SafeScopeMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, SafeScopeResolver resolver, CurrentUserResolver currentUserResolver)
+    public async Task InvokeAsync(
+        HttpContext context, SafeScopeResolver resolver, CurrentUserResolver currentUserResolver,
+        BlueTrack.Api.ScheduledReports.RightsSnapshotRecorder rightsRecorder, ReportSubscriptionRepository subscriptions)
     {
         DataScope.Clear();
         var needsAllData = context.GetEndpoint()?.Metadata.GetOrderedMetadata<Microsoft.AspNetCore.Authorization.IAuthorizeData>()
             .Any(a => a.Policy is not null && SafeScopeResolver.AllDataPermissions.Contains(a.Policy)) == true;
+
+        // D-444: a scheduled report runs with its subscriber's Safes as of their latest use of BlueTrack
+        // (web.user_safe_scope as it stands), never refreshed from the stand-in identity.
+        if (context.Features.Get<BlueTrack.Api.ScheduledReports.ScheduledRunFeature>() is { } run)
+        {
+            if (!needsAllData && !run.SeesAllData) DataScope.Set(run.UserKey);
+            await next(context);
+            return;
+        }
+
+        // D-444: what a scheduled report may use: this user's rights now (every ten minutes at most).
+        if (context.User.Identity is { IsAuthenticated: true })
+        {
+            await rightsRecorder.RecordAsync(context.User, resolver, currentUserResolver, subscriptions);
+        }
+
         if (!needsAllData
             && context.User.Identity is { IsAuthenticated: true }
             && await resolver.ResolveAsync(context.User, currentUserResolver) is int userKey)

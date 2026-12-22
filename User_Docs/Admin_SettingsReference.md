@@ -49,6 +49,8 @@ This guide has three parts. This file covers sections 1 (Global Application Conf
 | Status for its linked accounts | With Reject: the status each account set to Risk Accepted / Excluded with the rejected exception gets; the link is removed. Any status but Risk Accepted / Excluded and Complete. | In Progress | In Progress | The account goes back on the worklist to be remediated or given a new exception. |
 | Bulk edit limit (accounts) | The most accounts one bulk edit, bulk action, delete or undelete may change. Allowed: 1 to 10,000. | 500 | 500 | Large enough for normal work, small enough that a mistaken bulk change is limited. Raise it only for planned clean-ups. |
 | Export Max Rows | The most rows one report export (**Export CSV** or **Export Excel** on any report, or on the Audit Log Viewer) may hold. When more rows match the filters, the export is refused with the number of rows, never cut short. Allowed: 1 to 1,000,000. | 100,000 | 100,000 | Large enough for any normal report, small enough that one export can't tie up the server. Users narrow the filters when they hit it. |
+| Scheduled report email domains | The email domains scheduled reports may be sent to, separated by commas (for example `example.com, corp.example.org`). An address must be at exactly one of them (a subdomain is a different domain). Blank: each subscriber can send only to their own email address, as BlueTrack knows it from their sign-in. | Blank | Your organization's mail domains | Keeps report data inside the organization. A Windows sign-in usually carries no email address, so with this blank those users can't schedule anything. |
+| Scheduled report attachment limit (MB) | The largest file a scheduled report attaches, 1 to 50. A larger one isn't attached: the email links to the report in BlueTrack, with the same filters, instead. | 10 | 10, or your mail server's limit if lower | Most mail servers refuse messages over 10 to 25 MB, and the file grows about a third when attached. |
 | API key default lifetime (days) | How long a new API key lasts before it expires. Allowed: 1 to 365. You can choose another lifetime for each key when you create it (see section 9, API Keys). | 90 | 90 | Short enough that a forgotten key stops working, long enough that you aren't replacing keys constantly. Raise it only if a system can't be given a new key as often. |
 | API requests per minute, per key | The most requests one API key may make in a minute. Allowed: 1 to 100,000. Over it, the API answers "too many requests" (HTTP 429) until the minute is up. | 600 | 600 | Far above what a normal script needs, low enough that a runaway loop can't flood the server. Raise it for a busy integration. |
 | API key expiry reminder lead time (days) | How many days before an API key expires its owner is emailed (the owner is emailed again on the day, and the administrators on the day). Allowed: 1 to 90. | 7 | 7 | A week is enough to get a new key into a script. Lengthen it for scripts that are changed only at set times. |
@@ -213,6 +215,7 @@ A new install maps `BUILTIN\Administrators` (local administrators of the server)
 | `RequestExceptions` | Request a risk exception, which approvers then approve or reject | Admin, Analyst, Approver (and, on an upgrade, every role with `EditAccountProgress`) |
 | `ShareViews` | Share a saved view of a list (Accounts, Safes, Exceptions, Targets, Access Groups) with everyone. Anyone can save views for themselves and use shared ones. | Admin, Analyst |
 | `ManageGoals` | Add, change and delete program goals (Reports > Goals). Everyone with `ViewDashboard` sees them. | Admin, Analyst |
+| `ScheduleReports` | Schedule a report or list export to be emailed (**Schedule...** beside the export buttons); the subscriber also needs the report's own permission. Administrators (`ManageApplicationConfiguration`) see everyone's on Scheduled Reports and can pause or delete them. | Admin, Analyst |
 | `ConfirmReconciliation` | Confirm an account reconciliation match | Admin, Approver |
 | `ManageTargets` | Manage the Target inventory; also opens Target Match Review and Import Mapping Profiles | Admin, Analyst |
 | `ManageAccessGroups` | Manage Access Groups for risk scoring | Admin, Analyst |
@@ -243,9 +246,9 @@ A new install maps `BUILTIN\Administrators` (local administrators of the server)
 
 | Role | Permissions on a new install | Recommended use |
 |---|---|---|
-| Admin | Every permission, `ShareViews`, `ManageGoals` | A small group of BlueTrack administrators only. |
+| Admin | Every permission, `ShareViews`, `ManageGoals`, `ScheduleReports` | A small group of BlueTrack administrators only. |
 | Viewer | `ViewDashboard` | Anyone who only needs to see progress. |
-| Analyst | `ViewDashboard`, `EditAccountProgress`, `ManageTargets`, `ManageAccessGroups`, `RequestExceptions`, `ShareViews`, `ManageGoals` | Staff who update onboarding progress and risk inventory, and request exceptions. |
+| Analyst | `ViewDashboard`, `EditAccountProgress`, `ManageTargets`, `ManageAccessGroups`, `RequestExceptions`, `ShareViews`, `ManageGoals`, `ScheduleReports` | Staff who update onboarding progress and risk inventory, and request exceptions. |
 | Approver | `ViewDashboard`, `EditAccountProgress`, `ConfirmReconciliation`, `ApproveExceptions`, `RequestExceptions` | Staff who approve risk exceptions and confirm matches. |
 | Auditor | `ViewAuditLog` | Auditors; gives no access to tracked data. |
 

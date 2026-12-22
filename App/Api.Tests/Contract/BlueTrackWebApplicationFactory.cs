@@ -72,6 +72,8 @@ public class BlueTrackWebApplicationFactory : WebApplicationFactory<Program>
         // it that read went to appsettings.json's live BlueTrack database, and enabling
         // OIDC on the dev site broke LoginOidc_NotConfigured_ReturnsServiceUnavailable.
         builder.UseSetting("ConnectionStrings:BlueTrackDb", TestDatabase.ConnectionString);
+        // D-444: scheduled reports are sent only when a test asks (ScheduledReportRunner.ProcessDueAsync).
+        builder.UseSetting("ScheduledReports:RunInBackground", "false");
 
         builder.ConfigureAppConfiguration((_, config) =>
         {

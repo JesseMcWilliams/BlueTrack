@@ -80,6 +80,12 @@ builder.Services.AddScoped<UserPreferenceRepository>();
 builder.Services.AddScoped<SavedViewRepository>();   // D-440
 builder.Services.AddScoped<RecordHistoryRepository>();   // D-442
 builder.Services.AddScoped<ProgramGoalRepository>();   // D-443
+builder.Services.AddScoped<ReportSubscriptionRepository>();   // D-444
+builder.Services.AddSingleton<BlueTrack.Api.ScheduledReports.RightsSnapshotRecorder>();
+builder.Services.AddSingleton<BlueTrack.Api.ScheduledReports.ReportRequestPipeline>();
+builder.Services.AddSingleton<BlueTrack.Api.ScheduledReports.ReportRequestRunner>();
+builder.Services.AddSingleton<BlueTrack.Api.ScheduledReports.ScheduledReportRunner>();
+builder.Services.AddHostedService<BlueTrack.Api.ScheduledReports.ScheduledReportBackgroundService>();
 builder.Services.AddScoped<DeploymentRepository>();
 builder.Services.AddScoped<NotificationRepository>();
 builder.Services.AddScoped<CredentialRepository>();
@@ -403,6 +409,16 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// D-444: keeps the pipeline from here on, so a scheduled report can request its export in process, as its
+// subscriber (ReportRequestRunner). Routing is called here explicitly, so it runs inside what is kept;
+// left implicit, WebApplication would put it before this point.
+app.Use(next =>
+{
+    app.Services.GetRequiredService<BlueTrack.Api.ScheduledReports.ReportRequestPipeline>().Pipeline = next;
+    return next;
+});
+app.UseRouting();
+
 app.UseExceptionHandler();
 // D-197: HSTS tells browsers to use HTTPS only for this host from now on --
 // only where the site has a trusted certificate (Security:EnableHsts, set by
@@ -480,6 +496,9 @@ app.Use(async (context, next) =>
 // above left in context.User, and a bearer request never falls back to
 // Windows or a cookie. No authentication scheme is added for it.
 app.UseMiddleware<BlueTrack.Api.ApiAccess.ApiTokenAuthenticationMiddleware>();
+
+// D-444: an in-process scheduled-report request runs as its subscriber. Only server code can mark one.
+app.UseMiddleware<BlueTrack.Api.ScheduledReports.ScheduledRunMiddleware>();
 
 app.UseAuthorization();
 

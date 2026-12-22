@@ -14,16 +14,17 @@ function makeRouter() {
     routes: [
       { path: '/', name: 'dashboard', component: { template: '<div />' } },
       { path: '/profile', name: 'my-profile', component: { template: '<div />' } },
+      { path: '/scheduled-reports', name: 'scheduled-reports', component: { template: '<div />' } },
       { path: '/login', name: 'login', component: { template: '<div />' } }
     ]
   })
 }
 
-async function mountMenu(displayName = 'Jesse McWilliams') {
+async function mountMenu(displayName = 'Jesse McWilliams', permissionNames = ['ViewDashboard']) {
   const router = makeRouter()
   await router.push('/')
   const rights = useRightsStore()
-  rights.$patch({ displayName, authenticated: true, loaded: true, permissionNames: ['ViewDashboard'] })
+  rights.$patch({ displayName, authenticated: true, loaded: true, permissionNames })
   const wrapper = mount(UserMenu, { global: { plugins: [router] }, attachTo: document.body })
   return { wrapper, router, rights }
 }
@@ -97,6 +98,17 @@ describe('UserMenu.vue', () => {
     expect(router.currentRoute.value.name).toBe('login')
     expect(router.currentRoute.value.query.signedOut).toBe('1')
     wrapper.unmount()
+  })
+
+  it('links to Scheduled Reports for ScheduleReports or an administrator only (D-444)', async () => {
+    const viewer = await mountMenu()
+    expect(viewer.wrapper.find('a[href="/scheduled-reports"]').exists()).toBe(false)
+    viewer.wrapper.unmount()
+    for (const permission of ['ScheduleReports', 'ManageApplicationConfiguration']) {
+      const { wrapper } = await mountMenu('Pat', ['ViewDashboard', permission])
+      expect(wrapper.find('a[href="/scheduled-reports"]').text()).toBe('Scheduled Reports')
+      wrapper.unmount()
+    }
   })
 
   it('a failed sign-out says so and stays put', async () => {

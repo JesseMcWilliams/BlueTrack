@@ -52,9 +52,13 @@ public sealed class ReportExportService(
         var formatName = isCsv ? "CSV" : "Excel";
 
         var sent = parameters.Where(p => !string.IsNullOrEmpty(p.Value)).Select(p => $"{p.Key}={p.Value}").ToList();
+        // D-444: a scheduled report's export says which subscription built it.
+        var scheduled = controller.HttpContext.Features.Get<ScheduledReports.ScheduledRunFeature>()?.SubscriptionName is { } subscriptionName
+            ? $" by the scheduled report '{subscriptionName}'"
+            : "";
         await auditLogger.LogAsync(AuditEventType, user.UserKey, "report", report.Key,
             detail: AuditLogger.ClipDetail(
-                $"{report.Title} exported as {formatName}, {table.Rows.Count} rows; "
+                $"{report.Title} exported as {formatName}{scheduled}, {table.Rows.Count} rows; "
                 + (sent.Count == 0 ? "no filters or sort" : string.Join(", ", sent))));
 
         var fileName = $"BlueTrack_{report.FileStem}_{DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture)}.{(isCsv ? "csv" : "xlsx")}";

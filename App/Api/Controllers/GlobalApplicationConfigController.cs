@@ -184,6 +184,19 @@ public sealed class GlobalApplicationConfigController(
         {
             return Problem(title: "Invalid backup folder", detail: backupFolderError, statusCode: StatusCodes.Status400BadRequest);
         }
+        // D-444: scheduled reports' attachment limit and allowed recipient domains.
+        if (request.ScheduledReportMaxAttachmentMb is < 1 or > 50)
+        {
+            return Problem(title: "Invalid attachment limit", detail: "ScheduledReportMaxAttachmentMb must be between 1 and 50.", statusCode: StatusCodes.Status400BadRequest);
+        }
+        if (request.ScheduledReportRecipientDomains is not null)
+        {
+            if (!BlueTrack.Api.ScheduledReports.RecipientRules.TryNormalizeDomains(request.ScheduledReportRecipientDomains, out var domains, out var domainsError))
+            {
+                return Problem(title: "Invalid email domains", detail: domainsError, statusCode: StatusCodes.Status400BadRequest);
+            }
+            request.ScheduledReportRecipientDomains = domains;
+        }
         // D-224: the address the emails link to. Stored normalized; "" = not set.
         if (request.SiteUrl is not null)
         {
@@ -252,6 +265,8 @@ public sealed class GlobalApplicationConfigController(
         TrackIfSent("FormatCulture", before.FormatCulture, request.FormatCulture);   // D-294
         TrackIfSent("VerifyScheduledBackups", before.VerifyScheduledBackups.ToString(), request.VerifyScheduledBackups?.ToString());   // D-434
         TrackIfSent("HealthEndpointEnabled", before.HealthEndpointEnabled.ToString(), request.HealthEndpointEnabled?.ToString());   // D-434
+        TrackIfSent("ScheduledReportMaxAttachmentMb", before.ScheduledReportMaxAttachmentMb.ToString(), request.ScheduledReportMaxAttachmentMb?.ToString());   // D-444
+        TrackIfSent("ScheduledReportRecipientDomains", before.ScheduledReportRecipientDomains ?? "", request.ScheduledReportRecipientDomains);   // D-444
         static string? Pattern(string? mode, string? value) => mode is null ? null : mode == "Off" ? "Off" : $"{mode}: {value}";
         TrackIfSent("SafeDecomPattern", Pattern(before.SafeDecomMode, before.SafeDecomValue), Pattern(request.SafeDecomMode, request.SafeDecomValue));
         TrackIfSent("AccountDecomPattern", Pattern(before.AccountDecomMode, before.AccountDecomValue), Pattern(request.AccountDecomMode, request.AccountDecomValue));

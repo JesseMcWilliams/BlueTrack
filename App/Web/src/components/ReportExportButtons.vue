@@ -6,8 +6,11 @@
 // the request reaches the API's base with the usual header and cookies; the
 // file is saved from a blob under the name the API gives (Content-Disposition).
 // A refusal (too many rows, no permission) shows the API's own message.
+// D-444: Schedule... beside them emails the same export on a schedule (ScheduleReport).
 import { ref } from 'vue'
 import { fileNameFrom } from '../utils/contentDisposition'
+import { exportQuery } from '../utils/reportQuery'
+import ScheduleReport from './ScheduleReport.vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -39,11 +42,7 @@ async function download(format) {
   done.value = null
   try {
     const query = new URLSearchParams({ format })
-    for (const [key, value] of Object.entries(props.params ?? {})) {
-      // D-438: a list (the dashboard's filters) repeats its key.
-      if (Array.isArray(value)) value.forEach(item => query.append(key, String(item)))
-      else if (value !== null && value !== undefined && value !== '' && value !== false) query.set(key, String(value))
-    }
+    for (const [key, value] of exportQuery(props.params)) query.append(key, value)
     const response = await fetch(`${props.path}?${query.toString()}`)
     if (!response.ok) throw new Error(await problemMessage(response))
 
@@ -77,6 +76,7 @@ async function download(format) {
       :aria-busy="busy === f.format ? 'true' : 'false'"
       @click="download(f.format)"
     >{{ t(f.labelKey) }}</button>
+    <ScheduleReport :path="path" :params="params" />
     <span v-if="busy" role="status">{{ t('shell.reportExport.preparing') }}</span>
     <span v-else-if="done" role="status">{{ done }}</span>
     <p v-if="error" class="report-export-error" role="alert">{{ t('shell.reportExport.couldNotExport', { error }) }}</p>

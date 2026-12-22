@@ -808,5 +808,49 @@
     "none": "No Safes match these filters.",
     "couldNotLoad": "Could not load Safes: {error}",
     "sortHint": "Click a column to sort by it; shift-click another column to add it as a secondary sort key."
+  },
+  "scheduledReports": {
+    "title": "Scheduled Reports",
+    "intro": "Reports emailed on a schedule. Each is built with its subscriber's permissions and Safes as of their latest use of BlueTrack; after 30 days without signing in, it waits until they sign in again. Over the attachment size limit, the email links to the report instead.",
+    "othersHeading": "Everyone else's scheduled reports",
+    "noneMine": "You have no scheduled reports. Use Schedule... beside Export CSV on a report or list to add one.",
+    "noneMineNoPermission": "You have no scheduled reports.",
+    "noneOthers": "Nobody else has a scheduled report.",
+    "name": "Name",
+    "owner": "Subscriber",
+    "report": "Report",
+    "schedule": "Schedule",
+    "recipients": "Recipients",
+    "nextRun": "Next run",
+    "lastRun": "Last run",
+    "actions": "Actions",
+    "paused": "Paused",
+    "notRunYet": "Not run yet",
+    "pause": "Pause",
+    "resume": "Resume",
+    "sendNow": "Send now",
+    "pausedMessage": "{name} is paused.",
+    "resumed": "{name} is running again.",
+    "sendingNow": "{name} will be sent within a minute.",
+    "deleted": "{name} was deleted.",
+    "confirmDelete": "Delete the scheduled report {name}? Its recipients stop getting it.",
+    "timesHint": "Times are the BlueTrack server's local time.",
+    "results": {
+      "Sent": "Sent",
+      "SentAsLink": "Sent as a link (too large to attach)",
+      "NotSignedIn": "Waiting: the subscriber hasn't signed in for 30 days",
+      "NoPermission": "Not sent: no permission",
+      "TooManyRows": "Not sent: too many rows",
+      "NotFound": "Not sent: the report is gone",
+      "BadRecipients": "Not sent: a recipient isn't allowed",
+      "MailFailed": "Not sent: the mail server failed",
+      "Failed": "Not sent: an error"
+    }
+  },
+  "scheduledReportEdit": {
+    "title": "Edit Scheduled Report",
+    "report": "Report:",
+    "reportHint": "The report and its filters stay as they were when you scheduled it. For other filters, schedule the report again from its page.",
+    "notFound": "That scheduled report doesn't exist, or isn't yours."
   }
 }
