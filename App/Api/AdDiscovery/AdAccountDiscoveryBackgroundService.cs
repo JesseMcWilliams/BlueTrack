@@ -13,6 +13,7 @@ namespace BlueTrack.Api.AdDiscovery;
 public sealed class AdAccountDiscoveryBackgroundService(
     IServiceScopeFactory scopeFactory,
     AdDiscoveryRunner runner,
+    Owners.OwnerMatchSignal ownerSignal,
     TimeProvider timeProvider,
     ILogger<AdAccountDiscoveryBackgroundService> logger) : BackgroundService
 {
@@ -50,6 +51,7 @@ public sealed class AdAccountDiscoveryBackgroundService(
                 if (FeedSchedule.TryParseTime(await runs.GetRunTimeAsync(), out var runTime) && FeedSchedule.RunTimeFellBetween(lastWake, now, runTime))
                 {
                     await runner.RunScheduledAsync(stoppingToken);
+                    ownerSignal.RequestRefresh();   // D-436: re-read the directory owners after each scheduled discovery run
                     var retention = (await scope.ServiceProvider.GetRequiredService<AppConfigRepository>().GetAsync()).DataFeedRunRetentionDays;
                     await runs.PurgeAsync(retention);
                 }

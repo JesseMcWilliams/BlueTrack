@@ -39,6 +39,8 @@ public sealed class AccountProgressSummary
     public int UsedAsReconcileCount { get; init; }
     public string? RiskLevelName { get; init; }
     public string? OwnerName { get; init; }
+    /// <summary>D-436: Active, Disabled or NotFound for a directory owner; NotInDirectory for owner text alone; null for no owner.</summary>
+    public string? OwnerDirectoryState { get; init; }
     public DateTime? TargetRemediationDate { get; init; }
     public DateTime? ActualCompletionDate { get; init; }
 

@@ -41,16 +41,18 @@ public sealed class AccountProgressController(
         [FromQuery] string? kpi = null,
         [FromQuery] int? safe = null,
         [FromQuery] string? usedAs = null,
-        [FromQuery] int? target = null)
+        [FromQuery] int? target = null,
+        [FromQuery] string? ownerState = null)
     {
         // D-178 / D-191: search matches Username, Address or AccountName ("contains").
         // D-185: deleted = Hide (default) / Show / Only. D-212: linked = Hide (default) / Show. D-308: safe = a SafeKey.
         // D-390: usedAs = Logon / Reconcile / Any (used as another account's logon or reconcile account).
         // D-407: target = a TargetKey: the accounts on that target (and on the targets linked to it).
+        // D-436: ownerState = Directory / Left / NotInDirectory.
         var sortBy = SortParser.Parse(sort);
-        var results = await repository.GetSummaryListAsync(stage, status, riskLevel, owner, sortBy, page, pageSize, search, deleted, linked, kpi, safe, usedAs, target);
+        var results = await repository.GetSummaryListAsync(stage, status, riskLevel, owner, sortBy, page, pageSize, search, deleted, linked, kpi, safe, usedAs, target, ownerState);
         Response.Headers["X-Total-Count"] = (await repository.GetTotalCountAsync()).ToString();
-        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, safe, usedAs, target)).ToString();
+        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, safe, usedAs, target, ownerState)).ToString();
         return Ok(results);
     }
 
@@ -75,11 +77,12 @@ public sealed class AccountProgressController(
         [FromQuery] string? kpi = null,
         [FromQuery] int? safe = null,
         [FromQuery] string? usedAs = null,
-        [FromQuery] int? target = null)
+        [FromQuery] int? target = null,
+        [FromQuery] string? ownerState = null)
     {
         var max = (await appConfigRepository.GetAsync()).BulkEditMaxAccounts;
-        var matching = await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, safe, usedAs, target);
-        var keys = matching > max ? [] : await repository.GetFilteredKeysAsync(stage, status, riskLevel, owner, search, max, deleted, linked, kpi, safe, usedAs, target);
+        var matching = await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, safe, usedAs, target, ownerState);
+        var keys = matching > max ? [] : await repository.GetFilteredKeysAsync(stage, status, riskLevel, owner, search, max, deleted, linked, kpi, safe, usedAs, target, ownerState);
         return Ok(new AccountProgressKeysResult { MatchingCount = matching, MaxAccounts = max, AccountKeys = keys });
     }
 
@@ -103,17 +106,18 @@ public sealed class AccountProgressController(
         [FromQuery] string? kpi = null,
         [FromQuery] int? safe = null,
         [FromQuery] string? usedAs = null,
-        [FromQuery] int? target = null)
+        [FromQuery] int? target = null,
+        [FromQuery] string? ownerState = null)
     {
         var parameters = new Dictionary<string, string?>
         {
             ["stage"] = stage, ["status"] = status, ["riskLevel"] = riskLevel, ["owner"] = owner, ["sort"] = sort,
-            ["search"] = search, ["deleted"] = deleted, ["linked"] = linked, ["kpi"] = kpi, ["safe"] = safe?.ToString(), ["usedAs"] = usedAs, ["target"] = target?.ToString()
+            ["search"] = search, ["deleted"] = deleted, ["linked"] = linked, ["kpi"] = kpi, ["safe"] = safe?.ToString(), ["usedAs"] = usedAs, ["target"] = target?.ToString(), ["ownerState"] = ownerState
         };
         return await exportService.ExportAsync(this, Reports.ReportExports.Accounts, format, parameters,
-            await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, safe, usedAs, target),
+            await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, safe, usedAs, target, ownerState),
             async limit => Reports.ReportTable.From(Reports.ReportExports.AccountsColumns,
-                await repository.GetExportRowsAsync(stage, status, riskLevel, owner, SortParser.Parse(sort), search, deleted, linked, kpi, safe, limit, usedAs, target)));
+                await repository.GetExportRowsAsync(stage, status, riskLevel, owner, SortParser.Parse(sort), search, deleted, linked, kpi, safe, limit, usedAs, target, ownerState)));
     }
 
     /// <summary>

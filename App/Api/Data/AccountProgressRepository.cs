@@ -52,6 +52,8 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         LEFT JOIN dbo.fact_account lfa          ON lfa.AccountKey = lnk.LinkedAccountKey
         -- D-308: the account's Safe, shown, sortable and a filter (from the Safe's page).
         LEFT JOIN dbo.dim_safe sf               ON sf.SafeKey = fa.SafeKey
+        -- D-436: the owner, when it is a directory person.
+        LEFT JOIN web.directory_person op       ON op.DirectoryPersonKey = fap.OwnerPersonKey
         -- D-390: how many current accounts use this one as their logon or reconcile account.
         OUTER APPLY (SELECT COUNT(*) AS UseCount, ISNULL(SUM(CASE WHEN au.UseType = N'Logon' THEN 1 ELSE 0 END), 0) AS LogonUses
                      FROM dbo.vw_account_use au WHERE au.UsedAccountKey = fa.AccountKey) used
@@ -63,6 +65,10 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
           AND (@StatusName IS NULL OR sts.StatusName = @StatusName)
           AND (@RiskLevelName IS NULL OR rl.RiskLevelName = @RiskLevelName)
           AND (@OwnerContains IS NULL OR fap.OwnerName LIKE '%' + @OwnerContains + '%')
+          -- D-436: Directory (an Active directory person), Left (Disabled or NotFound), NotInDirectory (text only).
+          AND (@OwnerState IS NULL OR (@OwnerState = 'Directory' AND op.DirectoryState = N'Active')
+               OR (@OwnerState = 'Left' AND op.DirectoryState IN (N'Disabled', N'NotFound'))
+               OR (@OwnerState = 'NotInDirectory' AND fap.OwnerPersonKey IS NULL AND NULLIF(LTRIM(RTRIM(fap.OwnerName)), N'') IS NOT NULL))
           AND (@SafeKey IS NULL OR fa.SafeKey = @SafeKey)
           -- D-407: the accounts on a target (account_target_map, any source): the target's own, and on its primary's page those of the targets linked to it (D-229).
           AND (@TargetKey IS NULL OR EXISTS (SELECT 1 FROM web.account_target_map tm LEFT JOIN web.vw_linked_target tl ON tl.TargetKey = tm.TargetKey
@@ -81,6 +87,19 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
                OR (@Kpi = 'archived'   AND sts.StatusName = 'Archived')
                OR (@Kpi = 'compliant'  AND stg.StageOrder >= dbo.fn_MilestoneStageOrder(N'Compliant') AND sts.StatusName = 'Complete'))
         """;
+
+    /// <summary>D-436: Active, Disabled or NotFound for a directory owner; NotInDirectory for owner text alone; null for no owner.</summary>
+    private const string OwnerStateSql =
+        "CASE WHEN fap.OwnerPersonKey IS NOT NULL THEN op.DirectoryState WHEN NULLIF(LTRIM(RTRIM(fap.OwnerName)), N'') IS NOT NULL THEN N'NotInDirectory' END";
+
+    /// <summary>D-436: the owner filter's values (any case), or null for none.</summary>
+    private static string? NormalizeOwnerState(string? ownerState) => ownerState?.ToLowerInvariant() switch
+    {
+        "directory" => "Directory",
+        "left" => "Left",
+        "notindirectory" => "NotInDirectory",
+        _ => null
+    };
 
     /// <summary>
     /// D-178: the list's search box matches Username or Address, "contains";
@@ -111,7 +130,8 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         string? kpi = null,
         int? safeKey = null,
         string? usedAs = null,
-        int? targetKey = null)
+        int? targetKey = null,
+        string? ownerState = null)
     {
         using var connection = connectionFactory.Create();
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
@@ -143,6 +163,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
                     used.LogonUses AS UsedAsLogonCount, used.UseCount - used.LogonUses AS UsedAsReconcileCount,
                     rl.RiskLevelName,
                     fap.OwnerName,
+                    {OwnerStateSql} AS OwnerDirectoryState,
                     fap.TargetRemediationDate,
                     fap.ActualCompletionDate,
                     ars.EffectiveRiskScore,
@@ -175,7 +196,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             Kpi = NormalizeKpi(kpi),
             SafeKey = safeKey,
             TargetKey = targetKey,
-            UsedAs = NormalizeUsedAs(usedAs),
+            UsedAs = NormalizeUsedAs(usedAs), OwnerState = NormalizeOwnerState(ownerState),
             Offset = PagingParams.Offset(normalizedPage, normalizedPageSize),
             PageSize = normalizedPageSize
         });
@@ -201,7 +222,8 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         string? kpi = null,
         int? safeKey = null,
         string? usedAs = null,
-        int? targetKey = null)
+        int? targetKey = null,
+        string? ownerState = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"SELECT COUNT(*) {FilterFromSql}";
@@ -217,7 +239,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             Kpi = NormalizeKpi(kpi),
             SafeKey = safeKey,
             TargetKey = targetKey,
-            UsedAs = NormalizeUsedAs(usedAs)
+            UsedAs = NormalizeUsedAs(usedAs), OwnerState = NormalizeOwnerState(ownerState)
         });
     }
 
@@ -227,7 +249,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
     /// the caller compares against GetFilteredCountAsync to know if there were more.
     /// </summary>
     public async Task<IReadOnlyList<long>> GetFilteredKeysAsync(
-        string? stageName, string? statusName, string? riskLevelName, string? ownerContains, string? search, int limit, string? deleted = null, string? linked = null, string? kpi = null, int? safeKey = null, string? usedAs = null, int? targetKey = null)
+        string? stageName, string? statusName, string? riskLevelName, string? ownerContains, string? search, int limit, string? deleted = null, string? linked = null, string? kpi = null, int? safeKey = null, string? usedAs = null, int? targetKey = null, string? ownerState = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"SELECT TOP (@Limit) fa.AccountKey {FilterFromSql} ORDER BY fa.AccountName, fa.AccountKey";
@@ -243,7 +265,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             Kpi = NormalizeKpi(kpi),
             SafeKey = safeKey,
             TargetKey = targetKey,
-            UsedAs = NormalizeUsedAs(usedAs),
+            UsedAs = NormalizeUsedAs(usedAs), OwnerState = NormalizeOwnerState(ownerState),
             Limit = limit
         })).AsList();
     }
@@ -254,7 +276,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
     /// </summary>
     public async Task<IReadOnlyList<AccountProgressExportRow>> GetExportRowsAsync(
         string? stageName, string? statusName, string? riskLevelName, string? ownerContains,
-        IReadOnlyList<(string Field, bool Descending)>? sortBy, string? search, string? deleted, string? linked, string? kpi, int? safeKey, int limit, string? usedAs = null, int? targetKey = null)
+        IReadOnlyList<(string Field, bool Descending)>? sortBy, string? search, string? deleted, string? linked, string? kpi, int? safeKey, int limit, string? usedAs = null, int? targetKey = null, string? ownerState = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"""
@@ -282,7 +304,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             Kpi = NormalizeKpi(kpi),
             SafeKey = safeKey,
             TargetKey = targetKey,
-            UsedAs = NormalizeUsedAs(usedAs),
+            UsedAs = NormalizeUsedAs(usedAs), OwnerState = NormalizeOwnerState(ownerState),
             Limit = limit
         })).AsList();
     }
@@ -341,7 +363,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         // D-127: same web.account_risk_score/dim_risk_score_band join as
         // GetSummaryListAsync's FilterFromSql, so Calculated Risk/Risk Band/
         // Override on this page always agree with the list's own values.
-        const string sql = """
+        var sql = $"""
             SELECT
                 fap.ProgressKey, fap.AccountKey, fa.AccountName, fa.UserName, fa.Address,
                 fa.CreatedTime, fa.LastCPMAction, fa.LastCPMActionResult, fa.LastCPMActionTime,
@@ -366,6 +388,9 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
                 fap.CurrentStageKey, fap.CurrentStatusKey, fap.RiskLevelKey, fap.AccountTypeKey, fap.SORKey, fap.ApplicationKey,
                 fap.OwnerName, fap.BusinessUnit, fap.TargetRemediationDate, fap.ActualCompletionDate, fap.Notes,
                 fap.LastUpdated, fap.ExceptionKey,
+                -- D-436: the owner, when it is a directory person.
+                fap.OwnerPersonKey, op.DisplayName AS OwnerPersonDisplayName, op.UserPrincipalName AS OwnerPersonUpn,
+                op.Email AS OwnerPersonEmail, {OwnerStateSql} AS OwnerDirectoryState,
                 ars.ComputedRiskScore, ars.OverrideRiskScore, ars.EffectiveRiskScore, band.BandName AS RiskScoreBandName,
                 fa.IsDeleted, fa.IsDeletedInSource, adu.DisplayName AS DeletedByName, ad.DeletedAt, ad.Reason AS DeletionReason,
                 dca.InFlaggedSafe AS DecomInFlaggedSafe, dca.NameFlagged AS DecomNameFlagged,
@@ -382,6 +407,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             OUTER APPLY (SELECT TOP 1 v.InFlaggedSafe, v.NameFlagged, v.SafeName, v.OtherSafes
                          FROM web.vw_decom_account v WHERE v.AccountKey = fa.AccountKey) dca
             LEFT JOIN dbo.dim_safe isf ON isf.SafeKey = fa.SafeKey
+            LEFT JOIN web.directory_person op ON op.DirectoryPersonKey = fap.OwnerPersonKey
             CROSS JOIN web.app_config iac
             WHERE fap.AccountKey = @AccountKey
             """;
@@ -411,7 +437,8 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
     /// </summary>
     /// <remarks>D-298: a person who changes the status off Archived makes the archive rules leave the account alone until
     /// they stop matching it (ArchiveRuleExempt); any status change forgets the rule that archived it.</remarks>
-    public async Task UpdateAsync(long accountKey, SaveAccountProgressRequest request, int? exceptionKey)
+    /// <param name="ownerName">D-436: the owner text to store (the picked person's name), when not request.OwnerName.</param>
+    public async Task UpdateAsync(long accountKey, SaveAccountProgressRequest request, int? exceptionKey, string? ownerName = null)
     {
         using var connection = connectionFactory.Create();
         const string sql = """
@@ -419,6 +446,9 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             UPDATE dbo.fact_account_progress
             SET CurrentStageKey = @CurrentStageKey, CurrentStatusKey = @CurrentStatusKey, RiskLevelKey = @RiskLevelKey,
                 AccountTypeKey = @AccountTypeKey, SORKey = @SORKey, ApplicationKey = @ApplicationKey, OwnerName = @OwnerName, BusinessUnit = @BusinessUnit,
+                -- D-436: a picked person; else the link stays while the owner text is unchanged, and goes when it changes.
+                OwnerPersonKey = CASE WHEN @OwnerPersonKey IS NOT NULL THEN @OwnerPersonKey
+                                      WHEN ISNULL(LTRIM(RTRIM(OwnerName)), N'') = ISNULL(LTRIM(RTRIM(@OwnerName)), N'') THEN OwnerPersonKey END,
                 TargetRemediationDate = @TargetRemediationDate, ActualCompletionDate = @ActualCompletionDate,
                 Notes = @Notes, ExceptionKey = @ExceptionKey, LastUpdated = SYSUTCDATETIME(),
                 ArchiveRuleExempt = CASE WHEN CurrentStatusKey = @Archived AND @CurrentStatusKey <> @Archived THEN 1
@@ -436,7 +466,8 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             request.AccountTypeKey,
             request.SORKey,
             request.ApplicationKey,
-            request.OwnerName,
+            OwnerName = ownerName ?? request.OwnerName,
+            request.OwnerPersonKey,
             request.BusinessUnit,
             request.TargetRemediationDate,
             request.ActualCompletionDate,

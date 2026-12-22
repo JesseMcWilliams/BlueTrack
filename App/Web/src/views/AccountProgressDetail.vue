@@ -19,6 +19,7 @@ import { problemMessage } from '../utils/problemText'
 import { byLabel } from '../utils/sortOptions'
 import SafeAccessSection from '../components/SafeAccessSection.vue'
 import ComplianceSection from '../components/ComplianceSection.vue'
+import DirectoryOwnerField from '../components/DirectoryOwnerField.vue'
 
 const { t } = useI18n()
 
@@ -369,6 +370,7 @@ function resetFormFromDetail() {
     sorKey: detail.value.sorKey,
     applicationKey: detail.value.applicationKey,
     ownerName: detail.value.ownerName,
+    ownerPersonKey: detail.value.ownerPersonKey ?? null,   // D-436
     businessUnit: detail.value.businessUnit,
     targetRemediationDate: detail.value.targetRemediationDate?.slice(0, 10) ?? '',
     actualCompletionDate: detail.value.actualCompletionDate?.slice(0, 10) ?? '',
@@ -456,6 +458,7 @@ async function save() {
       sorKey: form.value.sorKey ? Number(form.value.sorKey) : null,
       applicationKey: form.value.applicationKey ? Number(form.value.applicationKey) : null,
       ownerName: form.value.ownerName || null,
+      ownerPersonKey: form.value.ownerPersonKey ?? null,   // D-436: a person picked from the directory
       businessUnit: form.value.businessUnit || null,
       targetRemediationDate: form.value.targetRemediationDate || null,
       actualCompletionDate: form.value.actualCompletionDate || null,
@@ -698,7 +701,17 @@ onUnmounted(releaseLock)
         >
           <!-- D-330: two or three fields to a row on a wide screen; a text area takes a whole row. -->
           <p v-for="field in sortedFields" :key="field.fieldName" :class="{ 'account-field-wide': field.fieldType === 'TextArea' }">
-            <label class="field-label">
+            <!-- D-436: the owner can be picked from the directory. -->
+            <DirectoryOwnerField
+              v-if="field.fieldName === 'OwnerName'"
+              v-model:name="form.ownerName"
+              v-model:person-key="form.ownerPersonKey"
+              :label="field.displayLabel + (field.isRequired ? ' *' : '') + ':'"
+              :state="detail.ownerDirectoryState"
+              :upn="detail.ownerPersonUpn"
+              :disabled="fieldLocked(field)"
+            />
+            <label v-else class="field-label">
               <span class="field-label-text">{{ field.displayLabel }}<span v-if="field.isRequired"> *</span>:</span>
 
               <select v-if="field.fieldType === 'Dropdown'" v-model="form[formKeyByFieldName[field.fieldName]]" :required="field.isRequired" :disabled="fieldLocked(field)">

@@ -318,6 +318,13 @@ builder.Services.AddSingleton<AdDiscoveryRunner>();   // D-317: one run at a tim
 builder.Services.AddScoped<AccountClassificationRepository>();   // D-233
 builder.Services.AddScoped<BlueTrack.Api.AdDiscovery.AccountClassificationService>();
 builder.Services.AddHostedService<AdAccountDiscoveryBackgroundService>();
+// D-436: owners from the directory -- the picker, exact matching of owner text, and the refresh after discovery.
+builder.Services.AddScoped<BlueTrack.Api.Owners.IPeopleDirectory, BlueTrack.Api.Owners.LdapPeopleDirectory>();
+builder.Services.AddScoped<BlueTrack.Api.Owners.DirectoryPersonRepository>();
+builder.Services.AddScoped<BlueTrack.Api.Owners.OwnerDirectoryService>();
+builder.Services.AddSingleton<BlueTrack.Api.Owners.OwnerMatchSignal>();
+builder.Services.AddSingleton<BlueTrack.Api.Owners.OwnerDirectoryBackgroundService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<BlueTrack.Api.Owners.OwnerDirectoryBackgroundService>());
 
 // D-181 (Data Sources phase 2): scheduled CSV feeds over the phase 1 import
 // services. DataFeedRunner is a Singleton so its one-run-at-a-time gate is

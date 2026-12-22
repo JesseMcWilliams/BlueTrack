@@ -23,7 +23,8 @@ namespace BlueTrack.Api.Imports;
 public sealed class ApplicationMappingImportService(
     ApplicationRepository repository,
     AuditLogger auditLogger,
-    ILogger<ApplicationMappingImportService> logger)
+    ILogger<ApplicationMappingImportService> logger,
+    Owners.OwnerMatchSignal ownerMatchSignal)
 {
     public static readonly string[] ApplicationColumns =
         ["ApplicationCode", "ApplicationName", "Description", "OwnerName", "OwnerEmail", "TechnicalName", "TechnicalEmail", "Notes"];
@@ -120,6 +121,8 @@ public sealed class ApplicationMappingImportService(
                 errors.Add(new ImportRowError { RowNumber = rowNumber, Error = Errors.RowErrorText.For(ex, logger) });
             }
         }
+
+        if (!dryRun && created + updated > 0) ownerMatchSignal.RequestMatch();   // D-436: text contacts are matched in the background
 
         return new ApplicationImportResult
         {

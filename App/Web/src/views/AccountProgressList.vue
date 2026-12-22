@@ -124,6 +124,7 @@ function currentFilterParams() {
   if (safeFilter.value) params.set('safe', safeFilter.value)
   if (targetFilter.value) params.set('target', targetFilter.value)
   if (usedAsFilter.value) params.set('usedAs', usedAsFilter.value)
+  if (ownerStateFilter.value) params.set('ownerState', ownerStateFilter.value)
   return params
 }
 
@@ -165,10 +166,13 @@ const linkedFilter = ref('Hide')
 // D-390: accounts used as another account's logon or reconcile account ('' = all).
 const USED_AS_FILTERS = ['Logon', 'Reconcile', 'Any']
 const usedAsFilter = ref('')
+// D-436: owners in the directory, owners who left it (disabled or not found), or owners typed as text only ('' = all).
+const OWNER_STATE_FILTERS = ['Directory', 'Left', 'NotInDirectory']
+const ownerStateFilter = ref('')
 // D-330: those sit under "More filters", which opens by itself whenever one is in use (from the address too).
 const moreFiltersOpen = ref(false)
-watch([deletedFilter, linkedFilter, usedAsFilter], ([deleted, linked, usedAs]) => {
-  if (deleted !== 'Hide' || linked !== 'Hide' || usedAs) moreFiltersOpen.value = true
+watch([deletedFilter, linkedFilter, usedAsFilter, ownerStateFilter], ([deleted, linked, usedAs, ownerState]) => {
+  if (deleted !== 'Hide' || linked !== 'Hide' || usedAs || ownerState) moreFiltersOpen.value = true
 }, { immediate: true })
 // D-390: "Logon (2), Reconcile (5)", or nothing.
 function usedAsText(account) {
@@ -272,7 +276,7 @@ const sortQueryParam = computed(() => formatSort(sortColumns.value))
 // report can link straight to a stage. Defaults are left out of the address.
 // UI review W2-7: Clear filters puts every filter back to its default (the sort stays); one change, so one reload.
 const filtersActive = computed(() => !!(stageFilter.value || statusFilter.value || riskLevelFilter.value || ownerFilter.value
-  || searchFilter.value.trim() || deletedFilter.value !== 'Hide' || linkedFilter.value !== 'Hide' || kpiFilter.value || safeFilter.value || targetFilter.value || usedAsFilter.value))
+  || searchFilter.value.trim() || deletedFilter.value !== 'Hide' || linkedFilter.value !== 'Hide' || kpiFilter.value || safeFilter.value || targetFilter.value || usedAsFilter.value || ownerStateFilter.value))
 
 function clearFilters() {
   stageFilter.value = ''
@@ -286,6 +290,7 @@ function clearFilters() {
   safeFilter.value = ''
   targetFilter.value = ''
   usedAsFilter.value = ''
+  ownerStateFilter.value = ''
 }
 
 const LIST_ROUTE = 'account-progress-list'
@@ -304,6 +309,7 @@ function applyAddress(query) {
   safeFilter.value = /^\d+$/.test(readText(query, 'safe')) ? readText(query, 'safe') : ''
   targetFilter.value = /^\d+$/.test(readText(query, 'target')) ? readText(query, 'target') : ''
   usedAsFilter.value = readOneOf(query, 'usedAs', USED_AS_FILTERS, '')
+  ownerStateFilter.value = readOneOf(query, 'ownerState', OWNER_STATE_FILTERS, '')
   sortColumns.value = parseSort(readText(query, 'sort'), columns.map(c => c.field))
   page.value = readPage(query)
 }
@@ -311,7 +317,7 @@ function applyAddress(query) {
 function currentAddress() {
   return compactQuery({
     stage: stageFilter.value, status: statusFilter.value, riskLevel: riskLevelFilter.value, owner: ownerFilter.value,
-    search: searchFilter.value.trim(), deleted: deletedFilter.value, linked: linkedFilter.value, kpi: kpiFilter.value, safe: safeFilter.value, target: targetFilter.value, usedAs: usedAsFilter.value, sort: sortQueryParam.value, page: page.value
+    search: searchFilter.value.trim(), deleted: deletedFilter.value, linked: linkedFilter.value, kpi: kpiFilter.value, safe: safeFilter.value, target: targetFilter.value, usedAs: usedAsFilter.value, ownerState: ownerStateFilter.value, sort: sortQueryParam.value, page: page.value
   }, QUERY_DEFAULTS)
 }
 
@@ -375,7 +381,7 @@ let typingTimer = null
 
 // D-124 Phase 3: a filter/sort change resets to page 1 -- see Targets.vue's
 // identical comment for why page-size/Prev/Next changes are handled separately.
-watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, targetFilter, usedAsFilter, sortQueryParam], () => {
+watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, targetFilter, usedAsFilter, ownerStateFilter, sortQueryParam], () => {
   if (applyingAddress) return
   clearTimeout(typingTimer)
   page.value = 1
@@ -402,7 +408,7 @@ function settleTyping() {
 onBeforeRouteLeave(settleTyping)
 onBeforeUnmount(settleTyping)
 
-watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, targetFilter, usedAsFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
+watch([stageFilter, statusFilter, riskLevelFilter, deletedFilter, linkedFilter, kpiFilter, safeFilter, targetFilter, usedAsFilter, ownerStateFilter, sortQueryParam, page], writeAddress, { flush: 'post' })
 
 // Back and Forward (or a link to this list while it is open) change the address under the page: show what it says.
 watch(() => route.query, async (query) => {
@@ -466,6 +472,15 @@ watch(() => route.query, async (query) => {
             <option value="Logon">{{ t('pages.accountProgressList.usedAsLogonAccount') }}</option>
             <option value="Reconcile">{{ t('pages.accountProgressList.usedAsReconcileAccount') }}</option>
             <option value="Any">{{ t('pages.accountProgressList.usedAsEither') }}</option>
+          </select>
+        </label>
+        <!-- D-436 -->
+        <label class="field-label"><span class="field-label-text">{{ t('pages.accountProgressList.ownerStateFilter') }}</span>
+          <select v-model="ownerStateFilter">
+            <option value="">{{ t('pages.accountProgressList.all') }}</option>
+            <option value="Directory">{{ t('pages.accountProgressList.ownerInDirectory') }}</option>
+            <option value="Left">{{ t('pages.accountProgressList.ownerLeft') }}</option>
+            <option value="NotInDirectory">{{ t('pages.accountProgressList.ownerNotInDirectory') }}</option>
           </select>
         </label>
       </div>
@@ -555,7 +570,12 @@ watch(() => route.query, async (query) => {
             <td>{{ account.autoManaged === true ? t('common.yes') : account.autoManaged === false ? t('common.no') : '' }}</td>
             <td class="used-as">{{ usedAsText(account) }}</td>
             <td>{{ account.riskLevelName }}</td>
-            <td>{{ account.ownerName }}</td>
+            <td>
+              {{ account.ownerName }}
+              <!-- D-436: an owner disabled or gone in the directory -->
+              <span v-if="account.ownerDirectoryState === 'Disabled' || account.ownerDirectoryState === 'NotFound'" class="status-bad"
+                    :title="t('pages.accountProgressList.ownerLeftTitle')">{{ ' ⚠' }}<span class="visually-hidden">{{ t('pages.accountProgressList.ownerLeftTitle') }}</span></span>
+            </td>
             <td>{{ formatDate(account.targetRemediationDate) }}</td>
             <td>{{ formatCount(account.effectiveRiskScore) || '—' }}</td>
             <td>{{ account.riskScoreBandName ?? '—' }}</td>

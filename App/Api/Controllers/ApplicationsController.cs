@@ -18,7 +18,9 @@ namespace BlueTrack.Api.Controllers;
 public sealed class ApplicationsController(
     ApplicationRepository repository,
     CurrentUserResolver currentUserResolver,
-    AuditLogger auditLogger) : ControllerBase
+    AuditLogger auditLogger,
+    Owners.DirectoryPersonRepository directoryPeople,
+    Owners.OwnerMatchSignal ownerMatchSignal) : ControllerBase
 {
     [Authorize(Policy = Permissions.ViewDashboard)]   // D-197: reading tracked data needs ViewDashboard, not just a sign-in
     [HttpGet]
@@ -51,8 +53,12 @@ public sealed class ApplicationsController(
     {
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
+        var (resolved, error) = await ResolveDirectoryContactsAsync(request);
+        if (resolved is null) return BadRequest(new { error });
+        request = resolved;
 
         var key = await repository.CreateAsync(request);
+        ownerMatchSignal.RequestMatch();   // D-436: text contacts are matched in the background
         await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_application", key.ToString(),
             detail: $"Application '{request.ApplicationName}' created");
         return CreatedAtAction(nameof(GetAllDetailed), new { }, new { applicationKey = key });
@@ -65,10 +71,39 @@ public sealed class ApplicationsController(
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
 
+        var (resolved, error) = await ResolveDirectoryContactsAsync(request);
+        if (resolved is null) return BadRequest(new { error });
+        request = resolved;
+
         await repository.UpdateAsync(applicationKey, request);
+        ownerMatchSignal.RequestMatch();   // D-436
         await auditLogger.LogAsync("FieldEdit", user.UserKey, "dim_application", applicationKey.ToString(),
             detail: $"Application '{request.ApplicationName}' updated");
         return NoContent();
+    }
+
+    /// <summary>D-436: a picked directory person's name and email become the contact's text.</summary>
+    private async Task<(SaveApplicationRequest? Request, string? Error)> ResolveDirectoryContactsAsync(SaveApplicationRequest request)
+    {
+        Owners.DirectoryPerson? owner = null, technical = null;
+        if (request.OwnerPersonKey is { } ownerKey && (owner = await directoryPeople.GetAsync(ownerKey)) is null)
+            return (null, "The owner picked from the directory wasn't found; pick them again.");
+        if (request.TechnicalPersonKey is { } technicalKey && (technical = await directoryPeople.GetAsync(technicalKey)) is null)
+            return (null, "The technical contact picked from the directory wasn't found; pick them again.");
+        if (owner is null && technical is null) return (request, null);
+        return (new SaveApplicationRequest
+        {
+            ApplicationCode = request.ApplicationCode,
+            ApplicationName = request.ApplicationName,
+            Description = request.Description,
+            OwnerName = owner?.Name ?? request.OwnerName,
+            OwnerEmail = owner is null ? request.OwnerEmail : owner.Email,
+            TechnicalName = technical?.Name ?? request.TechnicalName,
+            TechnicalEmail = technical is null ? request.TechnicalEmail : technical.Email,
+            Notes = request.Notes,
+            OwnerPersonKey = request.OwnerPersonKey,
+            TechnicalPersonKey = request.TechnicalPersonKey
+        }, null);
     }
 
     /// <summary>

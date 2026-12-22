@@ -19,7 +19,9 @@ public sealed class AccountProgressSaveService(
     AppConfigRepository appConfigRepository,
     AuditLogger auditLogger,
     FieldMetadataRepository fieldMetadataRepository,
-    IHttpContextAccessor httpContextAccessor)
+    IHttpContextAccessor httpContextAccessor,
+    Owners.DirectoryPersonRepository directoryPeople,
+    Owners.OwnerMatchSignal ownerMatchSignal)
 {
     public sealed record SaveResult(bool Saved, bool Changed, string? Error)
     {
@@ -101,6 +103,24 @@ public sealed class AccountProgressSaveService(
             }
         }
 
+        // D-436: a picked directory person is the owner, under their own name. Otherwise the link stays while the
+        // owner text is unchanged (bulk edit, imports and the exception link pass the text through) and goes when
+        // it changes; new text is matched to the directory in the background.
+        var ownerName = request.OwnerName;
+        string? ownerPersonBefore = before.OwnerPersonKey is null ? null : before.OwnerPersonUpn ?? before.OwnerPersonDisplayName ?? before.OwnerPersonKey.ToString();
+        string? ownerPersonAfter;
+        if (request.OwnerPersonKey is { } personKey)
+        {
+            var person = await directoryPeople.GetAsync(personKey);
+            if (person is null) return SaveResult.Invalid("The owner picked from the directory wasn't found; pick them again.");
+            ownerName = person.Name;
+            ownerPersonAfter = person.UserPrincipalName ?? person.DisplayName ?? person.DirectoryPersonKey.ToString();
+        }
+        else
+        {
+            ownerPersonAfter = string.Equals((before.OwnerName ?? "").Trim(), (ownerName ?? "").Trim(), StringComparison.OrdinalIgnoreCase) ? ownerPersonBefore : null;
+        }
+
         List<FieldChange> changes = [];
         void AddIfChanged(string name, object? oldValue, object? newValue)
         {
@@ -114,7 +134,8 @@ public sealed class AccountProgressSaveService(
         AddIfChanged("AccountTypeKey", before.AccountTypeKey, request.AccountTypeKey);
         AddIfChanged("SORKey", before.SORKey, request.SORKey);
         AddIfChanged("ApplicationKey", before.ApplicationKey, request.ApplicationKey);
-        AddIfChanged("OwnerName", before.OwnerName, request.OwnerName);
+        AddIfChanged("OwnerName", before.OwnerName, ownerName);
+        AddIfChanged("OwnerPerson", ownerPersonBefore, ownerPersonAfter);   // D-436
         AddIfChanged("BusinessUnit", before.BusinessUnit, request.BusinessUnit);
         AddIfChanged("TargetRemediationDate", before.TargetRemediationDate?.ToString("yyyy-MM-dd"), request.TargetRemediationDate?.ToString("yyyy-MM-dd"));
         AddIfChanged("ActualCompletionDate", before.ActualCompletionDate?.ToString("yyyy-MM-dd"), request.ActualCompletionDate?.ToString("yyyy-MM-dd"));
@@ -141,7 +162,12 @@ public sealed class AccountProgressSaveService(
             }
         }
 
-        await repository.UpdateAsync(accountKey, request, resolvedExceptionKey);
+        await repository.UpdateAsync(accountKey, request, resolvedExceptionKey, ownerName);
+        if (request.OwnerPersonKey is null && ownerPersonAfter is null && !string.IsNullOrWhiteSpace(ownerName)
+            && !string.Equals(before.OwnerName?.Trim(), ownerName.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            ownerMatchSignal.RequestMatch();   // D-436
+        }
 
         if (changes.Count > 0)
         {

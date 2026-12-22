@@ -8,6 +8,8 @@
 
 ## Feature gaps (2026-12-19)
 The plan and order for the 2026-12-18 review's gaps, with the user's answers: `Planning_Feature-Gaps.md` (D-418). Items there aren't repeated here.
+- **Owners from Entra ID** (D-436, deferred 2026-12-22): the owner picker and matching through Microsoft Graph, after step 13b. Needs an app registration (permissions checked against Microsoft's documentation when built) and a lab tenant to test with.
+- **My accounts filter and owner columns in exports/imports** (D-436, deferred by the user 2026-12-22): a filter for a signed-in user whose UPN matches the account's directory owner; owner UPN and email columns in the Accounts and Applications exports and imports.
 
 ## Future
 - **Ticketing integration** (ServiceNow, Jira; the user, 2026-12-19: a future use case): a risk exception has only a free-text `ExternalTicketReference`; nothing opens or syncs a ticket.
@@ -39,6 +41,7 @@ Gaps against the original design (commit f0561ce) and the Blueprint theme. Built
 - **Admin-only troubleshooting endpoints return exception text** (Info, kept on purpose): backup, credential test, SMTP test, feed test; that text is how an admin diagnoses the failure. Revisit only if those pages are opened to non-admins.
 
 ## Built, but never proven against a real live service
+- **Owners from the directory** (D-436, 2026-12-22): the people search (prefix on displayName, sAMAccountName, UPN, mail), reading `mail`, and the refresh by SID are tested with a fake directory only. Try the picker and a refresh against the lab domain.
 - **PVWA 302 retry and redirect target at the customer** (D-380, 2026-12-16): tested only with the fake PVWA (the lab's PVWA isn't behind a load balancer). After the next release, check whether the customer's "CPM activity not read (302)" warnings stop, and if any remain, where they say PVWA redirected to: another PVWA host points at the load balancer's stickiness, a logon page at a lost session.
 - **The keep-alive task on a server that isn't a domain controller** (D-378, 2026-12-16): proven only on the dev host, which is its own DC. On a member server SYSTEM signs in as the computer account, which the loopback check or a missing HTTP SPN for the host name could refuse; `Iis.KeepAlive` warns if its first run fails. Also still unconfirmed: which of Anonymous off or Require SSL, if either, is set at the customer.
 - **Azure Key Vault, AWS Secrets Manager, CyberArk Conjur** secrets backends: tested only against unreachable placeholder endpoints (error handling, not a real secret round-trip). CyberArk CP, CCP and Windows DPAPI are verified live. The 2026-10-12 review's hardening is done (D-215: User-scope DPAPI for their stored credentials, explicit Azure/AWS timeouts, Conjur's Base64 token header as CyberArk's own .NET client sends it); each still needs a real round trip before use.
