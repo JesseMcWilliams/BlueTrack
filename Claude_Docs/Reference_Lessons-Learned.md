@@ -173,6 +173,14 @@ While tracking down a batch of E2E failures that looked like the already-documen
 
 **Lesson:** after a navigation, wait for something only the new page has before filling by label; labels repeat across pages. A UI test that changes shared data and then undoes it must wait for each save, or it leaks state into whatever runs next on the same database.
 
+## 2026-12-22 — A test that failed only on CI: Dapper's DateTime is SQL datetime, which rounded a run's start past its first accounts (fixed same day)
+
+**What happened:** `AdAccountDiscoveryMultiDomainTests.UsersUnderAnIncludeScope...` failed once on CI after a merge (the email listed 1 new account of 4) and passed on the rerun and locally. `DiscoveredAccountRepository.GetFirstSeenByOuAsync` bounds `DiscoveredDate` (datetime2) by the run's `StartedAt` and `FinishedAt`, passed as C# `DateTime`. Dapper sends a `DateTime` as SQL **datetime** (1/300 s), so the start rounded up to as much as 3.3 ms later; the test's faked run takes a few milliseconds, so on a fast run most accounts were first seen inside that gap. The same could drop a real account seen in a run's first milliseconds from the D-385 email.
+
+**Fixed:** the two times go as `DbType.DateTime2`; `DiscoveredAccountFirstSeenWindowTests` fails without it on every run (an account 1.1 ms after the start).
+
+**Lesson:** when SQL compares a `DateTime` parameter with a datetime2 column at sub-second closeness (a run's window, an equality), add it with `DbType.DateTime2` (`DynamicParameters`, or `AccessGroupRepository`'s `WithDateTime2`, D-387). Day or minute cutoffs don't need it. A test that fails only on the faster machine is often timing at that scale.
+
 ## Process notes
 
 - **Check the Decision Register first.** `Claude_Docs/Design_Decision-Register.md` is the index of every design decision made so far, resolved and open. Don't re-derive or re-litigate something it already answers.

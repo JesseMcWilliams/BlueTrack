@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-22 | Fix: the New account in a discovery OU email could leave out an account found in a run's first milliseconds (datetime rounding) | None (behaviour as documented) |
 | 2026-12-22 | Scheduled reports: a mail-server failure is retried after 5, 10, 20, 40, 80 and 160 minutes, never past the next run (D-445) | User_Guide.md (Scheduled Reports) |
 | 2026-12-22 | Scheduled reports: **Schedule...** beside Export CSV / Excel (new permission ScheduleReports: Admin, Analyst), the **Scheduled Reports** page in the user menu, two Global Application Configuration settings (allowed email domains, attachment limit) (D-444) | User_Guide.md (Reports: Exporting; Scheduled Reports; Global Application Configuration); Admin_SettingsReference.md (settings, permissions) |
 | 2026-12-22 | Program goals: Reports > **Goals** (new permission ManageGoals: Admin, Analyst), Dashboard **Goals** card, Trends **Goal:** with target and projection (D-443) | User_Guide.md (Dashboard; Reports); Admin_SettingsReference.md (permissions) |

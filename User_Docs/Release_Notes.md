@@ -41,6 +41,7 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Fixed
 
+- **The "new account in a discovery OU" email no longer leaves out an account found in the first moments of an AD Account Discovery run.** The run's start time was rounded to the nearest 3 milliseconds, so an account seen just after it could be missed.
 - **No false keep-alive warning when installing or upgrading, again.** On some servers (seen on Windows Server 2019) the installer could warn that the keep-alive task "did not run within 2 minutes" when it had run and worked, because Windows reported the wrong time for the run. The installer now reads the time another way. Nothing to do: the task itself was working. (Installation)
 
 ### Upgrading

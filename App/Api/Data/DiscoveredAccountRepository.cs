@@ -389,10 +389,23 @@ public sealed class DiscoveredAccountRepository(IDbConnectionFactory connectionF
             ORDER BY da.ComputedRiskScore DESC, da.DomainName, da.SamAccountName
             OFFSET 0 ROWS FETCH NEXT @max ROWS ONLY;
             SELECT COUNT(*) FROM web.discovered_account da WHERE {where};
-            """, new { runStartedAt, runFinishedAt, max });
+            """, FirstSeenParameters(runStartedAt, runFinishedAt, max));
         var accounts = (await grid.ReadAsync<DiscoveredAccount>()).AsList();
         var total = await grid.ReadSingleAsync<int>();
         return (accounts, total);
+    }
+
+    /// <summary>
+    /// The run's times go as datetime2, like the columns they bound: as Dapper's default datetime (1/300 s) the
+    /// start could round up past an account the run saw in its first milliseconds, and the end round down
+    /// before one it saw in its last, leaving them out of the notification (D-387's rounding, here in D-385).
+    /// </summary>
+    internal static DynamicParameters FirstSeenParameters(DateTime runStartedAt, DateTime runFinishedAt, int max)
+    {
+        var parameters = new DynamicParameters(new { max });
+        parameters.Add(nameof(runStartedAt), runStartedAt, DbType.DateTime2);
+        parameters.Add(nameof(runFinishedAt), runFinishedAt, DbType.DateTime2);
+        return parameters;
     }
 
     private static string BuildOrderByClause(IReadOnlyList<(string Field, bool Descending)>? sortBy)
