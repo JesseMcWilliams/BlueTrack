@@ -12,7 +12,7 @@ const names = [
   'reports-overdue-worklist', 'reports-stage-status-summary', 'reports-reconciliation-review',
   'reports-possible-matches', 'reports-unresolved-entitlement-members', 'reports-cpm-health', 'reports-account-use', 'reports-cyberark-applications', 'reports-risk-score',
   'reports-risk-exception-sod', 'reports-discovered-accounts', 'reports-pending-accounts', 'reports-dna-accounts', 'reports-decom-safes',
-  'reports-decom-accounts', 'reports-kpi-summary', 'reports-trends', 'reports-safe-access', 'reports-safe-administrators'
+  'reports-decom-accounts', 'reports-kpi-summary', 'reports-trends', 'reports-goals', 'reports-safe-access', 'reports-safe-administrators'
 ]
 
 async function mountHub(permissionNames) {
@@ -44,7 +44,7 @@ describe('ReportsHub.vue', () => {
     expect(nav.attributes('aria-label')).toBe('Reports')
     // D-330: in four titled groups.
     expect(links(wrapper)).toEqual([
-      'Overdue / At-Risk', 'Stage/Status Summary', 'KPI Summary', 'Trends',
+      'Overdue / At-Risk', 'Stage/Status Summary', 'KPI Summary', 'Trends', 'Goals',
       'Reconciliation Review', 'Possible Account Matches', 'Unresolved Entitlement Members', 'Discovered Accounts', 'Pending Accounts', 'DNA Accounts',
       'Risk Score', 'Risk Exception SoD', 'Safe Access', 'Safe Administrators', 'CyberArk Applications', 'CPM Health',
       'Logon and Reconcile Accounts', 'Safes Flagged for Deletion', 'Accounts Flagged for Deletion'
@@ -61,7 +61,7 @@ describe('ReportsHub.vue', () => {
     const wrapper = await mountHub(['ViewDashboard'])
 
     expect(links(wrapper)).toEqual([
-      'Overdue / At-Risk', 'Stage/Status Summary', 'KPI Summary', 'Trends', 'Unresolved Entitlement Members',
+      'Overdue / At-Risk', 'Stage/Status Summary', 'KPI Summary', 'Trends', 'Goals', 'Unresolved Entitlement Members',
       'Safe Access', 'Safe Administrators', 'CyberArk Applications', 'CPM Health', 'Logon and Reconcile Accounts',
       'Safes Flagged for Deletion', 'Accounts Flagged for Deletion'
     ])

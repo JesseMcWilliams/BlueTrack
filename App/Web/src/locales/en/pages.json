@@ -116,6 +116,10 @@
     "overdueAtRiskTitle": "Overdue / At-Risk Accounts",
     "overdueAtRiskCount": "{count} account(s) overdue or at risk.",
     "viewWorklist": "View worklist",
+    "goalsTitle": "Goals",
+    "goalLine": "{current} of {target} by {date}",
+    "goalProjected": "(projected {date})",
+    "viewGoals": "All goals",
     "exceptionsTitle": "Risk Exceptions Needing Attention",
     "overdueReviewCount": "{count} exception(s) past their review date.",
     "activeExceptionsCount": "{count} exception(s) awaiting your approval."

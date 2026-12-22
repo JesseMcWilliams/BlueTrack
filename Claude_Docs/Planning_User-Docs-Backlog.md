@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-22 | Program goals: Reports > **Goals** (new permission ManageGoals: Admin, Analyst), Dashboard **Goals** card, Trends **Goal:** with target and projection (D-443) | User_Guide.md (Dashboard; Reports); Admin_SettingsReference.md (permissions) |
 | 2026-12-22 | **History** on the account, Safe, exception, target, access group and Application pages: who changed what and when, the record's parts and (accounts) the nightly snapshot's changes; Audit Log **Record key:** filter (D-442) | User_Guide.md (Getting Around; Audit Log Viewer) |
 | 2026-12-22 | Column chooser on Accounts, Safes, Exceptions, Targets and Access Groups: hide and order columns, kept per user and in saved views; exports keep every column (D-441) | User_Guide.md (Getting Around: choosing columns) |
 | 2026-12-22 | Saved views on Accounts, Safes, Exceptions, Targets and Access Groups: save, share (new permission ShareViews: Admin, Analyst), default view per list (D-440) | User_Guide.md (Getting Around: saved views); Admin_SettingsReference.md (permissions and roles) |

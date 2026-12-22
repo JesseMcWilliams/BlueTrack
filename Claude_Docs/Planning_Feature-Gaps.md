@@ -52,7 +52,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 14 | 16 | Dashboard and KPI filters, period comparison | 3 (scope) | **Done** (D-438, D-439) |
 | 15 | 18 | Saved views and column chooser | | **Done** (D-440, D-441) |
 | 16 | 9 | One record's change history | | **Done** (D-442) |
-| 17 | 7 | Program goals and forecast | 16 | |
+| 17 | 7 | Program goals and forecast | 16 | **Done** (D-443) |
 | 18 | 5 | Scheduled report delivery | 18, 12 | |
 | 19 | 11 | What each source discovered; Privilege Cloud Direct and PSM; Bulk Onboarding | a Privilege Cloud lab tenant; the customer's answer | |
 | 20 | 21 | Safe Access Policies: more than first match | the customer's example | |
@@ -186,6 +186,9 @@ The Audit Log filters by record (entity and key). A **History** tab on Account, 
 
 ### 7. Program goals and forecast (step 17)
 Goals: a target share of accounts at a stage or status by a date, overall or per Application or business unit. Trends shows the goal line, the actual, the pace (over the last N weeks) and the projected completion date; the dashboard shows each goal as on track or at risk.
+
+**The user's answers (2026-12-22):** a goal counts % Compliant, the share at or past a stage, or the share with a status; a new permission ManageGoals (Admin and Analyst) manages them; the pace is the last 4 weeks in a straight line (on track when it reaches the target by the date, at risk otherwise or with no progress); a Goals card on the Dashboard and the goal on Trends, managed on their own page.
+**Built (D-443, 2026-12-22).**
 
 ### 5. Scheduled report delivery (step 18)
 Subscriptions: a report or saved view, a format (CSV or Excel), a schedule (daily, weekly, monthly, a time), recipients. The report runs with the rights and scope of the user who made the subscription. Size limit on attachments; a link instead when it's over.

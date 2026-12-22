@@ -32,6 +32,7 @@ const reports = [
   { name: 'reports-stage-status-summary', labelKey: 'reports.reportsHub.stageStatusSummary', group: 'progress' },
   { name: 'reports-kpi-summary', labelKey: 'reports.reportsHub.kpiSummary', group: 'progress' },
   { name: 'reports-trends', labelKey: 'reports.reportsHub.trends', group: 'progress' },   // D-221
+  { name: 'reports-goals', labelKey: 'reports.reportsHub.goals', group: 'progress' },   // D-443
   { name: 'reports-reconciliation-review', labelKey: 'reports.reportsHub.reconciliationReview', group: 'reconciliation' },
   { name: 'reports-possible-matches', labelKey: 'reports.reportsHub.possibleMatches', group: 'reconciliation' },
   { name: 'reports-unresolved-entitlement-members', labelKey: 'reports.reportsHub.unresolvedEntitlementMembers', group: 'reconciliation' },

@@ -212,6 +212,7 @@ A new install maps `BUILTIN\Administrators` (local administrators of the server)
 | `ApproveExceptions` | Approve or reject a risk exception; create one when no approval is required | Admin, Approver |
 | `RequestExceptions` | Request a risk exception, which approvers then approve or reject | Admin, Analyst, Approver (and, on an upgrade, every role with `EditAccountProgress`) |
 | `ShareViews` | Share a saved view of a list (Accounts, Safes, Exceptions, Targets, Access Groups) with everyone. Anyone can save views for themselves and use shared ones. | Admin, Analyst |
+| `ManageGoals` | Add, change and delete program goals (Reports > Goals). Everyone with `ViewDashboard` sees them. | Admin, Analyst |
 | `ConfirmReconciliation` | Confirm an account reconciliation match | Admin, Approver |
 | `ManageTargets` | Manage the Target inventory; also opens Target Match Review and Import Mapping Profiles | Admin, Analyst |
 | `ManageAccessGroups` | Manage Access Groups for risk scoring | Admin, Analyst |
@@ -242,9 +243,9 @@ A new install maps `BUILTIN\Administrators` (local administrators of the server)
 
 | Role | Permissions on a new install | Recommended use |
 |---|---|---|
-| Admin | Every permission, `ShareViews` | A small group of BlueTrack administrators only. |
+| Admin | Every permission, `ShareViews`, `ManageGoals` | A small group of BlueTrack administrators only. |
 | Viewer | `ViewDashboard` | Anyone who only needs to see progress. |
-| Analyst | `ViewDashboard`, `EditAccountProgress`, `ManageTargets`, `ManageAccessGroups`, `RequestExceptions`, `ShareViews` | Staff who update onboarding progress and risk inventory, and request exceptions. |
+| Analyst | `ViewDashboard`, `EditAccountProgress`, `ManageTargets`, `ManageAccessGroups`, `RequestExceptions`, `ShareViews`, `ManageGoals` | Staff who update onboarding progress and risk inventory, and request exceptions. |
 | Approver | `ViewDashboard`, `EditAccountProgress`, `ConfirmReconciliation`, `ApproveExceptions`, `RequestExceptions` | Staff who approve risk exceptions and confirm matches. |
 | Auditor | `ViewAuditLog` | Auditors; gives no access to tracked data. |
 

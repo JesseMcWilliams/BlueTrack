@@ -79,6 +79,7 @@ builder.Services.AddScoped<AccountProgressLockRepository>();
 builder.Services.AddScoped<UserPreferenceRepository>();
 builder.Services.AddScoped<SavedViewRepository>();   // D-440
 builder.Services.AddScoped<RecordHistoryRepository>();   // D-442
+builder.Services.AddScoped<ProgramGoalRepository>();   // D-443
 builder.Services.AddScoped<DeploymentRepository>();
 builder.Services.AddScoped<NotificationRepository>();
 builder.Services.AddScoped<CredentialRepository>();
