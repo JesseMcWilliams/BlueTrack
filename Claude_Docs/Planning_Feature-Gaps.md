@@ -193,7 +193,7 @@ Goals: a target share of accounts at a stage or status by a date, overall or per
 Subscriptions: a report or saved view, a format (CSV or Excel), a schedule (daily, weekly, monthly, a time), recipients. The report runs with the rights and scope of the user who made the subscription. Size limit on attachments; a link instead when it's over.
 
 **The user's answers (2026-12-22):** every export can be scheduled, with the page's filters and sort (Schedule... beside the export buttons); a new permission ScheduleReports (Admin and Analyst) plus the report's own permission, and administrators see and stop everyone's; recipients only at allowed email domains (a setting; none set: only the subscriber's own address); over the size limit (10 MB, a setting) the email links to the page with the same filters; a run uses the subscriber's permissions and Safes as of their latest use of BlueTrack, and waits (emailing them) after 30 days without sign-in or stops when they've lost a permission; the last run and result are shown and failures emailed, a mail-server failure retried for up to an hour; a Scheduled Reports page in the user menu.
-**Built (D-444, 2026-12-22).**
+**Built (D-444, 2026-12-22).** Then (D-445) a mail-server failure is retried with a back-off: 5 minutes, doubling, six retries, never past the next run.
 
 ### 11. Backlog items (step 19)
 - **What each source discovered:** a page per source run (LDAP objects found, a pull's accounts, Safes and members), like DNA's.

@@ -35,6 +35,20 @@ public class ScheduledReportRulesTests
     }
 
     [Fact]
+    public void MailRetries_DoubleFromFiveMinutes_SixTimes_AndNeverReachTheNextRun()
+    {
+        var now = new DateTime(2026, 12, 22, 7, 0, 0);
+        var farOff = now.AddDays(7);
+        var waits = Enumerable.Range(0, 6).Select(done => ScheduledReportRunner.NextRetry(now, done, farOff)).ToList();
+        Assert.Equal([5, 10, 20, 40, 80, 160], waits.Select(w => (int)(w.RetryAt!.Value - now).TotalMinutes));
+        Assert.Equal([1, 2, 3, 4, 5, 6], waits.Select(w => w.RetryCount));
+        Assert.Equal((null, 0), ScheduledReportRunner.NextRetry(now, 6, farOff));
+        // The next scheduled run comes first: no retry, the run sends it.
+        Assert.Equal((null, 0), ScheduledReportRunner.NextRetry(now, 3, now.AddMinutes(30)));
+        Assert.NotNull(ScheduledReportRunner.NextRetry(now, 2, now.AddMinutes(30)).RetryAt);
+    }
+
+    [Fact]
     public void Domains_AreCleaned_AndABadOneIsRefused()
     {
         Assert.True(RecipientRules.TryNormalizeDomains(" Example.COM; @corp.example.org,example.com ", out var normalized, out _));

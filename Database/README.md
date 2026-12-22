@@ -117,6 +117,7 @@ instead.
 | 99 | `99_BlueTrack_NotificationWebhooks.sql` | D-432: `web.notification_webhook` (name, format Json/Teams/Slack, the credential holding the URL, active, last post) and `web.notification_webhook_type`. |
 | 100 | `100_BlueTrack_Monitoring.sql` | D-434: `web.app_config.HealthEndpointEnabled` (on), `VerifyScheduledBackups` (off) and `ScheduledBackupTimeSetAt`, and the `BackupMissing` notification type (off). The first three-digit script: the Migrator runs it after 99 (D-433). |
 | 102 | `102_BlueTrack_DirectoryOwners.sql` | D-436: `web.directory_person` (AD people as owners: SID, names, email, Active/Disabled/NotFound), `fact_account_progress.OwnerPersonKey`, `web.dim_application.OwnerPersonKey` and `TechnicalPersonKey`, and the `DirectoryOwnersMatched` audit type. |
+| 109 | `109_BlueTrack_ScheduledReportRetryBackoff.sql` | D-445: `web.report_subscription.RetryCount`, for the back-off between retries of a scheduled report the mail server refused (5 minutes, doubling, six retries). |
 | 108 | `108_BlueTrack_ScheduledReports.sql` | D-444: scheduled report delivery: `web.report_subscription` (an export with its filters, a format, a daily, weekly or monthly schedule and recipients), `web.user_rights_snapshot` (each user's rights as of their latest use, which a run uses), app_config `ScheduledReportMaxAttachmentMb` and `ScheduledReportRecipientDomains`, and the permission ScheduleReports (Admin, Analyst). |
 | 107 | `107_BlueTrack_ProgramGoals.sql` | D-443: `web.program_goal` (a target share of the accounts in scope by a date: % Compliant, at or past a stage, or a status; overall, one Application or one business unit) and the permission ManageGoals (Admin, Analyst). |
 | 106 | `106_BlueTrack_RecordHistory.sql` | D-442: indexes for a record's History: `IX_audit_event_Entity` on `web.audit_event` (EntityName, EntityKey, OccurredAt) and `IX_fact_account_progress_history_Account` (AccountKey, SnapshotDateKey). |
@@ -148,7 +149,7 @@ scripts but not up to `51` is refused; upgrade it first from the
 
 ## Adding a script
 
-1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`109` is next). The Migrator runs scripts by that number, so `100` runs after `99` (D-433); don't pad numbers with extra zeros, because the journal (`dbo.SchemaVersions`) knows each script by its exact file name.
+1. Name it `NN_BlueTrack_<Topic>.sql`, with `NN` the next number (`110` is next). The Migrator runs scripts by that number, so `100` runs after `99` (D-433); don't pad numbers with extra zeros, because the journal (`dbo.SchemaVersions`) knows each script by its exact file name.
 2. Start with a header comment: the file name, `RUN THIS AFTER 01-NN.`, what
    it changes and why (with the `D-n` decision), and whether it's safe to
    re-run.
