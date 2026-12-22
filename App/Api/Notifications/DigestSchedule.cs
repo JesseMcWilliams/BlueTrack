@@ -39,10 +39,13 @@ public static class DigestSchedule
         return string.Create(CultureInfo.InvariantCulture, $"week:{ISOWeek.GetYear(localNow)}-W{ISOWeek.GetWeekOfYear(localNow):00}");
     }
 
-    /// <summary>Validation messages for a schedule save; empty when valid.</summary>
     /// <summary>D-334: the furthest ahead an application owner can be reminded of a review (67_BlueTrack_ApplicationOwnerReviewEmails.sql's CHECK).</summary>
     public const int MaxOwnerReminderDays = 90;
 
+    /// <summary>D-437: who an Application's emails go to (103_BlueTrack_OwnerEmails.sql's CHECK).</summary>
+    public static readonly IReadOnlyList<string> ApplicationContactChoices = ["Owner", "Technical", "Both"];
+
+    /// <summary>Validation messages for a schedule save; empty when valid.</summary>
     public static IReadOnlyList<string> Validate(NotificationSchedule schedule)
     {
         var errors = new List<string>();
@@ -50,6 +53,8 @@ public static class DigestSchedule
         if (!FeedSchedule.TryParseTime(schedule.WeeklySummaryTime, out _)) errors.Add("WeeklySummaryTime must be a time as HH:mm (24-hour).");
         if (!DayNames.Contains(schedule.WeeklySummaryDay, StringComparer.Ordinal)) errors.Add("WeeklySummaryDay must be one of Sun, Mon, Tue, Wed, Thu, Fri, Sat.");
         if (schedule.OwnerReminderDays is < 0 or > MaxOwnerReminderDays) errors.Add($"OwnerReminderDays must be between 0 and {MaxOwnerReminderDays}.");
+        if (!ApplicationContactChoices.Contains(schedule.ApplicationContactEmails, StringComparer.Ordinal))
+            errors.Add("ApplicationContactEmails must be one of Owner, Technical, Both.");
         return errors;
     }
 }

@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-22 | Owner emails: **Email account owners** per account notification type; the Application email to the owner, technical contact or both; leavers get none (D-437) | Admin_SettingsReference_Notifications.md (Notification Types; Schedule): done; release notes: done |
 | 2026-12-22 | Owners from the directory: pick an account's owner and an Application's owner/technical contact from AD; exact automatic matching; owners who left marked ⚠; Accounts **Owner:** filter (D-436) | User_Guide.md (Accounts filters; Editing an account): done; Admin_SettingsReference_Data.md (Application ↔ Safe Mapping): done; release notes: done |
 | 2026-12-21 | A schedule per data feed: its own run times and days, else the Nightly run time; the list shows each feed's schedule and next run (D-435) | Admin_Configuration.md (Data feeds): done; Admin_SettingsReference.md (Nightly run time): done; release notes: done |
 | 2026-12-21 | Status-only health endpoint `/api/health`; Scheduled Backup health check; BackupMissing email; Verify each scheduled backup (D-434) | Admin_SettingsReference.md (Backups, new Monitoring rows): done; Admin_SettingsReference_Data.md (health checks): done; Admin_SettingsReference_Notifications.md (BackupMissing): done; Admin_OperationsGuide.md (load balancer): done; release notes: done |

@@ -157,7 +157,7 @@ public sealed class NotificationRepository(IDbConnectionFactory connectionFactor
     {
         using var connection = connectionFactory.Create();
         const string sql = """
-            SELECT nt.NotificationTypeKey, nt.NotificationTypeName, nt.Description, nt.TargetRoleKey, r.RoleName AS TargetRoleName, nt.IsEnabled
+            SELECT nt.NotificationTypeKey, nt.NotificationTypeName, nt.Description, nt.TargetRoleKey, r.RoleName AS TargetRoleName, nt.IsEnabled, nt.EmailAccountOwners
             FROM web.dim_notification_type nt
             LEFT JOIN web.app_role r ON r.AppRoleKey = nt.TargetRoleKey
             ORDER BY nt.NotificationTypeName
@@ -257,6 +257,21 @@ public sealed class NotificationRepository(IDbConnectionFactory connectionFactor
         await connection.ExecuteAsync(sql, new { NotificationTypeKey = notificationTypeKey, IsEnabled = isEnabled });
     }
 
+    /// <summary>D-437: whether a type also emails each account's owner.</summary>
+    public async Task<bool> EmailsAccountOwnersAsync(string notificationTypeName)
+    {
+        using var connection = connectionFactory.Create();
+        const string sql = "SELECT EmailAccountOwners FROM web.dim_notification_type WHERE NotificationTypeName = @NotificationTypeName";
+        return await connection.QuerySingleOrDefaultAsync<bool?>(sql, new { NotificationTypeName = notificationTypeName }) ?? false;
+    }
+
+    public async Task SetNotificationTypeAccountOwnersAsync(int notificationTypeKey, bool emailAccountOwners)
+    {
+        using var connection = connectionFactory.Create();
+        const string sql = "UPDATE web.dim_notification_type SET EmailAccountOwners = @EmailAccountOwners WHERE NotificationTypeKey = @NotificationTypeKey";
+        await connection.ExecuteAsync(sql, new { NotificationTypeKey = notificationTypeKey, EmailAccountOwners = emailAccountOwners });
+    }
+
     /// <summary>D-222: whether a send for this run/day/week (DedupKey) is already logged.</summary>
     public async Task<bool> WasSentAsync(string notificationTypeName, string dedupKey)
     {
@@ -308,7 +323,7 @@ public sealed class NotificationRepository(IDbConnectionFactory connectionFactor
         const string sql = """
             SELECT CONVERT(varchar(5), DailyDigestTime, 108) AS DailyDigestTime, WeeklySummaryDay,
                    CONVERT(varchar(5), WeeklySummaryTime, 108) AS WeeklySummaryTime,
-                   OwnerIncludeAccountExceptions, OwnerReminderDays
+                   OwnerIncludeAccountExceptions, OwnerReminderDays, ApplicationContactEmails
             FROM web.notification_config
             """;
         return await connection.QuerySingleAsync<NotificationSchedule>(sql);
@@ -322,9 +337,10 @@ public sealed class NotificationRepository(IDbConnectionFactory connectionFactor
             SET DailyDigestTime = CAST(@DailyDigestTime AS time(0)), WeeklySummaryDay = @WeeklySummaryDay,
                 WeeklySummaryTime = CAST(@WeeklySummaryTime AS time(0)),
                 OwnerIncludeAccountExceptions = @OwnerIncludeAccountExceptions, OwnerReminderDays = @OwnerReminderDays,
+                ApplicationContactEmails = @ApplicationContactEmails,
                 ModifiedBy = @ModifiedBy, ModifiedDate = SYSUTCDATETIME()
             """;
-        await connection.ExecuteAsync(sql, new { schedule.DailyDigestTime, schedule.WeeklySummaryDay, schedule.WeeklySummaryTime, schedule.OwnerIncludeAccountExceptions, schedule.OwnerReminderDays, ModifiedBy = modifiedByUserKey });
+        await connection.ExecuteAsync(sql, new { schedule.DailyDigestTime, schedule.WeeklySummaryDay, schedule.WeeklySummaryTime, schedule.OwnerIncludeAccountExceptions, schedule.OwnerReminderDays, schedule.ApplicationContactEmails, ModifiedBy = modifiedByUserKey });
     }
 
     private static string? Truncate(string? value, int length) => value is null || value.Length <= length ? value : value[..length];

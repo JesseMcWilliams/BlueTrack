@@ -12,10 +12,10 @@ function jsonResponse(body, ok = true, status = 200) {
 const types = [
   { notificationTypeKey: 1, notificationTypeName: 'DevFakeAuthEnabledTooLong', description: 'DevFakeAuth on too long', targetRoleKey: null, isEnabled: true },
   { notificationTypeKey: 4, notificationTypeName: 'NightlyImportFailed', description: 'Import and Load failed', targetRoleKey: null, isEnabled: false },
-  { notificationTypeKey: 5, notificationTypeName: 'OverdueRiskExceptions', description: 'Daily overdue digest', targetRoleKey: null, isEnabled: false },
+  { notificationTypeKey: 5, notificationTypeName: 'OverdueRiskExceptions', description: 'Daily overdue digest', targetRoleKey: null, isEnabled: false, canEmailAccountOwners: true, emailAccountOwners: false },
   { notificationTypeKey: 6, notificationTypeName: 'WeeklySummary', description: 'Weekly summary', targetRoleKey: null, isEnabled: false }
 ]
-const schedule = { dailyDigestTime: '07:00', weeklySummaryDay: 'Mon', weeklySummaryTime: '07:30', ownerIncludeAccountExceptions: false, ownerReminderDays: 0 }
+const schedule = { dailyDigestTime: '07:00', weeklySummaryDay: 'Mon', weeklySummaryTime: '07:30', ownerIncludeAccountExceptions: false, ownerReminderDays: 0, applicationContactEmails: 'Owner' }
 
 function respond(overrides = {}) {
   return vi.fn((url, init) => {
@@ -59,6 +59,21 @@ describe('Notifications.vue', () => {
 
     const put = globalThis.fetch.mock.calls.find(([url, init]) => url === '/api/admin/notifications/types/6/enabled' && init?.method === 'PUT')
     expect(JSON.parse(put[1].body)).toEqual({ isEnabled: true })
+  })
+
+  // D-437
+  it('offers Email account owners only on a type about accounts, and PUTs it', async () => {
+    globalThis.fetch = respond()
+    const wrapper = mount(Notifications, { global: { stubs: { 'router-link': true } } })
+    await flushPromises()
+
+    expect(wrapper.findAll('input[aria-label$="email account owners"]')).toHaveLength(1)
+    expect(wrapper.text()).toContain('Not about accounts')
+    await wrapper.find('input[aria-label="OverdueRiskExceptions: email account owners"]').setValue(true)
+    await flushPromises()
+
+    const put = globalThis.fetch.mock.calls.find(([url, init]) => url === '/api/admin/notifications/types/5/account-owners' && init?.method === 'PUT')
+    expect(JSON.parse(put[1].body)).toEqual({ emailAccountOwners: true })
   })
 
   // UI review W9-1
@@ -174,11 +189,13 @@ describe('Notifications.vue', () => {
     // D-334: the application owners' options.
     await scheduleForm.find('input[type="checkbox"]').setValue(true)
     await scheduleForm.find('input[type="number"]').setValue('14')
+    // D-437: the Application emails' contacts.
+    await scheduleForm.findAll('select').find(s => s.find('option[value="Technical"]').exists()).setValue('Both')
     await scheduleForm.trigger('submit')
     await flushPromises()
 
     const put = globalThis.fetch.mock.calls.find(([url, init]) => url === '/api/admin/notifications/schedule' && init?.method === 'PUT')
-    expect(JSON.parse(put[1].body)).toEqual({ dailyDigestTime: '06:45', weeklySummaryDay: 'Mon', weeklySummaryTime: '07:30', ownerIncludeAccountExceptions: true, ownerReminderDays: 14 })
+    expect(JSON.parse(put[1].body)).toEqual({ dailyDigestTime: '06:45', weeklySummaryDay: 'Mon', weeklySummaryTime: '07:30', ownerIncludeAccountExceptions: true, ownerReminderDays: 14, applicationContactEmails: 'Both' })
     expect(wrapper.text()).toContain('Save failed: 400 -- WeeklySummaryDay must be one of')
   })
 

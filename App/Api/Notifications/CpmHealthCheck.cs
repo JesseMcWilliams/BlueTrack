@@ -7,14 +7,16 @@ namespace BlueTrack.Api.Notifications;
 /// <summary>
 /// D-288: once a day, from the daily digest time, the accounts whose CPM status became failure since the last
 /// CpmHealth email (the first one: in the last day). Nothing is sent when there are none. Reports > CPM Health lists
-/// every failing account; this names only the new ones, so a long-standing failure isn't repeated every day.
+/// every failing account; this names only the new ones, so a long-standing failure isn't repeated every day. D-437:
+/// with Email account owners on, each owner also gets the newly failing accounts they own.
 /// </summary>
 public sealed class CpmHealthCheck(
     NotificationRepository notificationRepository,
     CpmHealthRepository cpmHealthRepository,
     AppConfigRepository appConfigRepository,
     TimeProvider timeProvider,
-    ApplicationRecipients applicationRecipients) : INotificationCheck
+    ApplicationRecipients applicationRecipients,
+    AccountOwners accountOwners) : INotificationCheck
 {
     public const string TypeName = "CpmHealth";
     public const int MaxListed = 100;
@@ -48,14 +50,30 @@ public sealed class CpmHealthCheck(
                 results.Add(result with { Subject = result.Subject + " (your Applications)", Recipients = [recipient.Email] });
             }
         }
+
+        // D-437: each account owner gets the newly failing accounts they own.
+        if (await accountOwners.IsOnAsync(TypeName))
+        {
+            var owners = await accountOwners.ForAccountsAsync(failing.Select(r => r.AccountKey));
+            foreach (var owner in owners.GroupBy(o => o.Email, StringComparer.OrdinalIgnoreCase))
+            {
+                var keys = owner.Select(o => o.AccountKey).ToHashSet();
+                var theirs = failing.Where(r => keys.Contains(r.AccountKey)).ToList();
+                var name = owner.Select(o => o.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+                var result = Build(theirs, siteUrl, AccountOwners.DedupKeyFor(dedupKey, owner.Key), name ?? "");
+                results.Add(result with { Subject = result.Subject + " (your accounts)", Recipients = [owner.Key] });
+            }
+        }
         return results;
     }
 
-    private NotificationCheckResult Build(IReadOnlyList<Models.CpmHealthRow> failing, string? siteUrl, string dedupKey)
+    /// <summary>ownerName, when not null, makes it an account owner's email (D-437).</summary>
+    private NotificationCheckResult Build(IReadOnlyList<Models.CpmHealthRow> failing, string? siteUrl, string dedupKey, string? ownerName = null)
     {
         var heading = failing.Count == 1 ? "1 account's CPM status is now failure" : $"{ServerTextCulture.Count(failing.Count)} accounts' CPM status is now failure";
-        var email = new NotificationEmail(heading, siteUrl)
-            .Paragraph("The CPM couldn't verify, change or reconcile these accounts at its last try. Until it can, their passwords may not match what the Vault holds.")
+        var email = new NotificationEmail(heading, siteUrl);
+        if (ownerName is not null) email.Paragraph($"{AccountOwners.Greeting(ownerName)}, you get this email as the owner, in BlueTrack, of these accounts.");
+        email.Paragraph("The CPM couldn't verify, change or reconcile these accounts at its last try. Until it can, their passwords may not match what the Vault holds.")
             .Table(["Account", "Safe", "Platform", "Last CPM action", "Since (server time)"],
                 failing.Take(MaxListed).Select(r => (IReadOnlyList<string>)[
                     r.AccountName, r.SafeName ?? "", r.PlatformId ?? "",

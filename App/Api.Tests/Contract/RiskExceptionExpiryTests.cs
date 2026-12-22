@@ -234,7 +234,7 @@ public class RiskExceptionExpiryTests : IClassFixture<BlueTrackWebApplicationFac
     {
         var factory = new TestDbConnectionFactory();
         var clock = new NotificationChecksTests.ManualClock(new DateTimeOffset(DateTime.UtcNow.Date.AddHours(23).AddMinutes(59), TimeSpan.Zero));
-        return new RiskExceptionRemindersCheck(new NotificationRepository(factory), new RiskExceptionExpiryRepository(factory), new AppConfigRepository(factory), clock, new ApplicationRecipients(factory));
+        return new RiskExceptionRemindersCheck(new NotificationRepository(factory), new RiskExceptionExpiryRepository(factory), new AppConfigRepository(factory), clock, new ApplicationRecipients(factory), new AccountOwners(factory, new NotificationRepository(factory)));
     }
 
     private static object Body(Dictionary<string, object?> current, object change)

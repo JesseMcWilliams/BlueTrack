@@ -36,4 +36,7 @@ public sealed class ExceptionRecipientRow
     public string? ScopeName { get; init; }
     public DateTime ReviewDate { get; init; }
     public string? RejectedComment { get; init; }
+
+    /// <summary>D-437: the person is the owner of the account the exception is scoped to, not its requester or approver.</summary>
+    public bool AsAccountOwner { get; init; }
 }

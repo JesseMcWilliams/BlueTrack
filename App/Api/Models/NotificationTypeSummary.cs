@@ -15,6 +15,18 @@ public sealed class NotificationTypeSummary
 
     /// <summary>D-222: a disabled type is never evaluated or sent.</summary>
     public bool IsEnabled { get; init; }
+
+    /// <summary>D-437: this type also emails each account's owner (a directory person who is Active) about their accounts.</summary>
+    public bool EmailAccountOwners { get; init; }
+
+    /// <summary>D-437: whether the type can email account owners (Notifications.AccountOwners.Types).</summary>
+    public bool CanEmailAccountOwners => Notifications.AccountOwners.Types.Contains(NotificationTypeName);
+}
+
+/// <summary>D-437: turns a type's account owner emails on or off.</summary>
+public sealed class SetNotificationTypeAccountOwnersRequest
+{
+    public bool EmailAccountOwners { get; init; }
 }
 
 public sealed class SetNotificationTypeTargetRoleRequest
@@ -44,4 +56,7 @@ public sealed class NotificationSchedule
 
     /// <summary>D-334: also remind an application's owner this many days before an exception's review date; 0 = no reminder.</summary>
     public int OwnerReminderDays { get; init; }
+
+    /// <summary>D-437: who an Application's emails go to: Owner (the default), Technical (the technical contact) or Both.</summary>
+    public string ApplicationContactEmails { get; init; } = "Owner";
 }

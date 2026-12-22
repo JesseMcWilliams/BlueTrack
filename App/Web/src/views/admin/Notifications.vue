@@ -271,6 +271,23 @@ async function setTypeEnabled(type, isEnabled) {
   await loadTypes()
 }
 
+// D-437: a type about accounts also emails each account's owner.
+async function setTypeAccountOwners(type, emailAccountOwners) {
+  typesError.value = null
+  const response = await fetch(`/api/admin/notifications/types/${type.notificationTypeKey}/account-owners`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ emailAccountOwners })
+  })
+  if (!response.ok) {
+    const message = await problemMessage(response, t('common.saveFailed', { status: response.status }))
+    await loadTypes()
+    typesError.value = message
+    return
+  }
+  await loadTypes()
+}
+
 async function saveSchedule() {
   scheduleError.value = null
   scheduleSaved.value = false
@@ -283,7 +300,9 @@ async function saveSchedule() {
       weeklySummaryTime: schedule.value.weeklySummaryTime,
       // D-334: the application owners' emails (with OverdueRiskExceptions).
       ownerIncludeAccountExceptions: schedule.value.ownerIncludeAccountExceptions,
-      ownerReminderDays: Number(schedule.value.ownerReminderDays) || 0
+      ownerReminderDays: Number(schedule.value.ownerReminderDays) || 0,
+      // D-437: the owner, the technical contact or both.
+      applicationContactEmails: schedule.value.applicationContactEmails ?? 'Owner'
     })
   })
   if (!response.ok) {
@@ -425,10 +444,11 @@ async function sendTestEmail() {
 
       <h3>{{ t('admin.notifications.typesHeading') }}</h3>
       <p>{{ t('admin.notifications.typesIntro') }}</p>
+      <p>{{ t('admin.notifications.typesAccountOwnersIntro') }}</p>
       <p v-if="typesError" role="alert">{{ typesError }}</p>
       <table v-if="notificationTypes.length > 0">
         <thead>
-          <tr><th>{{ t('admin.notifications.type') }}</th><th>{{ t('common.description') }}</th><th>{{ t('common.enabled') }}</th><th>{{ t('admin.notifications.targetRole') }}</th></tr>
+          <tr><th>{{ t('admin.notifications.type') }}</th><th>{{ t('common.description') }}</th><th>{{ t('common.enabled') }}</th><th>{{ t('admin.notifications.accountOwners') }}</th><th>{{ t('admin.notifications.targetRole') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="type in notificationTypes" :key="type.notificationTypeKey">
@@ -441,6 +461,17 @@ async function sendTestEmail() {
                 :aria-label="t('admin.notifications.typeEnabledLabel', { name: type.notificationTypeName })"
                 @change="setTypeEnabled(type, $event.target.checked)"
               />
+            </td>
+            <td>
+              <!-- D-437: only the types about accounts can email their owners. -->
+              <input
+                v-if="type.canEmailAccountOwners"
+                type="checkbox"
+                :checked="type.emailAccountOwners"
+                :aria-label="t('admin.notifications.accountOwnersLabel', { name: type.notificationTypeName })"
+                @change="setTypeAccountOwners(type, $event.target.checked)"
+              />
+              <small v-else>{{ t('admin.notifications.accountOwnersNotAccountType') }}</small>
             </td>
             <td>
               <select v-model="type.targetRoleKey" @change="setTargetRole(type)">
@@ -471,6 +502,16 @@ async function sendTestEmail() {
           <fieldset>
             <legend>{{ t('admin.notifications.ownerHeading') }}</legend>
             <p>{{ t('admin.notifications.ownerIntro') }}</p>
+            <p>
+              <label class="field-label">
+                <span class="field-label-text">{{ t('admin.notifications.applicationContactEmails') }}</span>
+                <select v-model="schedule.applicationContactEmails">
+                  <option value="Owner">{{ t('admin.notifications.contactOwner') }}</option>
+                  <option value="Technical">{{ t('admin.notifications.contactTechnical') }}</option>
+                  <option value="Both">{{ t('admin.notifications.contactBoth') }}</option>
+                </select>
+              </label>
+            </p>
             <p><label><input v-model="schedule.ownerIncludeAccountExceptions" type="checkbox" /> {{ t('admin.notifications.ownerIncludeAccountExceptions') }}</label></p>
             <p>
               <label class="field-label">

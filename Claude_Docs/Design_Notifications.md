@@ -203,6 +203,10 @@ Step 10, part b (script 98). A recipient with rows in `web.notification_recipien
 - **Digests and reminders** (OverdueRiskExceptions, CpmHealth, RemediationOverdue, SafeAccessPolicyFailing, RiskExceptionReminders): each limited recipient gets an email of their own with only their rows, the subject ending "(your Applications)", DedupKey `<base>|recipient:<RecipientKey>` so each is claimed, sent and retried on its own; none when they have no rows. SafeAccessPolicyFailing counts a pair as named when the main email's claim or any of these exists.
 - **Events** (RiskExceptionRequested, RiskExceptionEdited): the limited recipients whose Applications the exception belongs to are added to the one email. RiskExceptionDecided still goes to the requester only.
 
+## D-437 (2026-12-22): owner emails
+
+Step 13b (script 103). Per type, **Email account owners** (`dim_notification_type.EmailAccountOwners`, RemediationOverdue, CpmHealth, OverdueRiskExceptions, RiskExceptionReminders) adds an email per account owner who is a directory person, `Active`, with an email address (`AccountOwners`), with only their accounts; and `notification_config.ApplicationContactEmails` sends the D-334 Application email to the owner, the technical contact or both. Details: `Design_Directory-Owners.md`.
+
 ## D-432 (2026-12-21): webhooks
 
 Step 10, part c (script 99). Admin > Notifications > Webhooks: each webhook has a name, a format, the credential whose password is its URL, an Active flag and the types it posts; **Test** posts a test message (audit `ConnectionTest`). Endpoints: `api/admin/notifications/webhooks` (GET, POST, PUT/DELETE `{key}`, POST `{key}/test`), ManageNotifications, plus ManageCredentials to choose or change the credential. The list shows the last post's time and outcome ("OK" or what went wrong, never the URL).

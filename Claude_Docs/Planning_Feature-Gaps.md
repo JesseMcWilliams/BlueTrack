@@ -48,7 +48,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 10 | 13 | Notifications: failures, exception events, digests, a webhook channel | 1, 2, 3 | **Done** (D-430, D-431, D-432) |
 | 11 | 20 | Monitoring: status-only health endpoint, backup results | 13 | **Done** (D-434) |
 | 12 | 19 | A schedule per data feed | | **Done** (D-435) |
-| 13 | 4 | Owners from the directory | | **13a done** (D-436); 13b (owner emails) next |
+| 13 | 4 | Owners from the directory | | **Done** (D-436, D-437) |
 | 14 | 16 | Dashboard and KPI filters, period comparison | 3 (scope) | |
 | 15 | 18 | Saved views and column chooser | | |
 | 16 | 9 | One record's change history | | |
@@ -164,7 +164,7 @@ Scoping applies everywhere data is read: lists, reports, exports, the dashboard,
 - Uses: emails to the owner (step 10's recipients), a **My accounts** filter for a BlueTrack user whose UPN matches, owner columns in exports and imports.
 
 **The user's answers (2026-12-22):** the account's Owner and the Application's Owner and Technical contact; AD (Use for integration domains) now, Entra ID later; exact automatic matching; a person who left stays the owner, flagged, with no emails; owner emails configurable per notification type, nothing changing on upgrade; **My accounts** and the export/import columns deferred (`Planning_Backlog.md`). Built in two parts.
-**13a built (D-436, 2026-12-22):** directory people, the picker, matching, refresh and the Owner filter (`Design_Directory-Owners.md`). **13b next:** owner emails, per type on Admin > Notifications.
+**13a built (D-436, 2026-12-22):** directory people, the picker, matching, refresh and the Owner filter (`Design_Directory-Owners.md`). **13b built (D-437, 2026-12-22):** owner emails, per type on Admin > Notifications (the user: RemediationOverdue, the exception reminders and expiry, OverdueRiskExceptions and CpmHealth; Application emails to the owner, technical contact or both).
 
 ### 16. Dashboard and KPIs (step 14)
 Filters on the dashboard and KPI Summary: Application, business unit, Safe, tag, owner. KPI breakdown by Application or business unit. Comparison with 7 or 30 days earlier, from `fact_account_progress_history`. The Accounts list gets Application and business unit filters.
