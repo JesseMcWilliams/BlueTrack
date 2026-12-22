@@ -58,6 +58,11 @@ export function formatSort(columns) {
 export function compactQuery(values, defaults = {}) {
   const query = {}
   for (const [key, value] of Object.entries(values)) {
+    // D-438: a list (the dashboard's filters) stays a list, repeated in the address; an empty one is left out.
+    if (Array.isArray(value)) {
+      if (value.length > 0) query[key] = value.map(String)
+      continue
+    }
     if (value === null || value === undefined || value === '') continue
     if (key in defaults && String(defaults[key]) === String(value)) continue
     query[key] = String(value)
@@ -69,7 +74,7 @@ export function compactQuery(values, defaults = {}) {
 export function sameQuery(a, b) {
   const normalize = (query) => Object.fromEntries(
     Object.entries(query ?? {})
-      .map(([key, value]) => [key, Array.isArray(value) ? String(value[0]) : String(value)])
+      .map(([key, value]) => [key, Array.isArray(value) ? value.map(String).join('\u0000') : String(value)])
       .filter(([, value]) => value !== '')
       .sort(([x], [y]) => x.localeCompare(y)))
   return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b))

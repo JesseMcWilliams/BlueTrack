@@ -272,6 +272,9 @@
     "downloaded": "Downloaded {fileName}.",
     "couldNotExport": "Could not export: {error}"
   },
+  "multiPicker": {
+    "remove": "Remove {name}"
+  },
   "tagInput": {
     "none": "No tags.",
     "remove": "Remove tag {tag}",

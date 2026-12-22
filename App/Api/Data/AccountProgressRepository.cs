@@ -37,7 +37,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
     // GetFilteredCountAsync so the filtered-count query mirrors the list
     // query's own FROM/JOIN/WHERE exactly -- the only real difference is
     // paging/ORDER BY, which a COUNT doesn't need.
-    private const string FilterFromSql = """
+    private static readonly string FilterFromSql = $"""
         FROM dbo.fact_account_progress fap
         JOIN dbo.fact_account fa           ON fa.AccountKey = fap.AccountKey
         JOIN dbo.dim_blueprint_stage stg    ON stg.StageKey = fap.CurrentStageKey
@@ -69,7 +69,8 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
           AND (@OwnerState IS NULL OR (@OwnerState = 'Directory' AND op.DirectoryState = N'Active')
                OR (@OwnerState = 'Left' AND op.DirectoryState IN (N'Disabled', N'NotFound'))
                OR (@OwnerState = 'NotInDirectory' AND fap.OwnerPersonKey IS NULL AND NULLIF(LTRIM(RTRIM(fap.OwnerName)), N'') IS NOT NULL))
-          AND (@SafeKey IS NULL OR fa.SafeKey = @SafeKey)
+          -- D-438: Applications, business units and Safes (the Safe's page, the dashboard's filters).
+          AND {AccountScopeFilter.Sql("fa", "fap")}
           -- D-407: the accounts on a target (account_target_map, any source): the target's own, and on its primary's page those of the targets linked to it (D-229).
           AND (@TargetKey IS NULL OR EXISTS (SELECT 1 FROM web.account_target_map tm LEFT JOIN web.vw_linked_target tl ON tl.TargetKey = tm.TargetKey
                                              WHERE tm.AccountKey = fa.AccountKey AND (tm.TargetKey = @TargetKey OR tl.PrimaryTargetKey = @TargetKey)))
@@ -128,7 +129,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         string? deleted = null,
         string? linked = null,
         string? kpi = null,
-        int? safeKey = null,
+        AccountScopeFilter? scope = null,
         string? usedAs = null,
         int? targetKey = null,
         string? ownerState = null)
@@ -184,7 +185,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             ORDER BY page.RowNo
             """;
 
-        var rows = await connection.QueryAsync<AccountProgressSummary>(sql, new
+        var rows = await connection.QueryAsync<AccountProgressSummary>(sql, (scope ?? AccountScopeFilter.None).Parameters(new
         {
             StageName = stageName,
             StatusName = statusName,
@@ -194,12 +195,11 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             DeletedFilter = NormalizeDeleted(deleted),
             LinkedFilter = NormalizeLinked(linked),
             Kpi = NormalizeKpi(kpi),
-            SafeKey = safeKey,
             TargetKey = targetKey,
             UsedAs = NormalizeUsedAs(usedAs), OwnerState = NormalizeOwnerState(ownerState),
             Offset = PagingParams.Offset(normalizedPage, normalizedPageSize),
             PageSize = normalizedPageSize
-        });
+        }));
         return rows.AsList();
     }
 
@@ -220,14 +220,14 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
         string? deleted = null,
         string? linked = null,
         string? kpi = null,
-        int? safeKey = null,
+        AccountScopeFilter? scope = null,
         string? usedAs = null,
         int? targetKey = null,
         string? ownerState = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"SELECT COUNT(*) {FilterFromSql}";
-        return await connection.QuerySingleAsync<int>(sql, new
+        return await connection.QuerySingleAsync<int>(sql, (scope ?? AccountScopeFilter.None).Parameters(new
         {
             StageName = stageName,
             StatusName = statusName,
@@ -237,10 +237,9 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             DeletedFilter = NormalizeDeleted(deleted),
             LinkedFilter = NormalizeLinked(linked),
             Kpi = NormalizeKpi(kpi),
-            SafeKey = safeKey,
             TargetKey = targetKey,
             UsedAs = NormalizeUsedAs(usedAs), OwnerState = NormalizeOwnerState(ownerState)
-        });
+        }));
     }
 
     /// <summary>
@@ -249,11 +248,11 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
     /// the caller compares against GetFilteredCountAsync to know if there were more.
     /// </summary>
     public async Task<IReadOnlyList<long>> GetFilteredKeysAsync(
-        string? stageName, string? statusName, string? riskLevelName, string? ownerContains, string? search, int limit, string? deleted = null, string? linked = null, string? kpi = null, int? safeKey = null, string? usedAs = null, int? targetKey = null, string? ownerState = null)
+        string? stageName, string? statusName, string? riskLevelName, string? ownerContains, string? search, int limit, string? deleted = null, string? linked = null, string? kpi = null, AccountScopeFilter? scope = null, string? usedAs = null, int? targetKey = null, string? ownerState = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"SELECT TOP (@Limit) fa.AccountKey {FilterFromSql} ORDER BY fa.AccountName, fa.AccountKey";
-        return (await connection.QueryAsync<long>(sql, new
+        return (await connection.QueryAsync<long>(sql, (scope ?? AccountScopeFilter.None).Parameters(new
         {
             StageName = stageName,
             StatusName = statusName,
@@ -263,11 +262,10 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             DeletedFilter = NormalizeDeleted(deleted),
             LinkedFilter = NormalizeLinked(linked),
             Kpi = NormalizeKpi(kpi),
-            SafeKey = safeKey,
             TargetKey = targetKey,
             UsedAs = NormalizeUsedAs(usedAs), OwnerState = NormalizeOwnerState(ownerState),
             Limit = limit
-        })).AsList();
+        }))).AsList();
     }
 
     /// <summary>
@@ -276,7 +274,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
     /// </summary>
     public async Task<IReadOnlyList<AccountProgressExportRow>> GetExportRowsAsync(
         string? stageName, string? statusName, string? riskLevelName, string? ownerContains,
-        IReadOnlyList<(string Field, bool Descending)>? sortBy, string? search, string? deleted, string? linked, string? kpi, int? safeKey, int limit, string? usedAs = null, int? targetKey = null, string? ownerState = null)
+        IReadOnlyList<(string Field, bool Descending)>? sortBy, string? search, string? deleted, string? linked, string? kpi, AccountScopeFilter? scope, int limit, string? usedAs = null, int? targetKey = null, string? ownerState = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"""
@@ -292,7 +290,7 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             {FilterFromSql}
             ORDER BY {BuildOrderByClause(sortBy)}
             """;
-        return (await connection.QueryAsync<AccountProgressExportRow>(sql, new
+        return (await connection.QueryAsync<AccountProgressExportRow>(sql, (scope ?? AccountScopeFilter.None).Parameters(new
         {
             StageName = stageName,
             StatusName = statusName,
@@ -302,11 +300,10 @@ public sealed class AccountProgressRepository(IDbConnectionFactory connectionFac
             DeletedFilter = NormalizeDeleted(deleted),
             LinkedFilter = NormalizeLinked(linked),
             Kpi = NormalizeKpi(kpi),
-            SafeKey = safeKey,
             TargetKey = targetKey,
             UsedAs = NormalizeUsedAs(usedAs), OwnerState = NormalizeOwnerState(ownerState),
             Limit = limit
-        })).AsList();
+        }))).AsList();
     }
 
     /// <summary>UI review W7-1: one of the KPI Summary's counts (total, inScope, onboarded, managed, compliant; D-298 archived), or null for no KPI filter; an unknown value is ignored.</summary>

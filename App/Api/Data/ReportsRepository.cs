@@ -12,11 +12,13 @@ namespace BlueTrack.Api.Data;
 /// </summary>
 public sealed class ReportsRepository(IDbConnectionFactory connectionFactory)
 {
-    public async Task<IReadOnlyList<AccountProgressSummary>> GetOverdueAtRiskListAsync()
+    /// <summary>D-438: <paramref name="scope"/> is the dashboard's filters (none: every account).</summary>
+    public async Task<IReadOnlyList<AccountProgressSummary>> GetOverdueAtRiskListAsync(AccountScopeFilter? scope = null)
     {
         using var connection = connectionFactory.Create();
+        scope ??= AccountScopeFilter.None;
 
-        const string sql = """
+        var sql = $"""
             SELECT
                 fa.AccountKey,
                 fa.AccountName,
@@ -36,15 +38,37 @@ public sealed class ReportsRepository(IDbConnectionFactory connectionFactory)
               AND fap.ActualCompletionDate IS NULL
               AND fap.TargetRemediationDate IS NOT NULL
               AND fap.TargetRemediationDate < CAST(SYSUTCDATETIME() AS DATE)
+              AND {AccountScopeFilter.Sql("fa", "fap")}
             ORDER BY fap.TargetRemediationDate ASC
             """;
 
-        var rows = await connection.QueryAsync<AccountProgressSummary>(sql);
+        var rows = await connection.QueryAsync<AccountProgressSummary>(sql, scope.Parameters());
         return rows.AsList();
     }
 
-    public async Task<IReadOnlyList<StageStatusFunnelRow>> GetStageStatusFunnelSummaryAsync()
+    /// <summary>D-438: <paramref name="scope"/> is the dashboard's filters; it goes in the fa join, so every cell still has a row.</summary>
+    /// <summary>D-438: the dashboard filters' choices (ReportsController.GetScopeFilterOptions).</summary>
+    public async Task<ScopeFilterOptions> GetScopeFilterOptionsAsync(IReadOnlyCollection<int> safeKeys)
     {
+        using var connection = connectionFactory.Create();
+        using var grid = await connection.QueryMultipleAsync("""
+            SELECT ApplicationKey, ApplicationName, ApplicationCode FROM web.dim_application ORDER BY ApplicationName;
+            SELECT DISTINCT TOP (1000) LTRIM(RTRIM(fap.BusinessUnit)) AS BusinessUnit
+            FROM dbo.fact_account_progress fap JOIN dbo.fact_account fa ON fa.AccountKey = fap.AccountKey
+            WHERE fa.IsDeleted = 0 AND NULLIF(LTRIM(RTRIM(fap.BusinessUnit)), N'') IS NOT NULL
+            ORDER BY BusinessUnit;
+            SELECT SafeKey, SafeName FROM dbo.dim_safe
+            WHERE SafeKey IN (SELECT CAST(value AS INT) FROM STRING_SPLIT(@safes, ',')) ORDER BY SafeName;
+            """, new { safes = string.Join(',', safeKeys.Take(AccountScopeFilter.MaxValues)) });
+        return new ScopeFilterOptions(
+            (await grid.ReadAsync<ScopeFilterApplication>()).AsList(),
+            (await grid.ReadAsync<string>()).AsList(),
+            (await grid.ReadAsync<ScopeFilterSafe>()).AsList());
+    }
+
+    public async Task<IReadOnlyList<StageStatusFunnelRow>> GetStageStatusFunnelSummaryAsync(AccountScopeFilter? scope = null)
+    {
+        scope ??= AccountScopeFilter.None;
         using var connection = connectionFactory.Create();
 
         // Anchored on dim_blueprint_stage CROSS JOIN dim_progress_status
@@ -61,7 +85,7 @@ public sealed class ReportsRepository(IDbConnectionFactory connectionFactory)
         // NULL-fa rows this zero-fill depends on) -- a deleted account's
         // fap row just fails to match fa, so COUNT(fa.AccountKey) doesn't
         // count it, without eliminating the (stage, status) row itself.
-        const string sql = """
+        var sql = $"""
             SELECT
                 stg.StageOrder,
                 stg.StageName,
@@ -72,11 +96,12 @@ public sealed class ReportsRepository(IDbConnectionFactory connectionFactory)
             LEFT JOIN dbo.fact_account_progress fap ON fap.CurrentStageKey = stg.StageKey AND fap.CurrentStatusKey = sts.StatusKey
             LEFT JOIN dbo.fact_account fa ON fa.AccountKey = fap.AccountKey AND fa.IsDeleted = 0
                 AND NOT EXISTS (SELECT 1 FROM dbo.vw_linked_feed_account l WHERE l.AccountKey = fa.AccountKey)   -- D-212
+                AND {AccountScopeFilter.Sql("fa", "fap")}
             GROUP BY stg.StageOrder, stg.StageName, sts.StatusName
             ORDER BY stg.StageOrder, sts.StatusName
             """;
 
-        var rows = await connection.QueryAsync<StageStatusFunnelRow>(sql);
+        var rows = await connection.QueryAsync<StageStatusFunnelRow>(sql, scope.Parameters());
         return rows.AsList();
     }
 
@@ -128,11 +153,13 @@ public sealed class ReportsRepository(IDbConnectionFactory connectionFactory)
     /// specifically (an account can reach it while still Blocked/In Progress
     /// on some final step).
     /// </summary>
-    public async Task<KpiSummary> GetKpiSummaryAsync()
+    /// <summary>D-438: with the dashboard's filters (<paramref name="scope"/>) the untracked AD and DNA counts are 0: they aren't accounts with an Application, Safe or owner.</summary>
+    public async Task<KpiSummary> GetKpiSummaryAsync(AccountScopeFilter? scope = null)
     {
         using var connection = connectionFactory.Create();
+        scope ??= AccountScopeFilter.None;
 
-        const string sql = """
+        var sql = $"""
             DECLARE @Onboarded INT = dbo.fn_MilestoneStageOrder(N'Onboarded'), @Managed INT = dbo.fn_MilestoneStageOrder(N'Managed'),
                     @Compliant INT = dbo.fn_MilestoneStageOrder(N'Compliant');
             WITH scope AS (
@@ -146,6 +173,7 @@ public sealed class ReportsRepository(IDbConnectionFactory connectionFactory)
                 LEFT JOIN dbo.dim_progress_status sts ON sts.StatusKey = fap.CurrentStatusKey
                 WHERE fa.IsDeleted = 0
                   AND NOT EXISTS (SELECT 1 FROM dbo.vw_linked_feed_account l WHERE l.AccountKey = fa.AccountKey)   -- D-212
+                  AND {AccountScopeFilter.Sql("fa", "fap")}
             )
             SELECT
                 COUNT(*) AS TotalAccounts,
@@ -158,20 +186,25 @@ public sealed class ReportsRepository(IDbConnectionFactory connectionFactory)
                 -- ones count, D-329) and DNA accounts no tracked account matched, each once (a domain account by name; a
                 -- local or database one by machine, instance and name). D-329: a DNA domain account that is also an
                 -- untracked AD candidate (the same name, a DOMAIN\ prefix ignored) is counted with the AD candidates only.
-                (SELECT COUNT(*) FROM web.discovered_account d
-                 WHERE d.Status <> 'Accepted' AND d.ResolvedAccountKey IS NULL AND d.PossibleExistingAccountKey IS NULL) AS UntrackedAdCandidates,
-                (SELECT COUNT(DISTINCT CONCAT(CASE WHEN n.IsDomainAccount = 1 THEN N'' ELSE ISNULL(n.MachineName, N'') END, N'|', ISNULL(n.InstanceName, N''), N'|', n.AccountName))
+                CASE WHEN @ScopeActive = 1 THEN 0 ELSE (SELECT COUNT(*) FROM web.discovered_account d
+                 WHERE d.Status <> 'Accepted' AND d.ResolvedAccountKey IS NULL AND d.PossibleExistingAccountKey IS NULL) END AS UntrackedAdCandidates,
+                CASE WHEN @ScopeActive = 1 THEN 0 ELSE (SELECT COUNT(DISTINCT CONCAT(CASE WHEN n.IsDomainAccount = 1 THEN N'' ELSE ISNULL(n.MachineName, N'') END, N'|', ISNULL(n.InstanceName, N''), N'|', n.AccountName))
                  FROM web.dna_account n
                  WHERE n.TrackedAccountKey IS NULL
                    AND NOT (n.IsDomainAccount = 1 AND EXISTS (
                        SELECT 1 FROM web.discovered_account d
                        WHERE d.Status <> 'Accepted' AND d.ResolvedAccountKey IS NULL AND d.PossibleExistingAccountKey IS NULL
                          AND d.SamAccountName = CASE WHEN CHARINDEX(N'\', n.AccountName) > 0
-                                                     THEN SUBSTRING(n.AccountName, CHARINDEX(N'\', n.AccountName) + 1, 300) ELSE n.AccountName END))) AS UntrackedDnaAccounts
+                                                     THEN SUBSTRING(n.AccountName, CHARINDEX(N'\', n.AccountName) + 1, 300) ELSE n.AccountName END))) END AS UntrackedDnaAccounts
             FROM scope
             """;
 
-        var result = await connection.QuerySingleAsync<KpiSummary>(sql);
+        var result = await connection.QuerySingleAsync<KpiSummary>(sql, scope.Parameters());
         return result;
     }
 }
+
+/// <summary>D-438: the dashboard filters' choices.</summary>
+public sealed record ScopeFilterOptions(IReadOnlyList<ScopeFilterApplication> Applications, IReadOnlyList<string> BusinessUnits, IReadOnlyList<ScopeFilterSafe> Safes);
+public sealed record ScopeFilterApplication(int ApplicationKey, string ApplicationName, string? ApplicationCode);
+public sealed record ScopeFilterSafe(int SafeKey, string SafeName);

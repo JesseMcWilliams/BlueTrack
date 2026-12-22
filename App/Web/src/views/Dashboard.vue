@@ -7,10 +7,16 @@ import { useRightsStore } from '../stores/rights'
 import { formatCount } from '../utils/formatCount'
 import { useI18n } from 'vue-i18n'
 import { formatPercent } from '../utils/formatLocale'
+import ScopeFilters from '../components/ScopeFilters.vue'
+import { useRouteScope } from '../composables/useRouteScope'
+import { withScope, scopeQuery, isScopeEmpty } from '../utils/scopeFilter'
 
 const { t } = useI18n()
 
 const rights = useRightsStore()
+// D-438: the dashboard's filters, in the address; every figure and its link follow them.
+const scope = useRouteScope(() => load())
+const withFilters = (name, query = {}) => ({ name, query: { ...query, ...scopeQuery(scope.value) } })
 
 const stageFunnel = ref([])
 const completedCount = ref(0)
@@ -37,7 +43,7 @@ async function loadCount(key, url) {
 
 async function loadStageFunnel() {
   try {
-    const response = await fetch('/api/reports/stage-status-summary')
+    const response = await fetch(withScope('/api/reports/stage-status-summary', scope.value))
     if (!response.ok) throw new Error(t('common.requestFailed', { status: response.status }))
     const rows = await response.json()
     // Zero-fills every stage (2026-09-06): the API now returns a row for
@@ -128,7 +134,7 @@ const kpiPieSlices = computed(() => buildPieSlices(kpiFunnelBuckets.value))
 
 async function loadKpiSummary() {
   try {
-    const response = await fetch('/api/reports/kpi-summary')
+    const response = await fetch(withScope('/api/reports/kpi-summary', scope.value))
     if (!response.ok) throw new Error(t('common.requestFailed', { status: response.status }))
     kpiSummary.value = await response.json()
   } catch (err) {
@@ -138,19 +144,21 @@ async function loadKpiSummary() {
 
 async function load() {
   loading.value = true
+  errors.value = {}
   await rights.ensureLoaded()
 
   const tasks = [
     loadStageFunnel(),
     loadKpiSummary(),
-    loadCount('overdueAtRisk', '/api/reports/overdue-at-risk').then(count => { overdueAtRiskCount.value = count }),
-    loadCount('overdueReview', '/api/risk-exceptions/overdue-review').then(count => { overdueReviewCount.value = count })
+    loadCount('overdueAtRisk', withScope('/api/reports/overdue-at-risk', scope.value)).then(count => { overdueAtRiskCount.value = count }),
+    // D-438: the overdue worklist's own list (status Overdue), so the count follows the filters.
+    loadCount('overdueReview', withScope('/api/risk-exceptions?status=Overdue&pageSize=1', scope.value)).then(count => { overdueReviewCount.value = count })
   ]
 
   // ApproveExceptions-gated (RiskExceptionsController) -- most roles don't
   // hold it (D-94), so this card is skipped rather than attempted and 403'd.
   if (rights.hasPermission('ApproveExceptions')) {
-    tasks.push(loadCount('activeExceptions', '/api/risk-exceptions?status=AwaitingMe&pageSize=1').then(count => { activeExceptionsCount.value = count }))
+    tasks.push(loadCount('activeExceptions', withScope('/api/risk-exceptions?status=AwaitingMe&pageSize=1', scope.value)).then(count => { activeExceptionsCount.value = count }))
   }
 
   await Promise.all(tasks)
@@ -163,6 +171,7 @@ onMounted(load)
 <template>
   <div>
     <h1>{{ t('pages.dashboard.title') }}</h1>
+    <ScopeFilters v-model="scope" />
     <p v-if="loading" role="status">{{ t('common.loading') }}</p>
 
     <template v-else>
@@ -173,7 +182,7 @@ onMounted(load)
           <p v-if="errors.overdueAtRisk" role="alert">{{ errors.overdueAtRisk }}</p>
           <p v-else>
             {{ t('pages.dashboard.overdueAtRiskCount', { count: formatCount(overdueAtRiskCount) }) }}
-            <router-link :to="{ name: 'reports-overdue-worklist' }">{{ t('pages.dashboard.viewWorklist') }}</router-link>
+            <router-link :to="withFilters('reports-overdue-worklist')">{{ t('pages.dashboard.viewWorklist') }}</router-link>
           </p>
         </section>
 
@@ -182,14 +191,14 @@ onMounted(load)
           <p v-if="errors.overdueReview" role="alert">{{ errors.overdueReview }}</p>
           <p v-else>
             {{ t('pages.dashboard.overdueReviewCount', { count: formatCount(overdueReviewCount) }) }}
-            <router-link :to="{ name: 'risk-exceptions-overdue-worklist' }">{{ t('pages.dashboard.viewWorklist') }}</router-link>
+            <router-link :to="withFilters('risk-exceptions-overdue-worklist')">{{ t('pages.dashboard.viewWorklist') }}</router-link>
           </p>
 
           <template v-if="rights.hasPermission('ApproveExceptions')">
             <p v-if="errors.activeExceptions" role="alert">{{ errors.activeExceptions }}</p>
             <p v-else>
               {{ t('pages.dashboard.activeExceptionsCount', { count: formatCount(activeExceptionsCount) }) }}
-              <router-link :to="{ name: 'risk-exceptions-approval-worklist' }">{{ t('pages.dashboard.viewWorklist') }}</router-link>
+              <router-link :to="withFilters('risk-exceptions-approval-worklist')">{{ t('pages.dashboard.viewWorklist') }}</router-link>
             </p>
           </template>
         </section>
@@ -211,7 +220,7 @@ onMounted(load)
                   <td>
                     <!-- UI review W2-1: the count opens the accounts behind it (the list's default view, which hides deleted
                          accounts, as this count does). -->
-                    <router-link v-if="stage.accountCount > 0" :to="{ name: 'account-progress-list', query: { stage: stage.stageName } }"
+                    <router-link v-if="stage.accountCount > 0" :to="withFilters('account-progress-list', { stage: stage.stageName })"
                                  :aria-label="t('pages.dashboard.showStageAccounts', { count: formatCount(stage.accountCount), stage: stage.stageName })">{{ formatCount(stage.accountCount) }}</router-link>
                     <template v-else>{{ formatCount(stage.accountCount) }}</template>
                   </td>
@@ -232,7 +241,7 @@ onMounted(load)
             </ul>
           </div>
         </div>
-        <p><router-link :to="{ name: 'reports-stage-status-summary' }">{{ t('pages.dashboard.viewStageStatus') }}</router-link></p>
+        <p><router-link :to="withFilters('reports-stage-status-summary')">{{ t('pages.dashboard.viewStageStatus') }}</router-link></p>
       </section>
 
       <section>
@@ -244,7 +253,8 @@ onMounted(load)
               <tr><th>{{ t('pages.dashboard.kpi') }}</th><th>{{ t('pages.dashboard.percentage') }}</th></tr>
             </thead>
             <tbody>
-              <tr><td>{{ t('pages.dashboard.kpiTracked') }}</td><td>{{ kpiSummary.discoveredAccounts ? formatPercent(kpiSummary.totalAccounts / kpiSummary.discoveredAccounts) : t('pages.dashboard.notApplicable') }}</td></tr>
+              <!-- D-438: untracked accounts have no Application, Safe or owner, so this row is left out when filtered. -->
+              <tr v-if="isScopeEmpty(scope)"><td>{{ t('pages.dashboard.kpiTracked') }}</td><td>{{ kpiSummary.discoveredAccounts ? formatPercent(kpiSummary.totalAccounts / kpiSummary.discoveredAccounts) : t('pages.dashboard.notApplicable') }}</td></tr>
               <tr><td>{{ t('pages.dashboard.kpiInScope') }}</td><td>{{ kpiSummary.totalAccounts ? formatPercent(kpiSummary.inScopeAccounts / kpiSummary.totalAccounts) : t('pages.dashboard.notApplicable') }}</td></tr>
               <tr><td>{{ t('pages.dashboard.kpiOnboarded') }}</td><td>{{ kpiSummary.inScopeAccounts ? formatPercent(kpiSummary.onboardedAccounts / kpiSummary.inScopeAccounts) : t('pages.dashboard.notApplicable') }}</td></tr>
               <tr><td>{{ t('pages.dashboard.kpiManaged') }}</td><td>{{ kpiSummary.onboardedAccounts ? formatPercent(kpiSummary.managedAccounts / kpiSummary.onboardedAccounts) : t('pages.dashboard.notApplicable') }}</td></tr>
@@ -262,7 +272,7 @@ onMounted(load)
             </ul>
           </div>
         </div>
-        <p><router-link :to="{ name: 'reports-kpi-summary' }">{{ t('pages.dashboard.viewKpiSummary') }}</router-link></p>
+        <p><router-link :to="withFilters('reports-kpi-summary')">{{ t('pages.dashboard.viewKpiSummary') }}</router-link></p>
       </section>
 
       </div>

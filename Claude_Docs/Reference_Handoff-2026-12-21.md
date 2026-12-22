@@ -7,8 +7,8 @@
 - **Released: v1.5.6** (2026-12-18). No release since. Release numbers go up by 0.0.1 only; the next is **1.5.7**. Ask before making one.
 - **Unreleased on `main`:** D-417 to D-434 (PRs #377 to #394): the installer's keep-alive check and the feature gaps plan's **steps 1 to 11**. `User_Docs/Release_Notes.md` (Unreleased) lists them; its Upgrading section names scripts 93 to 100 and what changes on upgrade: the Auditor role gains read access, the health endpoint is on, the new notification types are off, every role keeps seeing all data, and existing API keys keep their rights.
 - **Dev site:** still **1.5.6** as far as this session knows: nothing was deployed on 2026-12-19 to 2026-12-21, and the site wasn't checked. Notifications SMTP is not configured there.
-- **Updated 2026-12-22:** steps 12 (D-435, PR #396), 13a (D-436, PR #397) and 13b (D-437, owner emails) were built after this snapshot; the Unreleased notes name scripts 93 to 103. **Next: step 14, dashboard filters.**
-- **Counters (2026-12-22):** decision register last **D-437**, next **D-438**. Database scripts last **`103`**, next **`104`** (three digits from now on; the Migrator runs scripts by number, D-433). Test seeds last `08`. Manual scripts last `10`.
+- **Updated 2026-12-22:** steps 12 (D-435, PR #396), 13a (D-436, PR #397) and 13b (D-437, owner emails) and 14a (D-438, dashboard filters) were built after this snapshot; the Unreleased notes name scripts 93 to 103. **Next: step 14b, the 7/30-day comparison and the KPI breakdown.**
+- **Counters (2026-12-22):** decision register last **D-438**, next **D-439**. Database scripts last **`103`**, next **`104`** (three digits from now on; the Migrator runs scripts by number, D-433). Test seeds last `08`. Manual scripts last `10`.
 - **`main` is the only branch**, locally and on GitHub. No open PRs. Merge with `gh pr merge N --merge --delete-branch`.
 - **Tests:** API 1,809, Vitest 1,144, E2E 117, all passing. The dependency check was last run for 1.5.6 (no packages were added since: the webhook channel uses plain `HttpClient`).
 

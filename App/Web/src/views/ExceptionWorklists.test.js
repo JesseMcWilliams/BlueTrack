@@ -18,7 +18,8 @@ const row = { exceptionKey: 1, exceptionID: 'EX-1', scopeType: 'Application', sc
 function mockFetch() {
   globalThis.fetch = vi.fn(() => Promise.resolve({ ok: true, status: 200, headers: { get: () => '1' }, json: () => Promise.resolve([row]) }))
 }
-const urls = () => globalThis.fetch.mock.calls.map(c => c[0])
+// D-438: the filters' choices load too; these are the list's own calls.
+const urls = () => globalThis.fetch.mock.calls.map(c => c[0]).filter(u => u.startsWith('/api/risk-exceptions'))
 
 describe('exception worklists', () => {
   beforeEach(() => setActivePinia(createPinia()))

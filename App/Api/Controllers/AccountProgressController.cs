@@ -39,7 +39,9 @@ public sealed class AccountProgressController(
         [FromQuery] string? deleted = null,
         [FromQuery] string? linked = null,
         [FromQuery] string? kpi = null,
-        [FromQuery] int? safe = null,
+        [FromQuery] int[]? safe = null,
+        [FromQuery] int[]? application = null,
+        [FromQuery] string[]? businessUnit = null,
         [FromQuery] string? usedAs = null,
         [FromQuery] int? target = null,
         [FromQuery] string? ownerState = null)
@@ -50,9 +52,9 @@ public sealed class AccountProgressController(
         // D-407: target = a TargetKey: the accounts on that target (and on the targets linked to it).
         // D-436: ownerState = Directory / Left / NotInDirectory.
         var sortBy = SortParser.Parse(sort);
-        var results = await repository.GetSummaryListAsync(stage, status, riskLevel, owner, sortBy, page, pageSize, search, deleted, linked, kpi, safe, usedAs, target, ownerState);
+        var results = await repository.GetSummaryListAsync(stage, status, riskLevel, owner, sortBy, page, pageSize, search, deleted, linked, kpi, Scope(safe, application, businessUnit), usedAs, target, ownerState);
         Response.Headers["X-Total-Count"] = (await repository.GetTotalCountAsync()).ToString();
-        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, safe, usedAs, target, ownerState)).ToString();
+        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, Scope(safe, application, businessUnit), usedAs, target, ownerState)).ToString();
         return Ok(results);
     }
 
@@ -75,14 +77,16 @@ public sealed class AccountProgressController(
         [FromQuery] string? deleted = null,
         [FromQuery] string? linked = null,
         [FromQuery] string? kpi = null,
-        [FromQuery] int? safe = null,
+        [FromQuery] int[]? safe = null,
+        [FromQuery] int[]? application = null,
+        [FromQuery] string[]? businessUnit = null,
         [FromQuery] string? usedAs = null,
         [FromQuery] int? target = null,
         [FromQuery] string? ownerState = null)
     {
         var max = (await appConfigRepository.GetAsync()).BulkEditMaxAccounts;
-        var matching = await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, safe, usedAs, target, ownerState);
-        var keys = matching > max ? [] : await repository.GetFilteredKeysAsync(stage, status, riskLevel, owner, search, max, deleted, linked, kpi, safe, usedAs, target, ownerState);
+        var matching = await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, Scope(safe, application, businessUnit), usedAs, target, ownerState);
+        var keys = matching > max ? [] : await repository.GetFilteredKeysAsync(stage, status, riskLevel, owner, search, max, deleted, linked, kpi, Scope(safe, application, businessUnit), usedAs, target, ownerState);
         return Ok(new AccountProgressKeysResult { MatchingCount = matching, MaxAccounts = max, AccountKeys = keys });
     }
 
@@ -104,7 +108,9 @@ public sealed class AccountProgressController(
         [FromQuery] string? deleted = null,
         [FromQuery] string? linked = null,
         [FromQuery] string? kpi = null,
-        [FromQuery] int? safe = null,
+        [FromQuery] int[]? safe = null,
+        [FromQuery] int[]? application = null,
+        [FromQuery] string[]? businessUnit = null,
         [FromQuery] string? usedAs = null,
         [FromQuery] int? target = null,
         [FromQuery] string? ownerState = null)
@@ -112,12 +118,13 @@ public sealed class AccountProgressController(
         var parameters = new Dictionary<string, string?>
         {
             ["stage"] = stage, ["status"] = status, ["riskLevel"] = riskLevel, ["owner"] = owner, ["sort"] = sort,
-            ["search"] = search, ["deleted"] = deleted, ["linked"] = linked, ["kpi"] = kpi, ["safe"] = safe?.ToString(), ["usedAs"] = usedAs, ["target"] = target?.ToString(), ["ownerState"] = ownerState
+            ["search"] = search, ["deleted"] = deleted, ["linked"] = linked, ["kpi"] = kpi, ["usedAs"] = usedAs, ["target"] = target?.ToString(), ["ownerState"] = ownerState
         };
+        foreach (var (key, value) in Scope(safe, application, businessUnit).AuditParameters()) parameters[key] = value;   // D-438
         return await exportService.ExportAsync(this, Reports.ReportExports.Accounts, format, parameters,
-            await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, safe, usedAs, target, ownerState),
+            await repository.GetFilteredCountAsync(stage, status, riskLevel, owner, search, deleted, linked, kpi, Scope(safe, application, businessUnit), usedAs, target, ownerState),
             async limit => Reports.ReportTable.From(Reports.ReportExports.AccountsColumns,
-                await repository.GetExportRowsAsync(stage, status, riskLevel, owner, SortParser.Parse(sort), search, deleted, linked, kpi, safe, limit, usedAs, target, ownerState)));
+                await repository.GetExportRowsAsync(stage, status, riskLevel, owner, SortParser.Parse(sort), search, deleted, linked, kpi, Scope(safe, application, businessUnit), limit, usedAs, target, ownerState)));
     }
 
     /// <summary>
@@ -446,4 +453,7 @@ public sealed class AccountProgressController(
         await repository.RecalculateForAccountAsync(accountKey);
         return NoContent();
     }
+    /// <summary>D-438: the Safe (several, from the dashboard), Application and business unit filters; the owner filter is the list's own.</summary>
+    private static Data.AccountScopeFilter Scope(int[]? safe, int[]? application, string[]? businessUnit) =>
+        Data.AccountScopeFilter.Create(application, businessUnit, safe, null);
 }
