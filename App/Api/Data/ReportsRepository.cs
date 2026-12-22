@@ -154,7 +154,7 @@ public sealed class ReportsRepository(IDbConnectionFactory connectionFactory)
     /// on some final step).
     /// </summary>
     /// <summary>D-438: with the dashboard's filters (<paramref name="scope"/>) the untracked AD and DNA counts are 0: they aren't accounts with an Application, Safe or owner.</summary>
-    public async Task<KpiSummary> GetKpiSummaryAsync(AccountScopeFilter? scope = null)
+    public async Task<KpiSummary> GetKpiSummaryAsync(AccountScopeFilter? scope = null, int compareDays = 0)
     {
         using var connection = connectionFactory.Create();
         scope ??= AccountScopeFilter.None;
@@ -200,7 +200,110 @@ public sealed class ReportsRepository(IDbConnectionFactory connectionFactory)
             """;
 
         var result = await connection.QuerySingleAsync<KpiSummary>(sql, scope.Parameters());
+        if (compareDays > 0) result.Comparison = await GetKpiComparisonAsync(connection, scope, compareDays);
         return result;
+    }
+
+    // The KPI expressions over one snapshot's stage and status. Joining fact_account keeps the Safe scoping (D-429).
+    private static async Task<KpiComparison?> GetKpiComparisonAsync(System.Data.IDbConnection connection, AccountScopeFilter scope, int days)
+    {
+        var sql = $"""
+            DECLARE @Onboarded INT = dbo.fn_MilestoneStageOrder(N'Onboarded'), @Managed INT = dbo.fn_MilestoneStageOrder(N'Managed'),
+                    @Compliant INT = dbo.fn_MilestoneStageOrder(N'Compliant');
+            DECLARE @SnapshotKey INT = (SELECT MAX(SnapshotDateKey) FROM dbo.fact_account_progress_history
+                                        WHERE SnapshotDateKey <= CAST(FORMAT(DATEADD(DAY, -@Days, GETDATE()), 'yyyyMMdd') AS INT));
+            SELECT
+                (SELECT FullDate FROM dbo.dim_date WHERE DateKey = @SnapshotKey) AS SnapshotDate,
+                COUNT(*) AS TotalAccounts,
+                SUM(CASE WHEN ISNULL(sts.StatusName, '') NOT IN ('Risk Accepted / Excluded', 'Archived') THEN 1 ELSE 0 END) AS InScopeAccounts,
+                SUM(CASE WHEN ISNULL(sts.StatusName, '') NOT IN ('Risk Accepted / Excluded', 'Archived') AND stg.StageOrder >= @Onboarded THEN 1 ELSE 0 END) AS OnboardedAccounts,
+                SUM(CASE WHEN ISNULL(sts.StatusName, '') NOT IN ('Risk Accepted / Excluded', 'Archived') AND stg.StageOrder >= @Managed THEN 1 ELSE 0 END) AS ManagedAccounts,
+                SUM(CASE WHEN stg.StageOrder >= @Compliant AND sts.StatusName = 'Complete' THEN 1 ELSE 0 END) AS CompliantAccounts,
+                SUM(CASE WHEN sts.StatusName = 'Archived' THEN 1 ELSE 0 END) AS ArchivedAccounts
+            FROM dbo.fact_account_progress_history h
+            JOIN dbo.fact_account fa ON fa.AccountKey = h.AccountKey
+            LEFT JOIN dbo.fact_account_progress fap ON fap.AccountKey = fa.AccountKey
+            JOIN dbo.dim_blueprint_stage stg ON stg.StageKey = h.StageKey
+            JOIN dbo.dim_progress_status sts ON sts.StatusKey = h.StatusKey
+            WHERE h.SnapshotDateKey = @SnapshotKey
+              AND {AccountScopeFilter.Sql("fa", "fap")}
+            OPTION (RECOMPILE);
+            """;
+        var row = await connection.QuerySingleOrDefaultAsync<ComparisonRow>(sql, scope.Parameters(new { Days = days }));
+        // No snapshot that old: the aggregate still gives one row, with no date.
+        return row?.SnapshotDate is not { } snapshotDate ? null : new KpiComparison
+        {
+            Days = days,
+            SnapshotDate = DateOnly.FromDateTime(snapshotDate),
+            TotalAccounts = row.TotalAccounts,
+            InScopeAccounts = row.InScopeAccounts ?? 0,
+            OnboardedAccounts = row.OnboardedAccounts ?? 0,
+            ManagedAccounts = row.ManagedAccounts ?? 0,
+            CompliantAccounts = row.CompliantAccounts ?? 0,
+            ArchivedAccounts = row.ArchivedAccounts ?? 0
+        };
+    }
+
+    private sealed class ComparisonRow
+    {
+        public DateTime? SnapshotDate { get; init; }
+        public int TotalAccounts { get; init; }
+        public int? InScopeAccounts { get; init; }
+        public int? OnboardedAccounts { get; init; }
+        public int? ManagedAccounts { get; init; }
+        public int? CompliantAccounts { get; init; }
+        public int? ArchivedAccounts { get; init; }
+    }
+
+    public const string ByApplication = "application";
+    public const string ByBusinessUnit = "businessUnit";
+
+    /// <summary>
+    /// D-438 (step 14b): the KPI counts per Application (the account's own, else its Safe's) or per business unit
+    /// (trimmed), with the dashboard filters; most accounts first, then by name; the group with none last.
+    /// </summary>
+    public async Task<IReadOnlyList<KpiBreakdownRow>> GetKpiBreakdownAsync(string by, AccountScopeFilter? scope = null)
+    {
+        using var connection = connectionFactory.Create();
+        scope ??= AccountScopeFilter.None;
+        var byApplication = by == ByApplication;
+        var groupExpression = byApplication
+            ? "CAST(COALESCE(fap.ApplicationKey, ds.ApplicationKey) AS NVARCHAR(20))"
+            : "NULLIF(LTRIM(RTRIM(fap.BusinessUnit)), N'')";
+        var nameExpression = byApplication
+            ? "(SELECT a.ApplicationName FROM web.dim_application a WHERE CAST(a.ApplicationKey AS NVARCHAR(20)) = g.GroupKey)"
+            : "g.GroupKey";
+
+        var sql = $"""
+            DECLARE @Onboarded INT = dbo.fn_MilestoneStageOrder(N'Onboarded'), @Managed INT = dbo.fn_MilestoneStageOrder(N'Managed'),
+                    @Compliant INT = dbo.fn_MilestoneStageOrder(N'Compliant');
+            WITH accounts AS (
+                SELECT {groupExpression} AS GroupKey, stg.StageOrder, sts.StatusName
+                FROM dbo.fact_account fa
+                LEFT JOIN dbo.fact_account_progress fap ON fap.AccountKey = fa.AccountKey
+                LEFT JOIN dbo.dim_safe ds ON ds.SafeKey = fa.SafeKey
+                LEFT JOIN dbo.dim_blueprint_stage stg ON stg.StageKey = fap.CurrentStageKey
+                LEFT JOIN dbo.dim_progress_status sts ON sts.StatusKey = fap.CurrentStatusKey
+                WHERE fa.IsDeleted = 0
+                  AND NOT EXISTS (SELECT 1 FROM dbo.vw_linked_feed_account l WHERE l.AccountKey = fa.AccountKey)   -- D-212
+                  AND {AccountScopeFilter.Sql("fa", "fap")}
+            ), g AS (
+                SELECT GroupKey,
+                    COUNT(*) AS TotalAccounts,
+                    SUM(CASE WHEN ISNULL(StatusName, '') NOT IN ('Risk Accepted / Excluded', 'Archived') THEN 1 ELSE 0 END) AS InScopeAccounts,
+                    SUM(CASE WHEN ISNULL(StatusName, '') NOT IN ('Risk Accepted / Excluded', 'Archived') AND StageOrder >= @Onboarded THEN 1 ELSE 0 END) AS OnboardedAccounts,
+                    SUM(CASE WHEN ISNULL(StatusName, '') NOT IN ('Risk Accepted / Excluded', 'Archived') AND StageOrder >= @Managed THEN 1 ELSE 0 END) AS ManagedAccounts,
+                    SUM(CASE WHEN StageOrder >= @Compliant AND StatusName = 'Complete' THEN 1 ELSE 0 END) AS CompliantAccounts,
+                    SUM(CASE WHEN StatusName = 'Archived' THEN 1 ELSE 0 END) AS ArchivedAccounts
+                FROM accounts GROUP BY GroupKey
+            )
+            SELECT g.GroupKey AS [Key], {nameExpression} AS Name, g.TotalAccounts, g.InScopeAccounts, g.OnboardedAccounts,
+                   g.ManagedAccounts, g.CompliantAccounts, g.ArchivedAccounts
+            FROM g
+            ORDER BY CASE WHEN g.GroupKey IS NULL THEN 1 ELSE 0 END, g.TotalAccounts DESC, Name
+            OPTION (RECOMPILE);
+            """;
+        return (await connection.QueryAsync<KpiBreakdownRow>(sql, scope.Parameters())).AsList();
     }
 }
 

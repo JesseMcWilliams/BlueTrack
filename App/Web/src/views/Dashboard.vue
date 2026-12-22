@@ -10,6 +10,9 @@ import { formatPercent } from '../utils/formatLocale'
 import ScopeFilters from '../components/ScopeFilters.vue'
 import { useRouteScope } from '../composables/useRouteScope'
 import { withScope, scopeQuery, isScopeEmpty } from '../utils/scopeFilter'
+import KpiCompareSelect from '../components/KpiCompareSelect.vue'
+import { useRouteChoice } from '../composables/useRouteChoice'
+import { COMPARE_KEY, COMPARE_CHOICES, COMPARE_DEFAULT, compareDays, withCompare, pointsChange, formatPoints, formatSnapshotDate } from '../utils/kpiCompare'
 
 const { t } = useI18n()
 
@@ -17,6 +20,8 @@ const rights = useRightsStore()
 // D-438: the dashboard's filters, in the address; every figure and its link follow them.
 const scope = useRouteScope(() => load())
 const withFilters = (name, query = {}) => ({ name, query: { ...query, ...scopeQuery(scope.value) } })
+// D-438 (step 14b): the KPI card compares with the snapshot 7 days earlier unless the address says 30 or off.
+const compare = useRouteChoice(COMPARE_KEY, COMPARE_CHOICES, COMPARE_DEFAULT, () => loadKpiSummary())
 
 const stageFunnel = ref([])
 const completedCount = ref(0)
@@ -132,9 +137,30 @@ const kpiFunnelBuckets = computed(() => {
 })
 const kpiPieSlices = computed(() => buildPieSlices(kpiFunnelBuckets.value))
 
+// The KPI card's rows: [label, numerator, denominator] keys of the summary (and of its comparison).
+const kpiRatios = [
+  ['kpiInScope', 'inScopeAccounts', 'totalAccounts'],
+  ['kpiOnboarded', 'onboardedAccounts', 'inScopeAccounts'],
+  ['kpiManaged', 'managedAccounts', 'onboardedAccounts'],
+  ['kpiCompliant', 'compliantAccounts', 'managedAccounts']
+]
+const kpiLabel = key => ({
+  kpiInScope: t('pages.dashboard.kpiInScope'),
+  kpiOnboarded: t('pages.dashboard.kpiOnboarded'),
+  kpiManaged: t('pages.dashboard.kpiManaged'),
+  kpiCompliant: t('pages.dashboard.kpiCompliant')
+})[key]
+const kpiComparison = computed(() => kpiSummary.value?.comparison ?? null)
+function kpiChange(numeratorKey, denominatorKey) {
+  const s = kpiSummary.value, c = kpiComparison.value
+  const points = c && pointsChange(s[numeratorKey], s[denominatorKey], c[numeratorKey], c[denominatorKey])
+  return points === null || points === undefined || points === false ? '' : t('common.kpiCompare.points', { points: formatPoints(points) })
+}
+
 async function loadKpiSummary() {
   try {
-    const response = await fetch(withScope('/api/reports/kpi-summary', scope.value))
+    errors.value.kpiSummary = null
+    const response = await fetch(withScope(withCompare('/api/reports/kpi-summary', compare.value), scope.value))
     if (!response.ok) throw new Error(t('common.requestFailed', { status: response.status }))
     kpiSummary.value = await response.json()
   } catch (err) {
@@ -246,19 +272,24 @@ onMounted(load)
 
       <section>
         <h2>{{ t('pages.dashboard.kpiTitle') }}</h2>
+        <KpiCompareSelect v-model="compare" />
         <p v-if="errors.kpiSummary" role="alert">{{ errors.kpiSummary }}</p>
         <div v-else-if="kpiSummary" class="stage-funnel-layout">
           <table>
             <thead>
-              <tr><th>{{ t('pages.dashboard.kpi') }}</th><th>{{ t('pages.dashboard.percentage') }}</th></tr>
+              <tr>
+                <th>{{ t('pages.dashboard.kpi') }}</th><th>{{ t('pages.dashboard.percentage') }}</th>
+                <th v-if="kpiComparison">{{ t('common.kpiCompare.change', { date: formatSnapshotDate(kpiComparison.snapshotDate) }) }}</th>
+              </tr>
             </thead>
             <tbody>
               <!-- D-438: untracked accounts have no Application, Safe or owner, so this row is left out when filtered. -->
-              <tr v-if="isScopeEmpty(scope)"><td>{{ t('pages.dashboard.kpiTracked') }}</td><td>{{ kpiSummary.discoveredAccounts ? formatPercent(kpiSummary.totalAccounts / kpiSummary.discoveredAccounts) : t('pages.dashboard.notApplicable') }}</td></tr>
-              <tr><td>{{ t('pages.dashboard.kpiInScope') }}</td><td>{{ kpiSummary.totalAccounts ? formatPercent(kpiSummary.inScopeAccounts / kpiSummary.totalAccounts) : t('pages.dashboard.notApplicable') }}</td></tr>
-              <tr><td>{{ t('pages.dashboard.kpiOnboarded') }}</td><td>{{ kpiSummary.inScopeAccounts ? formatPercent(kpiSummary.onboardedAccounts / kpiSummary.inScopeAccounts) : t('pages.dashboard.notApplicable') }}</td></tr>
-              <tr><td>{{ t('pages.dashboard.kpiManaged') }}</td><td>{{ kpiSummary.onboardedAccounts ? formatPercent(kpiSummary.managedAccounts / kpiSummary.onboardedAccounts) : t('pages.dashboard.notApplicable') }}</td></tr>
-              <tr><td>{{ t('pages.dashboard.kpiCompliant') }}</td><td>{{ kpiSummary.managedAccounts ? formatPercent(kpiSummary.compliantAccounts / kpiSummary.managedAccounts) : t('pages.dashboard.notApplicable') }}</td></tr>
+              <tr v-if="isScopeEmpty(scope)"><td>{{ t('pages.dashboard.kpiTracked') }}</td><td>{{ kpiSummary.discoveredAccounts ? formatPercent(kpiSummary.totalAccounts / kpiSummary.discoveredAccounts) : t('pages.dashboard.notApplicable') }}</td><td v-if="kpiComparison"></td></tr>
+              <tr v-for="[labelKey, numeratorKey, denominatorKey] in kpiRatios" :key="labelKey">
+                <td>{{ kpiLabel(labelKey) }}</td>
+                <td>{{ kpiSummary[denominatorKey] ? formatPercent(kpiSummary[numeratorKey] / kpiSummary[denominatorKey]) : t('pages.dashboard.notApplicable') }}</td>
+                <td v-if="kpiComparison">{{ kpiChange(numeratorKey, denominatorKey) }}</td>
+              </tr>
             </tbody>
           </table>
           <div v-if="kpiPieSlices.length > 0" class="pie-with-legend">
@@ -272,7 +303,8 @@ onMounted(load)
             </ul>
           </div>
         </div>
-        <p><router-link :to="withFilters('reports-kpi-summary')">{{ t('pages.dashboard.viewKpiSummary') }}</router-link></p>
+        <p v-if="kpiSummary && !kpiComparison && compareDays(compare) > 0"><small>{{ t('common.kpiCompare.none', { days: compareDays(compare) }) }}</small></p>
+        <p><router-link :to="withFilters('reports-kpi-summary', compare === COMPARE_DEFAULT ? {} : { compare })">{{ t('pages.dashboard.viewKpiSummary') }}</router-link></p>
       </section>
 
       </div>

@@ -12,6 +12,17 @@
     "clear": "Clear filters",
     "loadFailed": "Couldn't load the filter choices: {error}"
   },
+  "kpiCompare": {
+    "label": "Compare with:",
+    "days7": "7 days earlier",
+    "days30": "30 days earlier",
+    "off": "No comparison",
+    "change": "Change since {date}",
+    "points": "{points} pts",
+    "countAndPoints": "{count} ({points} pts)",
+    "none": "No nightly snapshot from {days} days ago or earlier yet, so there is nothing to compare with.",
+    "note": "Compared with the nightly snapshot of {date}, counting the accounts in today's Applications, business units, Safes and owners."
+  },
   "directoryOwner": {
     "findLabel": "Find {field} in the directory",
     "findPlaceholder": "Find in the directory: name, account name or email",

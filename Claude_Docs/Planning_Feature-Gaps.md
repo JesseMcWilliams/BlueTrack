@@ -49,7 +49,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 11 | 20 | Monitoring: status-only health endpoint, backup results | 13 | **Done** (D-434) |
 | 12 | 19 | A schedule per data feed | | **Done** (D-435) |
 | 13 | 4 | Owners from the directory | | **Done** (D-436, D-437) |
-| 14 | 16 | Dashboard and KPI filters, period comparison | 3 (scope) | 14a **Done** (D-438); 14b next |
+| 14 | 16 | Dashboard and KPI filters, period comparison | 3 (scope) | **Done** (D-438, D-439) |
 | 15 | 18 | Saved views and column chooser | | |
 | 16 | 9 | One record's change history | | |
 | 17 | 7 | Program goals and forecast | 16 | |
@@ -170,7 +170,7 @@ Scoping applies everywhere data is read: lists, reports, exports, the dashboard,
 Filters on the dashboard and KPI Summary: Application, business unit, Safe, tag, owner. KPI breakdown by Application or business unit. Comparison with 7 or 30 days earlier, from `fact_account_progress_history`. The Accounts list gets Application and business unit filters.
 
 **The user's answers (2026-12-22):** no tag filter; owner as text, as on Accounts; several values per filter; every figure follows the filters and a figure opens its list with them; kept in the page address only; the comparison on the Dashboard and KPI Summary, 7 days by default (30 or off), counting the past with today's Application and Safe membership (as Trends, D-221); the breakdown on KPI Summary, with export. Built in two parts.
-**14a built (D-438, 2026-12-22):** the filters on the Dashboard, KPI Summary, Stage/Status Summary, Overdue/At-Risk and both exception worklists, and the Application, business unit and several-Safe filters on Accounts. **14b next:** the 7/30-day comparison and the KPI breakdown by Application or business unit.
+**14a built (D-438, 2026-12-22):** the filters on the Dashboard, KPI Summary, Stage/Status Summary, Overdue/At-Risk and both exception worklists, and the Application, business unit and several-Safe filters on Accounts. **14b built (D-439, 2026-12-22):** the 7/30-day comparison on the Dashboard and KPI Summary, and the KPI breakdown by Application or business unit with export.
 
 ### 18. Saved views and column chooser (step 15)
 Per user, per list: save the current filters, sort and columns under a name; optionally share a view with everyone; choose and order columns, remembered per user. Stored server-side.
