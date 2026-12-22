@@ -121,7 +121,9 @@ async function save() {
       scheduledBackupTime: config.value.scheduledBackupTime || '',
       siteUrl: (config.value.siteUrl ?? '').trim(),
       // D-427: blank = no reminders ('').
-      exceptionReminderDays: (config.value.exceptionReminderDays ?? '').trim()
+      exceptionReminderDays: (config.value.exceptionReminderDays ?? '').trim(),
+      // D-444: blank = only the subscriber's own address ('').
+      scheduledReportRecipientDomains: (config.value.scheduledReportRecipientDomains ?? '').trim()
     })
   })
   if (!response.ok) {
@@ -137,6 +139,7 @@ async function save() {
     const stored = await refreshed.json()
     config.value.siteUrl = stored.siteUrl
     config.value.exceptionReminderDays = stored.exceptionReminderDays   // D-427: stored as "30,7,1"
+    config.value.scheduledReportRecipientDomains = stored.scheduledReportRecipientDomains   // D-444: stored as "a.com, b.org"
   }
 }
 </script>
@@ -258,6 +261,14 @@ async function save() {
       <p>
         <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.exportMaxRowsLabel') }}</span> <input v-model.number="config.exportMaxRows" type="number" min="1" max="1000000" required /></label>
         <small>{{ t('admin.globalApplicationConfiguration.exportMaxRowsHint') }}</small>
+      </p>
+      <p>
+        <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.scheduledReportDomainsLabel') }}</span> <input v-model="config.scheduledReportRecipientDomains" name="scheduledReportRecipientDomains" maxlength="1000" /></label>
+        <small>{{ t('admin.globalApplicationConfiguration.scheduledReportDomainsHint') }}</small>
+      </p>
+      <p>
+        <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.scheduledReportMaxMbLabel') }}</span> <input v-model.number="config.scheduledReportMaxAttachmentMb" name="scheduledReportMaxAttachmentMb" type="number" min="1" max="50" required /></label>
+        <small>{{ t('admin.globalApplicationConfiguration.scheduledReportMaxMbHint') }}</small>
       </p>
       <p>
         <label class="field-label"><span class="field-label-text">{{ t('admin.globalApplicationConfiguration.apiKeyLifetimeLabel') }}</span> <input v-model.number="config.apiKeyDefaultLifetimeDays" type="number" min="1" max="365" required /></label>

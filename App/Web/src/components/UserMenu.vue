@@ -9,6 +9,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useRightsStore } from '../stores/rights'
+import { canOpen } from '../router/routePermissions'
 import { useSignOut } from '../composables/useSignOut'
 import AboutDialog from './AboutDialog.vue'
 import { useI18n } from 'vue-i18n'
@@ -36,6 +37,8 @@ function closeAbout() {
 }
 
 const label = computed(() => rights.displayName || t('shell.userMenu.account'))
+// D-444: their own scheduled reports; an administrator also sees everyone's there.
+const canSeeScheduledReports = computed(() => canOpen(rights, 'scheduled-reports'))
 
 function close({ focusButton = false } = {}) {
   open.value = false
@@ -83,6 +86,7 @@ async function signOut() {
     </button>
     <ul v-show="open" id="user-menu-list" class="user-menu__list">
       <li><router-link :to="{ name: 'my-profile' }">{{ t('shell.userMenu.profile') }}</router-link></li>
+      <li v-if="canSeeScheduledReports"><router-link :to="{ name: 'scheduled-reports' }">{{ t('shell.userMenu.scheduledReports') }}</router-link></li>
       <li><button type="button" @click="openAbout">{{ t('shell.userMenu.about') }}</button></li>
       <li><button type="button" :disabled="signingOut" @click="signOut">{{ signingOut ? t('shell.userMenu.signingOut') : t('shell.userMenu.signOut') }}</button></li>
     </ul>

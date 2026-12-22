@@ -42,11 +42,19 @@ public sealed class SmtpNotificationSender(
         await SendAsync(config, credentialRepository.ResolveForUseAsync, toAddresses, subject, body, htmlBody);
     }
 
+    /// <summary>D-444: with files attached.</summary>
+    public async Task SendAsync(IReadOnlyList<string> toAddresses, string subject, string body, string? htmlBody, IReadOnlyList<EmailAttachment> attachments)
+    {
+        var config = await repository.GetConfigForSendingAsync();
+        await SendAsync(config, credentialRepository.ResolveForUseAsync, toAddresses, subject, body, htmlBody, attachments);
+    }
+
     /// <summary>The send itself, given the settings and how to resolve a credential (tests pass their own).</summary>
     public async Task SendAsync(
         NotificationConfig config,
         Func<int, Task<(string? Username, string Password)>> resolveCredential,
-        IReadOnlyList<string> toAddresses, string subject, string body, string? htmlBody = null)
+        IReadOnlyList<string> toAddresses, string subject, string body, string? htmlBody = null,
+        IReadOnlyList<EmailAttachment>? attachments = null)
     {
         if (string.IsNullOrWhiteSpace(config.SmtpHost) || string.IsNullOrWhiteSpace(config.FromAddress))
         {
@@ -61,9 +69,22 @@ public sealed class SmtpNotificationSender(
         }
         message.Subject = subject;
         // D-222: HTML with a plain-text alternative (multipart/alternative) when the caller has one.
-        message.Body = htmlBody is null
-            ? new TextPart("plain") { Text = body }
-            : new BodyBuilder { TextBody = body, HtmlBody = htmlBody }.ToMessageBody();
+        if (attachments is { Count: > 0 })
+        {
+            // D-444: multipart/mixed, the text (and HTML) first, then each file.
+            var builder = new BodyBuilder { TextBody = body, HtmlBody = htmlBody };
+            foreach (var attachment in attachments)
+            {
+                builder.Attachments.Add(attachment.FileName, attachment.Content, ContentType.Parse(attachment.ContentType));
+            }
+            message.Body = builder.ToMessageBody();
+        }
+        else
+        {
+            message.Body = htmlBody is null
+                ? new TextPart("plain") { Text = body }
+                : new BodyBuilder { TextBody = body, HtmlBody = htmlBody }.ToMessageBody();
+        }
 
         // Resolved before connecting, so a bad key or token endpoint is reported without touching the SMTP server.
         string? oauthSecret = null;

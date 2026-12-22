@@ -29,7 +29,7 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
                    ac.DeletedAccountRetentionDays, ac.HistoryRetentionDays, ac.RunLogRetentionDays,
                    ac.SafeDecomMode, ac.SafeDecomValue, ac.AccountDecomMode, ac.AccountDecomValue,
                    ac.SafeIgnoreMode, ac.SafeIgnoreValue, dbo.fn_RegexSupported() AS RegexSupported,
-                   ac.SiteUrl, ac.FormatCulture
+                   ac.SiteUrl, ac.FormatCulture, ac.ScheduledReportMaxAttachmentMb, ac.ScheduledReportRecipientDomains
             FROM web.app_config ac
             CROSS JOIN web.audit_config auc
             """;
@@ -127,6 +127,10 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
                 BusinessDays = COALESCE(@BusinessDays, BusinessDays),
                 BulkEditMaxAccounts = COALESCE(@BulkEditMaxAccounts, BulkEditMaxAccounts),
                 ExportMaxRows = COALESCE(@ExportMaxRows, ExportMaxRows),   -- D-220
+                ScheduledReportMaxAttachmentMb = COALESCE(@ScheduledReportMaxAttachmentMb, ScheduledReportMaxAttachmentMb),   -- D-444
+                ScheduledReportRecipientDomains = CASE WHEN @ScheduledReportRecipientDomains IS NULL THEN ScheduledReportRecipientDomains
+                                                       WHEN @ScheduledReportRecipientDomains = '' THEN NULL
+                                                       ELSE @ScheduledReportRecipientDomains END,
                 ApiKeyDefaultLifetimeDays = COALESCE(@ApiKeyDefaultLifetimeDays, ApiKeyDefaultLifetimeDays),   -- D-243
                 ApiRateLimitPerMinute = COALESCE(@ApiRateLimitPerMinute, ApiRateLimitPerMinute),   -- D-243
                 ApiKeyReminderLeadDays = COALESCE(@ApiKeyReminderLeadDays, ApiKeyReminderLeadDays),   -- D-243
@@ -170,6 +174,8 @@ public sealed class AppConfigRepository(IDbConnectionFactory connectionFactory)
             request.BusinessDays,
             request.BulkEditMaxAccounts,
             request.ExportMaxRows,
+            request.ScheduledReportMaxAttachmentMb,
+            request.ScheduledReportRecipientDomains,
             request.ApiKeyDefaultLifetimeDays,
             request.ApiRateLimitPerMinute,
             request.ApiKeyReminderLeadDays,

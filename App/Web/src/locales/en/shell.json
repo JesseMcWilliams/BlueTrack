@@ -128,7 +128,9 @@
     "safes": "Safes",
     "adminNotificationRecipientEdit": "Edit Recipient",
     "adminNotificationWebhookCreate": "Add Webhook",
-    "adminNotificationWebhookEdit": "Edit Webhook"
+    "adminNotificationWebhookEdit": "Edit Webhook",
+    "scheduledReports": "Scheduled Reports",
+    "scheduledReportEdit": "Edit Scheduled Report"
   },
   "userMenu": {
     "account": "Account",
@@ -136,7 +138,8 @@
     "about": "About",
     "signingOut": "Signing out...",
     "signOut": "Sign out",
-    "signOutFailed": "Sign out failed: {status}"
+    "signOutFailed": "Sign out failed: {status}",
+    "scheduledReports": "Scheduled Reports"
   },
   "about": {
     "title": "About BlueTrack",
@@ -286,5 +289,36 @@
     "add": "Add",
     "tooLong": "A tag can be at most {max} characters.",
     "tooMany": "At most {max} tags."
+  },
+  "scheduleReport": {
+    "button": "Schedule...",
+    "formLabel": "Schedule this report",
+    "intro": "Email {report} on a schedule, with the filters and sort it has now. Each run is built with your permissions and Safes as of your latest use of BlueTrack.",
+    "defaultTitle": "Report",
+    "name": "Name:",
+    "format": "Format:",
+    "formatExcel": "Excel",
+    "formatCsv": "CSV",
+    "frequency": "Send:",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "dayOfWeek": "On:",
+    "dayOfMonth": "On day:",
+    "lastDay": "Last day of the month",
+    "time": "At:",
+    "timeHint": "Times are the BlueTrack server's local time.",
+    "recipients": "Recipients:",
+    "recipientsHintDomains": "Email addresses, separated by commas or semicolons, up to {max}, at {domains}.",
+    "recipientsHintDomainsOwn": "Email addresses, separated by commas or semicolons, up to {max}, at {domains}, or your own ({email}).",
+    "recipientsHintOwn": "Only your own address ({email}) until an administrator lists the email domains scheduled reports may go to.",
+    "recipientsHintNone": "Scheduled reports can go only to your own address, and BlueTrack doesn't know it: ask an administrator to list the allowed email domains on Global Application Configuration.",
+    "save": "Schedule",
+    "saving": "Scheduling...",
+    "saved": "Scheduled. Change, pause or delete it on",
+    "describeDaily": "Daily at {time}",
+    "describeWeekly": "{day}s at {time}",
+    "describeMonthly": "Monthly on day {day} at {time}",
+    "describeMonthlyLast": "Monthly on the last day at {time}"
   }
 }

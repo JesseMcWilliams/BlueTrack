@@ -43,6 +43,7 @@ public static class Permissions
     public const string RequestExceptions = "RequestExceptions";   // D-426
     public const string ShareViews = "ShareViews";   // D-440
     public const string ManageGoals = "ManageGoals";   // D-443
+    public const string ScheduleReports = "ScheduleReports";   // D-444
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -53,6 +54,6 @@ public static class Permissions
         ManageNotifications, ManageCredentials, TriggerBackup,
         ManageTargets, ManageAccessGroups, ViewRiskReport, ManageRiskScoreBands, ViewRiskExceptionSodReport,
         ViewDiscoveredAccounts, ManageDiscoveredAccounts, ManageDataSources, DeleteAccounts, ManageApiKeys, ManageProgressRules,
-        ManageSafeAccessPolicies, ReviewAccountCompliance, ViewDnaSensitiveColumns, RequestExceptions, ShareViews, ManageGoals
+        ManageSafeAccessPolicies, ReviewAccountCompliance, ViewDnaSensitiveColumns, RequestExceptions, ShareViews, ManageGoals, ScheduleReports
     ];
 }

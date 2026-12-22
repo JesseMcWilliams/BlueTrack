@@ -81,6 +81,12 @@ public sealed class GlobalApplicationConfig
     /// <summary>D-220: the most rows one report export (CSV or Excel) may hold.</summary>
     public int ExportMaxRows { get; init; }
 
+    /// <summary>D-444: the largest scheduled report attached to its email, in MB (1 to 50); bigger ones are sent as a link.</summary>
+    public int ScheduledReportMaxAttachmentMb { get; init; }
+
+    /// <summary>D-444: the email domains a scheduled report may go to ("a.com, b.org"); null = only the subscriber's own address.</summary>
+    public string? ScheduledReportRecipientDomains { get; init; }
+
     /// <summary>D-243: the expiry given to a new API key, in days (1 to 365).</summary>
     public int ApiKeyDefaultLifetimeDays { get; init; }
 
@@ -180,6 +186,12 @@ public sealed class SaveGlobalApplicationConfigRequest
 
     /// <summary>D-220: null = unchanged.</summary>
     public int? ExportMaxRows { get; init; }
+
+    /// <summary>D-444: null = unchanged.</summary>
+    public int? ScheduledReportMaxAttachmentMb { get; init; }
+
+    /// <summary>D-444: null = unchanged; "" = none. Settable: the controller saves the cleaned list.</summary>
+    public string? ScheduledReportRecipientDomains { get; set; }
 
     /// <summary>D-243: null = unchanged.</summary>
     public int? ApiKeyDefaultLifetimeDays { get; init; }

@@ -16,6 +16,12 @@ public sealed class CurrentUserResolver(
 {
     public async Task<AppUser?> ResolveAsync(ClaimsPrincipal principal)
     {
+        // D-444: a scheduled report's run is its subscriber, who isn't signing in: LastLogin stays as it was.
+        if (BlueTrack.Api.ScheduledReports.ScheduledRunMiddleware.ScheduledUserKey(principal) is { } scheduledUserKey)
+        {
+            return await appUserRepository.GetByKeyAsync(scheduledUserKey);
+        }
+
         var externalIdentifier = ExternalIdentifierReader.Resolve(principal);
         if (string.IsNullOrEmpty(externalIdentifier))
         {

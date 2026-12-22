@@ -75,6 +75,8 @@ const OTHER = {
   'reports-goals': 'ViewDashboard',   // D-443
   'goal-create': 'ManageGoals',
   'goal-edit': 'ManageGoals',
+  'scheduled-reports': ['ScheduleReports', 'ManageApplicationConfiguration'],   // D-444
+  'scheduled-report-edit': 'ScheduleReports',
   'reports-unresolved-entitlement-members': 'ViewDashboard'
 }
 
