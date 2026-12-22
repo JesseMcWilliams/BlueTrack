@@ -133,6 +133,10 @@ public class SafeScopingTests : IClassFixture<BlueTrackWebApplicationFactory>, I
 
         Assert.Equal(HttpStatusCode.NotFound, (await analyst.GetAsync($"/api/account-progress/{await AccountKeyInAsync(OtherSafe)}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await analyst.GetAsync($"/api/account-progress/{await AccountKeyInAsync(PendingSafe)}")).StatusCode);
+
+        // D-442: and for its History.
+        Assert.Equal(HttpStatusCode.NotFound, (await analyst.GetAsync($"/api/history/account/{await AccountKeyInAsync(OtherSafe)}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await analyst.GetAsync($"/api/history/account/{await AccountKeyInAsync(PendingSafe)}")).StatusCode);
     }
 
     [Fact]

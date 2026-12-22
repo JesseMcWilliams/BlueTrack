@@ -424,6 +424,7 @@
     "eventTypePlaceholder": "e.g. FieldEdit",
     "entityLabel": "Entity:",
     "entityPlaceholder": "e.g. risk_exception",
+    "entityKeyLabel": "Record key:",
     "fromLabel": "From:",
     "toLabel": "To:",
     "filter": "Filter",

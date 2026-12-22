@@ -4,6 +4,7 @@
 // (enforced server-side; this form just surfaces whatever error comes back).
 import RecordPager from '../components/RecordPager.vue'
 import RecordLink from '../components/RecordLink.vue'
+import RecordHistory from '../components/RecordHistory.vue'
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useListStateStore } from '../stores/listState'
@@ -855,6 +856,7 @@ onUnmounted(releaseLock)
           </ul>
         </details>
       </section>
+      <RecordHistory kind="account" :record-key="accountKey" />
     </template>
   </div>
 </template>

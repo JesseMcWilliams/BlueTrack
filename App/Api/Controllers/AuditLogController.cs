@@ -31,11 +31,12 @@ public sealed class AuditLogController(AuditRepository repository, ReportExportS
         return Ok(result);
     }
 
-    /// <summary>D-124 Phase 3: page/pageSize add server-side paging; X-Filtered-Count carries how many rows match the current filter, ignoring paging.</summary>
+    /// <summary>D-124 Phase 3: page/pageSize add server-side paging (D-442: entityKey narrows to one record, with entityName); X-Filtered-Count carries how many rows match the current filter, ignoring paging.</summary>
     [HttpGet]
     public async Task<IActionResult> GetEvents(
         [FromQuery] string? eventType = null,
         [FromQuery] string? entityName = null,
+        [FromQuery] string? entityKey = null,
         [FromQuery] int? performedByUserKey = null,
         [FromQuery] DateTime? fromDate = null,
         [FromQuery] DateTime? toDate = null,
@@ -44,9 +45,9 @@ public sealed class AuditLogController(AuditRepository repository, ReportExportS
         [FromQuery] int? pageSize = null)
     {
         var sortBy = SortParser.Parse(sort);
-        var results = await repository.GetEventsAsync(eventType, entityName, performedByUserKey, fromDate, toDate, sortBy, page, pageSize);
+        var results = await repository.GetEventsAsync(eventType, entityName, performedByUserKey, fromDate, toDate, sortBy, page, pageSize, entityKey);
         Response.Headers["X-Total-Count"] = (await repository.GetTotalCountAsync()).ToString();
-        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(eventType, entityName, performedByUserKey, fromDate, toDate)).ToString();
+        Response.Headers["X-Filtered-Count"] = (await repository.GetFilteredCountAsync(eventType, entityName, performedByUserKey, fromDate, toDate, entityKey)).ToString();
         return Ok(results);
     }
 
@@ -68,6 +69,7 @@ public sealed class AuditLogController(AuditRepository repository, ReportExportS
         [FromQuery] string? format,
         [FromQuery] string? eventType = null,
         [FromQuery] string? entityName = null,
+        [FromQuery] string? entityKey = null,
         [FromQuery] int? performedByUserKey = null,
         [FromQuery] DateTime? fromDate = null,
         [FromQuery] DateTime? toDate = null,
@@ -77,15 +79,16 @@ public sealed class AuditLogController(AuditRepository repository, ReportExportS
         {
             ["eventType"] = eventType,
             ["entityName"] = entityName,
+            ["entityKey"] = entityKey,
             ["performedByUserKey"] = performedByUserKey?.ToString(CultureInfo.InvariantCulture),
             ["fromDate"] = fromDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ["toDate"] = toDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ["sort"] = sort
         };
         return await exportService.ExportAsync(this, ReportExports.AuditLog, format, parameters,
-            await repository.GetFilteredCountAsync(eventType, entityName, performedByUserKey, fromDate, toDate),
+            await repository.GetFilteredCountAsync(eventType, entityName, performedByUserKey, fromDate, toDate, entityKey),
             async limit => ReportTable.From(ReportExports.AuditLogColumns,
-                await repository.GetExportRowsAsync(eventType, entityName, performedByUserKey, fromDate, toDate, SortParser.Parse(sort), limit)));
+                await repository.GetExportRowsAsync(eventType, entityName, performedByUserKey, fromDate, toDate, SortParser.Parse(sort), limit, entityKey)));
     }
 
     [HttpGet("{auditEventKey:long}/field-changes")]

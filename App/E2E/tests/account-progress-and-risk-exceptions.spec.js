@@ -408,3 +408,25 @@ test.describe('Bulk actions on Risk Exceptions (D-190)', () => {
     await expect(page.getByText('2 revoked, 0 skipped.')).toBeVisible()
   })
 })
+
+// D-442: a record's History is closed until it's opened, then lists the changes (the Approver's owner edit above, at
+// least) with who made them, and links an Audit Log reader to the record's own events.
+test.describe('Record history', () => {
+  test('Admin opens the History of an account and follows it to the Audit Log', async ({ page }) => {
+    await signInAs(page, 'TestUser.Admin')
+    const accountKey = await getTestAccountKey(page, 'TestAccount03')
+    await page.goto(`/accounts/${accountKey}`)
+
+    const history = page.locator('details.record-history')
+    await expect(history).toBeVisible()
+    await expect(history.locator('table')).toHaveCount(0)
+    await history.locator('summary').click()
+    await expect(history.getByText('Changes to this record and its parts, newest first.')).toBeVisible()
+    await expect(history.locator('table.record-history-table, :text("No changes recorded.")').first()).toBeVisible()
+
+    await history.getByRole('link', { name: 'Open in the Audit Log' }).click()
+    await expect(page).toHaveURL(new RegExp(`/admin/audit-log\\?.*entityKey=${accountKey}`))
+    await expect(page.locator('input.entity-key-filter')).toHaveValue(String(accountKey))
+    await page.request.delete(`/api/account-progress/${accountKey}/lock`)   // the page took the edit lock; give it back
+  })
+})

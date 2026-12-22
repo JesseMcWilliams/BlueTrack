@@ -14,6 +14,7 @@ import { flash, savedMessage } from '../../composables/useFlash'
 import { problemMessage } from '../../utils/problemText'
 import { useI18n } from 'vue-i18n'
 import DirectoryOwnerField from '../../components/DirectoryOwnerField.vue'
+import RecordHistory from '../../components/RecordHistory.vue'
 
 const { t } = useI18n()
 
@@ -102,5 +103,6 @@ function cancel() {
       <button type="submit" class="btn-primary" :disabled="saving">{{ t('common.save') }}</button>
       <button type="button" @click="cancel">{{ t('common.cancel') }}</button>
     </form>
+    <RecordHistory v-if="isEditMode && !loading && !loadError" kind="application" :record-key="applicationKey" />
   </div>
 </template>

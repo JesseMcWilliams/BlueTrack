@@ -28,6 +28,7 @@ public sealed class AuditRepository(IDbConnectionFactory connectionFactory)
         LEFT JOIN web.app_user au          ON au.UserKey = ae.PerformedByUserKey
         WHERE (@EventTypeName IS NULL OR aet.EventTypeName = @EventTypeName)
           AND (@EntityName IS NULL OR ae.EntityName = @EntityName)
+          AND (@EntityKey IS NULL OR ae.EntityKey = @EntityKey)
           AND (@PerformedByUserKey IS NULL OR ae.PerformedByUserKey = @PerformedByUserKey)
           AND (@FromDate IS NULL OR ae.OccurredAt >= @FromDate)
           AND (@ToDate IS NULL OR ae.OccurredAt < DATEADD(DAY, 1, @ToDate))
@@ -38,22 +39,23 @@ public sealed class AuditRepository(IDbConnectionFactory connectionFactory)
         string? eventTypeName, string? entityName, int? performedByUserKey, DateTime? fromDate, DateTime? toDate,
         IReadOnlyList<(string Field, bool Descending)>? sortBy = null,
         int? page = null,
-        int? pageSize = null)
+        int? pageSize = null,
+        string? entityKey = null)
     {
         var (normalizedPage, normalizedPageSize) = PagingParams.Normalize(page, pageSize);
         return QueryEventsAsync(eventTypeName, entityName, performedByUserKey, fromDate, toDate, sortBy,
-            PagingParams.Offset(normalizedPage, normalizedPageSize), normalizedPageSize);
+            PagingParams.Offset(normalizedPage, normalizedPageSize), normalizedPageSize, entityKey);
     }
 
     /// <summary>D-231: the export's rows -- the same filters and sort as the viewer, every page, at most maxRows.</summary>
     public Task<IReadOnlyList<AuditEventSummary>> GetExportRowsAsync(
         string? eventTypeName, string? entityName, int? performedByUserKey, DateTime? fromDate, DateTime? toDate,
-        IReadOnlyList<(string Field, bool Descending)>? sortBy, int maxRows) =>
-        QueryEventsAsync(eventTypeName, entityName, performedByUserKey, fromDate, toDate, sortBy, 0, maxRows);
+        IReadOnlyList<(string Field, bool Descending)>? sortBy, int maxRows, string? entityKey = null) =>
+        QueryEventsAsync(eventTypeName, entityName, performedByUserKey, fromDate, toDate, sortBy, 0, maxRows, entityKey);
 
     private async Task<IReadOnlyList<AuditEventSummary>> QueryEventsAsync(
         string? eventTypeName, string? entityName, int? performedByUserKey, DateTime? fromDate, DateTime? toDate,
-        IReadOnlyList<(string Field, bool Descending)>? sortBy, int offset, int fetch)
+        IReadOnlyList<(string Field, bool Descending)>? sortBy, int offset, int fetch, string? entityKey)
     {
         using var connection = connectionFactory.Create();
 
@@ -77,6 +79,7 @@ public sealed class AuditRepository(IDbConnectionFactory connectionFactory)
         {
             EventTypeName = eventTypeName,
             EntityName = entityName,
+            EntityKey = string.IsNullOrWhiteSpace(entityKey) ? null : entityKey.Trim(),
             PerformedByUserKey = performedByUserKey,
             FromDate = fromDate,
             ToDate = toDate,
@@ -118,7 +121,7 @@ public sealed class AuditRepository(IDbConnectionFactory connectionFactory)
     }
 
     /// <summary>D-124 Phase 3: how many rows match the current filter (ignoring paging) -- backs the new X-Filtered-Count header, distinct from GetTotalCountAsync's unfiltered grand total.</summary>
-    public async Task<int> GetFilteredCountAsync(string? eventTypeName, string? entityName, int? performedByUserKey, DateTime? fromDate, DateTime? toDate)
+    public async Task<int> GetFilteredCountAsync(string? eventTypeName, string? entityName, int? performedByUserKey, DateTime? fromDate, DateTime? toDate, string? entityKey = null)
     {
         using var connection = connectionFactory.Create();
         var sql = $"SELECT COUNT(*) {FilterFromSql}";
@@ -126,6 +129,7 @@ public sealed class AuditRepository(IDbConnectionFactory connectionFactory)
         {
             EventTypeName = eventTypeName,
             EntityName = entityName,
+            EntityKey = string.IsNullOrWhiteSpace(entityKey) ? null : entityKey.Trim(),
             PerformedByUserKey = performedByUserKey,
             FromDate = fromDate,
             ToDate = toDate

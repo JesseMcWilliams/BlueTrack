@@ -51,7 +51,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 13 | 4 | Owners from the directory | | **Done** (D-436, D-437) |
 | 14 | 16 | Dashboard and KPI filters, period comparison | 3 (scope) | **Done** (D-438, D-439) |
 | 15 | 18 | Saved views and column chooser | | **Done** (D-440, D-441) |
-| 16 | 9 | One record's change history | | |
+| 16 | 9 | One record's change history | | **Done** (D-442) |
 | 17 | 7 | Program goals and forecast | 16 | |
 | 18 | 5 | Scheduled report delivery | 18, 12 | |
 | 19 | 11 | What each source discovered; Privilege Cloud Direct and PSM; Bulk Onboarding | a Privilege Cloud lab tenant; the customer's answer | |
@@ -180,6 +180,9 @@ Per user, per list: save the current filters, sort and columns under a name; opt
 
 ### 9. One record's change history (step 16)
 The Audit Log filters by record (entity and key). A **History** tab on Account, Target, Access Group, Exception, Application and Safe pages lists who changed what, with before and after values, from the audit log.
+
+**The user's answers (2026-12-22):** whoever may open the record sees its History, who changed it included, within their data scope; the record and its direct parts (an account's risk score, deletion, links and risk exceptions; a Safe's Application and access reviews; an Application's Safes and exceptions); an account's also shows the nightly snapshot's stage, status and risk level changes, with no person; a collapsed section that loads the 50 newest when opened, with Show more.
+**Built (D-442, 2026-12-22).**
 
 ### 7. Program goals and forecast (step 17)
 Goals: a target share of accounts at a stage or status by a date, overall or per Application or business unit. Trends shows the goal line, the actual, the pace (over the last N weeks) and the projected completion date; the dashboard shows each goal as on track or at risk.

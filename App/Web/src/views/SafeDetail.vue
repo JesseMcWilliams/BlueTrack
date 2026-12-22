@@ -4,6 +4,7 @@
 // accounts, with a link to all of them on Accounts (the list's own query, filtered by Safe).
 import RecordPager from '../components/RecordPager.vue'
 import RecordLink from '../components/RecordLink.vue'
+import RecordHistory from '../components/RecordHistory.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRightsStore } from '../stores/rights'
@@ -111,6 +112,7 @@ watch(() => props.safeKey, load, { immediate: true })
           </p>
         </template>
       </section>
+      <RecordHistory kind="safe" :record-key="safeKey" />
     </template>
   </div>
 </template>
