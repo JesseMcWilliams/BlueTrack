@@ -34,5 +34,26 @@ test.describe('Saved views (D-440)', () => {
         await page.request.delete(`/api/saved-views/${view.savedViewKey}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
       }
     }
+  })
+
+  // D-441: the column chooser, kept across a reload.
+  test('Viewer hides and moves a column on Safes, and the choice stays after a reload', async ({ page }) => {
+    await signInAs(page, 'TestUser.Viewer')
+    const headers = page.locator('table thead th')
+    try {
+      await page.goto('/safes')
+      await page.getByText('Columns', { exact: true }).click()
+      await page.getByRole('checkbox', { name: 'Source', exact: true }).uncheck()
+      await expect(headers.filter({ hasText: /^Source/ })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Move Members up' }).click()
+
+      await page.reload()
+      await expect(page.getByRole('columnheader', { name: 'Members' })).toBeVisible()
+      await expect(headers.filter({ hasText: /^Source/ })).toHaveCount(0)
+      const names = (await headers.allTextContents()).map(text => text.replace(/[▲▼]\d?/g, '').trim())
+      expect(names.indexOf('Members')).toBeLessThan(names.indexOf('CPM'))
+    } finally {
+      await page.request.delete('/api/me/preferences/Columns.safes', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    }
   })
 })

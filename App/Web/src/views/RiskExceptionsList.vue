@@ -21,6 +21,8 @@ import BulkFieldEditor from '../components/BulkFieldEditor.vue'
 import BulkReasonForm from '../components/BulkReasonForm.vue'
 import BulkResultSummary from '../components/BulkResultSummary.vue'
 import SavedViews from '../components/SavedViews.vue'
+import ColumnChooser from '../components/ColumnChooser.vue'
+import { useListColumns } from '../composables/useListColumns'
 import { useListSelectionStore } from '../stores/listSelection'
 import { useBulkAction } from '../composables/useBulkAction'
 import { formatCount } from '../utils/formatCount'
@@ -66,6 +68,15 @@ const columns = [
   { field: 'reviewDate', labelKey: 'pages.riskExceptionsList.colReviewDate' },
   { field: 'statusName', labelKey: 'pages.riskExceptionsList.colStatus' }
 ]
+
+// D-441: the columns the user chose for this list (the first, the record's name, always shows first); exports keep every column.
+const listColumns = useListColumns('risk-exceptions', [
+  ...columns.map(c => ({ key: c.field, labelKey: c.labelKey, sortable: true })),
+  { key: 'approvals', labelKey: 'pages.riskExceptionsList.colApprovals', sortable: false },
+  { key: 'justification', labelKey: 'pages.riskExceptionsList.colJustification', sortable: false },
+  { key: 'source', labelKey: 'pages.riskExceptionsList.colSource', sortable: false },
+])
+const { visibleColumns } = listColumns
 
 function sortIndicator(field) {
   const idx = sortColumns.value.findIndex(s => s.field === field)
@@ -226,7 +237,8 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
       </template>
     </p>
     <!-- D-440: saved views of this list. -->
-    <SavedViews list="risk-exceptions" />
+    <SavedViews list="risk-exceptions" :columns="listColumns.visible.value" @apply-columns="listColumns.setColumns" />
+    <ColumnChooser :columns="listColumns" />
     <p class="filter-row">
       <label class="field-label"><span class="field-label-text">{{ t('pages.riskExceptionsList.status') }}</span>
         <select v-model="statusFilter">
@@ -280,38 +292,39 @@ watch([statusFilter, scopeTypeFilter, sortQueryParam], () => {
       <thead>
         <tr>
           <th v-if="canApprove && selection.enabled"><span class="visually-hidden">{{ t('pages.riskExceptionsList.selected') }}</span></th>
-          <th v-for="col in columns" :key="col.field" :aria-sort="ariaSortFor(col.field)">
-            <button type="button" @click="toggleSort(col.field, $event)">
-              {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.field) }}</span>
+          <!-- D-441: the columns the user chose, in their order (ColumnChooser). -->
+          <th v-for="col in visibleColumns" :key="col.key" :aria-sort="col.sortable ? ariaSortFor(col.key) : undefined">
+            <button v-if="col.sortable" type="button" @click="toggleSort(col.key, $event)">
+              {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.key) }}</span>
             </button>
+            <template v-else>{{ t(col.labelKey) }}</template>
           </th>
-          <th>{{ t('pages.riskExceptionsList.colApprovals') }}</th>
-          <th>{{ t('pages.riskExceptionsList.colJustification') }}</th>
-          <th>{{ t('pages.riskExceptionsList.colSource') }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="exception in exceptions" :key="exception.exceptionKey">
           <td v-if="canApprove && selection.enabled"><input type="checkbox" :checked="selection.isSelected(exception.exceptionKey)" :aria-label="t('pages.riskExceptionsList.selectRow', { id: exception.exceptionID })" @change="selection.toggle(exception.exceptionKey)" /></td>
-          <td><router-link :to="{ name: 'risk-exception-edit', params: { exceptionKey: exception.exceptionKey } }">{{ exception.exceptionID }}</router-link></td>
-          <td>
-            {{ exception.scopeType }}:
-            <!-- UI review W3-6: the account is one click away; D-424: so is the application, for those who may open it. -->
-            <router-link v-if="exception.accountKey" :to="{ name: 'account-progress-detail', params: { accountKey: exception.accountKey } }" @click.stop>{{ exception.scopeName }}</router-link>
-            <RecordLink v-else kind="application" :record-key="exception.applicationKey ?? null" :label="exception.scopeName" @click.stop />
-          </td>
-          <td>{{ exception.approvedByName }}</td>
-          <td>{{ formatDate(exception.approvalDate) }}</td>
-          <td>{{ formatDate(exception.reviewDate) }}</td>
-          <td>{{ exception.statusName }}</td>
-          <td>{{ exception.approvalsRequired > 0 ? t('pages.riskExceptionsList.approvalsValue', { count: exception.approvalCount, required: exception.approvalsRequired }) : '' }}</td>
-          <td>{{ exception.justification }}</td>
-          <td>
-            <template v-if="exception.sourceTool">
-              <a v-if="exception.sourceUrl" :href="exception.sourceUrl" target="_blank" rel="noopener noreferrer">{{ exception.sourceTool }} {{ exception.sourceExceptionId }}</a>
-              <template v-else>{{ exception.sourceTool }} {{ exception.sourceExceptionId }}</template>
-            </template>
-          </td>
+          <template v-for="col in visibleColumns" :key="col.key">
+            <td v-if="col.key === 'exceptionID'"><router-link :to="{ name: 'risk-exception-edit', params: { exceptionKey: exception.exceptionKey } }">{{ exception.exceptionID }}</router-link></td>
+            <td v-else-if="col.key === 'scopeName'">
+              {{ exception.scopeType }}:
+              <!-- UI review W3-6: the account is one click away; D-424: so is the application, for those who may open it. -->
+              <router-link v-if="exception.accountKey" :to="{ name: 'account-progress-detail', params: { accountKey: exception.accountKey } }" @click.stop>{{ exception.scopeName }}</router-link>
+              <RecordLink v-else kind="application" :record-key="exception.applicationKey ?? null" :label="exception.scopeName" @click.stop />
+            </td>
+            <td v-else-if="col.key === 'approvedByName'">{{ exception.approvedByName }}</td>
+            <td v-else-if="col.key === 'approvalDate'">{{ formatDate(exception.approvalDate) }}</td>
+            <td v-else-if="col.key === 'reviewDate'">{{ formatDate(exception.reviewDate) }}</td>
+            <td v-else-if="col.key === 'statusName'">{{ exception.statusName }}</td>
+            <td v-else-if="col.key === 'approvals'">{{ exception.approvalsRequired > 0 ? t('pages.riskExceptionsList.approvalsValue', { count: exception.approvalCount, required: exception.approvalsRequired }) : '' }}</td>
+            <td v-else-if="col.key === 'justification'">{{ exception.justification }}</td>
+            <td v-else-if="col.key === 'source'">
+              <template v-if="exception.sourceTool">
+                <a v-if="exception.sourceUrl" :href="exception.sourceUrl" target="_blank" rel="noopener noreferrer">{{ exception.sourceTool }} {{ exception.sourceExceptionId }}</a>
+                <template v-else>{{ exception.sourceTool }} {{ exception.sourceExceptionId }}</template>
+              </template>
+            </td>
+          </template>
         </tr>
       </tbody>
     </table>

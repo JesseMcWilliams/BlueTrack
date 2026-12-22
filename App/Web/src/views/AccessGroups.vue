@@ -48,6 +48,8 @@ import { formatDate } from '../utils/formatDate'
 import { useI18n } from 'vue-i18n'
 import EmptyListMessage from '../components/EmptyListMessage.vue'
 import SavedViews from '../components/SavedViews.vue'
+import ColumnChooser from '../components/ColumnChooser.vue'
+import { useListColumns } from '../composables/useListColumns'
 
 const { t } = useI18n()
 
@@ -93,6 +95,15 @@ const columns = [
   { field: 'baseRiskScore', labelKey: 'pages.accessGroups.colBaseRisk' },
   { field: 'computedRiskScore', labelKey: 'pages.accessGroups.colComputedRisk' }
 ]
+
+// D-441: the columns the user chose for this list (the first, the record's name, always shows first); exports keep every column.
+const listColumns = useListColumns('access-groups', [
+  ...columns.map(c => ({ key: c.field, labelKey: c.labelKey, sortable: true })),
+  { key: 'tags', labelKey: 'pages.accessGroups.colTags', sortable: false },
+  { key: 'sorAddress', labelKey: 'pages.accessGroups.colSorAddress', sortable: false },
+  { key: 'discoverySource', labelKey: 'pages.accessGroups.colDiscoverySource', sortable: false },
+])
+const { visibleColumns } = listColumns
 
 function sortIndicator(field) {
   const idx = sortColumns.value.findIndex(s => s.field === field)
@@ -307,7 +318,8 @@ async function remove(item) {
     <p v-if="error" role="alert">{{ error }}</p>
 
     <!-- D-440: saved views of this list. -->
-    <SavedViews list="access-groups" />
+    <SavedViews list="access-groups" :columns="listColumns.visible.value" @apply-columns="listColumns.setColumns" />
+    <ColumnChooser :columns="listColumns" />
     <p class="filter-row">
       <label class="field-label"><span class="field-label-text">{{ t('pages.accessGroups.scope') }}</span>
         <select v-model="scopeFilter">
@@ -349,29 +361,30 @@ async function remove(item) {
         <thead>
           <tr>
             <th v-if="selection.enabled"><span class="visually-hidden">{{ t('pages.accessGroups.selected') }}</span></th>
-            <th v-for="col in columns" :key="col.field" :aria-sort="ariaSortFor(col.field)">
-              <button type="button" @click="toggleSort(col.field, $event)">
-                {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.field) }}</span>
+            <!-- D-441: the columns the user chose, in their order (ColumnChooser). -->
+            <th v-for="col in visibleColumns" :key="col.key" :aria-sort="col.sortable ? ariaSortFor(col.key) : undefined">
+              <button v-if="col.sortable" type="button" @click="toggleSort(col.key, $event)">
+                {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.key) }}</span>
               </button>
+              <template v-else>{{ t(col.labelKey) }}</template>
             </th>
-            <th>{{ t('pages.accessGroups.colTags') }}</th>
-            <th>{{ t('pages.accessGroups.colSorAddress') }}</th>
-            <th>{{ t('pages.accessGroups.colDiscoverySource') }}</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="item in items" :key="item.accessGroupKey">
             <td v-if="selection.enabled"><input type="checkbox" :checked="selection.isSelected(item.accessGroupKey)" :aria-label="t('pages.accessGroups.selectRow', { name: item.groupName })" @change="selection.toggle(item.accessGroupKey)" /></td>
-            <td><router-link :to="{ name: 'access-group-edit', params: { accessGroupKey: item.accessGroupKey } }">{{ item.groupName }}</router-link></td>
-            <td>{{ item.groupIdentifier }}</td>
-            <td>{{ item.groupScope }}<span v-if="item.foundOnTargetName"> (<RecordLink kind="target" :record-key="item.foundOnTargetKey" :label="item.foundOnTargetName" />)</span></td>
-            <td>{{ item.sorTypeName ?? '—' }}</td>
-            <td>{{ formatCount(item.baseRiskScore) }}</td>
-            <td>{{ formatCount(item.computedRiskScore) || t('pages.accessGroups.notYetCalculated') }}<span v-if="item.isRiskScoreStale">{{ ' ' + t('pages.accessGroups.stale') }}</span></td>
-            <td>{{ (item.tags ?? []).join(', ') }}</td>
-            <td>{{ item.sorAddress ?? '—' }}</td>
-            <td>{{ item.discoverySource ?? '—' }}<span v-if="item.adMissingSince" class="ad-missing">{{ ' ' + t('pages.accessGroups.adMissing', { date: formatDate(item.adMissingSince) }) }}</span></td>
+            <template v-for="col in visibleColumns" :key="col.key">
+              <td v-if="col.key === 'groupName'"><router-link :to="{ name: 'access-group-edit', params: { accessGroupKey: item.accessGroupKey } }">{{ item.groupName }}</router-link></td>
+              <td v-else-if="col.key === 'groupIdentifier'">{{ item.groupIdentifier }}</td>
+              <td v-else-if="col.key === 'groupScope'">{{ item.groupScope }}<span v-if="item.foundOnTargetName"> (<RecordLink kind="target" :record-key="item.foundOnTargetKey" :label="item.foundOnTargetName" />)</span></td>
+              <td v-else-if="col.key === 'sorTypeName'">{{ item.sorTypeName ?? '—' }}</td>
+              <td v-else-if="col.key === 'baseRiskScore'">{{ formatCount(item.baseRiskScore) }}</td>
+              <td v-else-if="col.key === 'computedRiskScore'">{{ formatCount(item.computedRiskScore) || t('pages.accessGroups.notYetCalculated') }}<span v-if="item.isRiskScoreStale">{{ ' ' + t('pages.accessGroups.stale') }}</span></td>
+              <td v-else-if="col.key === 'tags'">{{ (item.tags ?? []).join(', ') }}</td>
+              <td v-else-if="col.key === 'sorAddress'">{{ item.sorAddress ?? '—' }}</td>
+              <td v-else-if="col.key === 'discoverySource'">{{ item.discoverySource ?? '—' }}<span v-if="item.adMissingSince" class="ad-missing">{{ ' ' + t('pages.accessGroups.adMissing', { date: formatDate(item.adMissingSince) }) }}</span></td>
+            </template>
             <td>
               <button @click="remove(item)" :aria-label="t('common.deleteNamed', { name: item.groupName })">{{ t('common.delete') }}</button>
             </td>

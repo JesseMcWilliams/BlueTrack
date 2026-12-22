@@ -14,8 +14,12 @@ import { viewQueryFromRoute, routeQueryFromView, sameViewQuery } from '../utils/
 
 const props = defineProps({
   // The list's key: accounts, safes, risk-exceptions, targets or access-groups.
-  list: { type: String, required: true }
+  list: { type: String, required: true },
+  // D-441: the columns the list shows now (keys in order); saved with a view, and a view's columns are applied by
+  // the apply-columns event.
+  columns: { type: Array, default: null }
 })
+const emit = defineEmits(['apply-columns'])
 
 const { t } = useI18n()
 const route = inject(routeLocationKey, null)
@@ -34,7 +38,8 @@ const currentQuery = computed(() => viewQueryFromRoute(route?.query))
 const matching = computed(() => views.value.find(v => sameViewQuery(v.query, currentQuery.value)) ?? null)
 const selectedKey = ref('')
 const selected = computed(() => views.value.find(v => String(v.savedViewKey) === selectedKey.value) ?? null)
-const changed = computed(() => selected.value !== null && !sameViewQuery(selected.value.query, currentQuery.value))
+const sameColumns = view => !view.columns || !props.columns || view.columns.join() === props.columns.join()
+const changed = computed(() => selected.value !== null && (!sameViewQuery(selected.value.query, currentQuery.value) || !sameColumns(selected.value)))
 
 const saving = ref(false)
 const newName = ref('')
@@ -66,6 +71,7 @@ function choose() {
   message.value = null
   error.value = null
   if (!selected.value || !router) return
+  if (selected.value.columns) emit('apply-columns', selected.value.columns)
   router.replace({ query: routeQueryFromView(selected.value.query) })
 }
 
@@ -84,7 +90,7 @@ async function saveNew() {
   const name = newName.value.trim()
   if (!name) return
   await run(async () => {
-    const view = await store.save(props.list, { name, query: currentQuery.value, isShared: canShare.value && newShared.value })
+    const view = await store.save(props.list, { name, query: currentQuery.value, columns: props.columns, isShared: canShare.value && newShared.value })
     selectedKey.value = String(view.savedViewKey)
     saving.value = false
     newName.value = ''
@@ -92,7 +98,7 @@ async function saveNew() {
   }, t('common.savedViews.saved', { name }))
 }
 
-const saveChanges = () => run(() => store.update(selected.value, { query: currentQuery.value }), t('common.savedViews.updated', { name: selected.value.name }))
+const saveChanges = () => run(() => store.update(selected.value, { query: currentQuery.value, columns: props.columns ?? selected.value.columns }), t('common.savedViews.updated', { name: selected.value.name }))
 
 const toggleShared = () => run(() => store.update(selected.value, { isShared: !selected.value.isShared }),
   selected.value.isShared ? t('common.savedViews.unshared', { name: selected.value.name }) : t('common.savedViews.shared', { name: selected.value.name }))

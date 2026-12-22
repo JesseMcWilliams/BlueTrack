@@ -30,9 +30,9 @@ export const useSavedViewsStore = defineStore('savedViews', {
         return null
       }
     },
-    async save(list, { name, query, isShared }) {
+    async save(list, { name, query, columns = null, isShared }) {
       const response = await fetch('/api/saved-views', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ list, name, query, isShared })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ list, name, query, columns, isShared })
       })
       if (!response.ok) throw await problem(response)
       const view = await response.json()

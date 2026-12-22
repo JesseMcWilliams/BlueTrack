@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import SafesList from './SafesList.vue'
 import ReportExportButtons from '../components/ReportExportButtons.vue'
+import { useListColumnsStore } from '../stores/listColumns'
 
 // D-423: the Safes list.
 const stub = { template: '<div />' }
@@ -48,6 +49,17 @@ describe('SafesList.vue', () => {
     expect(wrapper.find('tbody a').attributes('href')).toBe('/safes/7')
     expect(wrapper.findAll('tbody tr')[1].findAll('td').at(-1).text()).toBe('Not checked yet')
     expect(wrapper.findComponent(ReportExportButtons).props('path')).toBe('/api/safe-list/export')
+  })
+
+  // D-441
+  it('shows the columns the user chose, in their order, and the export still has every column', async () => {
+    mockFetch()
+    useListColumnsStore().loadFromServer({ 'Columns.safes': JSON.stringify(['safeName', 'memberCount', 'source']) })
+    const { wrapper } = await mountAt('/safes')
+
+    expect(wrapper.findAll('thead th').map(th => th.text().replace(/[▲▼]\d?/g, '').trim())).toEqual(['Safe', 'Members', 'Source'])
+    expect(wrapper.findAll('tbody tr')[0].findAll('td').map(td => td.text())).toEqual(['APP-Payroll', '4', 'SELFHOSTED'])
+    expect(wrapper.findComponent(ReportExportButtons).props('params')).not.toHaveProperty('columns')
   })
 
   it('reads its filters and sort from the address, sends them, and exports the same set', async () => {

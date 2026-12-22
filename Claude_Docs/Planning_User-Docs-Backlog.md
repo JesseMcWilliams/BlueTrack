@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-22 | Column chooser on Accounts, Safes, Exceptions, Targets and Access Groups: hide and order columns, kept per user and in saved views; exports keep every column (D-441) | User_Guide.md (Getting Around: choosing columns) |
 | 2026-12-22 | Saved views on Accounts, Safes, Exceptions, Targets and Access Groups: save, share (new permission ShareViews: Admin, Analyst), default view per list (D-440) | User_Guide.md (Getting Around: saved views); Admin_SettingsReference.md (permissions and roles) |
 | 2026-12-22 | KPI comparison with 7 or 30 days earlier on the Dashboard and KPI Summary; KPI Summary breakdown by Application or business unit, with export (D-439) | User_Guide.md (Dashboard; Reports: KPI Summary) |
 | 2026-12-22 | Dashboard filters: Application, business unit, Safe (several each) and owner on the Dashboard, KPI Summary, Stage/Status Summary, Overdue / At-Risk and the exception worklists, carried into the lists they open; Application, business unit and several Safes on Accounts (D-438) | User_Guide.md (Dashboard, Reports, Account Progress: the list) |

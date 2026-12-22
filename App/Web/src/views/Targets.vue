@@ -59,6 +59,8 @@ import { useI18n } from 'vue-i18n'
 import EmptyListMessage from '../components/EmptyListMessage.vue'
 import Combobox from '../components/Combobox.vue'
 import SavedViews from '../components/SavedViews.vue'
+import ColumnChooser from '../components/ColumnChooser.vue'
+import { useListColumns } from '../composables/useListColumns'
 import { problemMessage } from '../utils/problemText'
 
 const { t } = useI18n()
@@ -162,6 +164,14 @@ const columns = [
   { field: 'riskScore', labelKey: 'pages.targets.colRiskScore' },
   { field: 'accountCount', labelKey: 'pages.targets.colAccounts' }   // D-407
 ]
+
+// D-441: the columns the user chose for this list (the first, the record's name, always shows first); exports keep every column.
+const listColumns = useListColumns('targets', [
+  ...columns.map(c => ({ key: c.field, labelKey: c.labelKey, sortable: true })),
+  { key: 'tags', labelKey: 'pages.targets.colTags', sortable: false },
+  { key: 'identifiers', labelKey: 'pages.targets.colIdentifiers', sortable: false },
+])
+const { visibleColumns } = listColumns
 
 function sortIndicator(field) {
   const idx = sortColumns.value.findIndex(s => s.field === field)
@@ -416,7 +426,8 @@ async function remove(item) {
     <p v-if="error" role="alert">{{ error }}</p>
 
     <!-- D-440: saved views of this list. -->
-    <SavedViews list="targets" />
+    <SavedViews list="targets" :columns="listColumns.visible.value" @apply-columns="listColumns.setColumns" />
+    <ColumnChooser :columns="listColumns" />
     <p class="filter-row">
       <label class="field-label"><span class="field-label-text">{{ t('pages.targets.search') }}</span> <input v-model="searchFilter" type="search" :placeholder="t('pages.targets.searchPlaceholder')" /></label>
       <label class="field-label"><span class="field-label-text">{{ t('pages.targets.type') }}</span>
@@ -464,37 +475,39 @@ async function remove(item) {
         <thead>
           <tr>
             <th v-if="selection.enabled"><span class="visually-hidden">{{ t('pages.targets.selected') }}</span></th>
-            <th v-for="col in columns" :key="col.field" :aria-sort="ariaSortFor(col.field)">
-              <button type="button" @click="toggleSort(col.field, $event)">
-                {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.field) }}</span>
+            <!-- D-441: the columns the user chose, in their order (ColumnChooser). -->
+            <th v-for="col in visibleColumns" :key="col.key" :aria-sort="col.sortable ? ariaSortFor(col.key) : undefined">
+              <button v-if="col.sortable" type="button" @click="toggleSort(col.key, $event)">
+                {{ t(col.labelKey) }} <span aria-hidden="true">{{ sortIndicator(col.key) }}</span>
               </button>
+              <template v-else>{{ t(col.labelKey) }}</template>
             </th>
-            <th>{{ t('pages.targets.colTags') }}</th>
-            <th>{{ t('pages.targets.colIdentifiers') }}</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="item in items" :key="item.targetKey">
             <td v-if="selection.enabled"><input type="checkbox" :checked="selection.isSelected(item.targetKey)" :aria-label="t('pages.targets.selectRow', { name: item.targetName })" @change="selection.toggle(item.targetKey)" /></td>
-            <td>
-              <router-link :to="{ name: 'target-edit', params: { targetKey: item.targetKey } }">{{ item.targetName }}</router-link>
-              <router-link v-if="item.linkedToTargetKey" class="linked-badge" :to="{ name: 'target-edit', params: { targetKey: item.linkedToTargetKey } }"
-                :title="t('pages.targets.linkedTitle', { name: item.linkedToTargetName })">{{ t('pages.targets.linkedBadge') }}<span class="visually-hidden">{{ t('pages.targets.linkedHidden', { name: item.linkedToTargetName }) }}</span></router-link>
-            </td>
-            <td>{{ item.targetTypeDisplayName }}</td>
-            <td><RecordLink kind="application" :record-key="item.applicationKey ?? null" :label="item.applicationName ?? ''" /></td>
-            <!-- D-408: set by hand, or read from the FQDN (marked). -->
-            <td>{{ item.domain }}<span v-if="item.domain && !item.domainName" class="domain-derived" :title="t('pages.targets.domainFromFqdn')"> {{ t('pages.targets.domainFromFqdnMark') }}</span></td>
-            <td>{{ formatCount(item.riskScore) }}</td>
-            <!-- D-407: its accounts, opening them on Accounts. -->
-            <td>
-              <router-link v-if="item.accountCount" :to="{ name: 'account-progress-list', query: { target: String(item.targetKey) } }"
-                :aria-label="t('pages.targets.accountsLink', { count: formatCount(item.accountCount), name: item.targetName })">{{ formatCount(item.accountCount) }}</router-link>
-              <template v-else>0</template>
-            </td>
-            <td>{{ (item.tags ?? []).join(', ') }}</td>
-            <td>{{ item.identifiers.map(i => `${i.identifierType}=${i.identifierValue}`).join(', ') }}</td>
+            <template v-for="col in visibleColumns" :key="col.key">
+              <td v-if="col.key === 'targetName'">
+                <router-link :to="{ name: 'target-edit', params: { targetKey: item.targetKey } }">{{ item.targetName }}</router-link>
+                <router-link v-if="item.linkedToTargetKey" class="linked-badge" :to="{ name: 'target-edit', params: { targetKey: item.linkedToTargetKey } }"
+                  :title="t('pages.targets.linkedTitle', { name: item.linkedToTargetName })">{{ t('pages.targets.linkedBadge') }}<span class="visually-hidden">{{ t('pages.targets.linkedHidden', { name: item.linkedToTargetName }) }}</span></router-link>
+              </td>
+              <td v-else-if="col.key === 'targetType'">{{ item.targetTypeDisplayName }}</td>
+              <td v-else-if="col.key === 'applicationName'"><RecordLink kind="application" :record-key="item.applicationKey ?? null" :label="item.applicationName ?? ''" /></td>
+              <!-- D-408: set by hand, or read from the FQDN (marked). -->
+              <td v-else-if="col.key === 'domain'">{{ item.domain }}<span v-if="item.domain && !item.domainName" class="domain-derived" :title="t('pages.targets.domainFromFqdn')"> {{ t('pages.targets.domainFromFqdnMark') }}</span></td>
+              <td v-else-if="col.key === 'riskScore'">{{ formatCount(item.riskScore) }}</td>
+              <!-- D-407: its accounts, opening them on Accounts. -->
+              <td v-else-if="col.key === 'accountCount'">
+                <router-link v-if="item.accountCount" :to="{ name: 'account-progress-list', query: { target: String(item.targetKey) } }"
+                  :aria-label="t('pages.targets.accountsLink', { count: formatCount(item.accountCount), name: item.targetName })">{{ formatCount(item.accountCount) }}</router-link>
+                <template v-else>0</template>
+              </td>
+              <td v-else-if="col.key === 'tags'">{{ (item.tags ?? []).join(', ') }}</td>
+              <td v-else-if="col.key === 'identifiers'">{{ item.identifiers.map(i => `${i.identifierType}=${i.identifierValue}`).join(', ') }}</td>
+            </template>
             <td>
               <button @click="remove(item)" :aria-label="t('common.deleteNamed', { name: item.targetName })">{{ t('common.delete') }}</button>
             </td>
