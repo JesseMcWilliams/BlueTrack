@@ -13,6 +13,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { confirmDelete } from '../../composables/useConfirmDialog'
 import { feedTypeLabel, formatRunTime } from './dataFeedFormat'
+import { scheduleSummary } from './feedSchedule'
 import PullDetailsDialog from './PullDetailsDialog.vue'
 import AdDiscoverySection from './AdDiscoverySection.vue'
 import DnaSection from './DnaSection.vue'
@@ -353,7 +354,7 @@ async function remove(feed) {
       <p v-if="feeds.length === 0">{{ t('admin.dataSources.noFeeds') }}</p>
       <table v-else>
         <thead>
-          <tr><th>{{ t('admin.dataSources.order') }}</th><th>{{ t('common.name') }}</th><th>{{ t('admin.dataSources.import') }}</th><th>{{ t('admin.dataSources.file') }}</th><th>{{ t('common.enabled') }}</th><th>{{ t('admin.dataSources.lastRun') }}</th><th></th></tr>
+          <tr><th>{{ t('admin.dataSources.order') }}</th><th>{{ t('common.name') }}</th><th>{{ t('admin.dataSources.import') }}</th><th>{{ t('admin.dataSources.file') }}</th><th>{{ t('common.enabled') }}</th><th>{{ t('admin.dataSources.schedule') }}</th><th>{{ t('admin.dataSources.lastRun') }}</th><th></th></tr>
         </thead>
         <tbody>
           <tr v-for="feed in feeds" :key="feed.dataFeedKey">
@@ -362,6 +363,11 @@ async function remove(feed) {
             <td>{{ feedTypeLabel(feed.feedType) }}<template v-if="feed.importMappingProfileName">{{ ' ' + t('admin.dataSources.profileName', { name: feed.importMappingProfileName }) }}</template></td>
             <td><code>{{ feed.folderPath }}\{{ feed.fileNamePattern }}</code></td>
             <td>{{ feed.isEnabled ? t('admin.dataSources.yes') : t('admin.dataSources.no') }}</td>
+            <!-- D-435 -->
+            <td>
+              {{ scheduleSummary(feed) }}
+              <template v-if="feed.nextRun"><br /><small>{{ t('admin.dataSources.nextFeedRun', { time: formatRunTime(feed.nextRun, true) }) }}</small></template>
+            </td>
             <td>
               <template v-if="feed.lastRun">
                 <strong :class="`outcome-${feed.lastRun.outcome}`">{{ feed.lastRun.outcome }}</strong>

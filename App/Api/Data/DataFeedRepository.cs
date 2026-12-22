@@ -1,4 +1,5 @@
 using Dapper;
+using BlueTrack.Api.DataFeeds;
 using BlueTrack.Api.Models;
 
 namespace BlueTrack.Api.Data;
@@ -13,7 +14,7 @@ public sealed class DataFeedRepository(IDbConnectionFactory connectionFactory)
     private const string FeedColumns = """
         f.DataFeedKey, f.DisplayName, f.FeedType, f.FolderPath, f.FileNamePattern,
         f.ImportMappingProfileKey, p.ProfileName AS ImportMappingProfileName, f.IsEnabled, f.DisplayOrder,
-        f.SourceSystemKey, ss.SourceSystemName, f.SkipGroupRows
+        f.SourceSystemKey, ss.SourceSystemName, f.SkipGroupRows, f.ScheduleTimes, f.ScheduleDays
         """;
 
     private const string RunColumns = """
@@ -47,6 +48,21 @@ public sealed class DataFeedRepository(IDbConnectionFactory connectionFactory)
         return feeds;
     }
 
+    /// <summary>
+    /// D-435: the enabled feeds' schedules, in run order -- one small read of
+    /// web.data_feed, as the background service asks every minute.
+    /// </summary>
+    public async Task<IReadOnlyList<FeedScheduleRow>> GetEnabledSchedulesAsync()
+    {
+        using var connection = connectionFactory.Create();
+        return (await connection.QueryAsync<FeedScheduleRow>("""
+            SELECT DataFeedKey, ScheduleTimes, ScheduleDays
+            FROM web.data_feed
+            WHERE IsEnabled = 1
+            ORDER BY DisplayOrder, DisplayName
+            """)).ToList();
+    }
+
     public async Task<IReadOnlyList<DataFeedSummary>> GetEnabledAsync() =>
         (await GetAllAsync()).Where(f => f.IsEnabled).ToList();
 
@@ -65,13 +81,14 @@ public sealed class DataFeedRepository(IDbConnectionFactory connectionFactory)
     {
         using var connection = connectionFactory.Create();
         return await connection.QuerySingleAsync<int>("""
-            INSERT INTO web.data_feed (DisplayName, FeedType, FolderPath, FileNamePattern, ImportMappingProfileKey, IsEnabled, DisplayOrder, SourceSystemKey, SkipGroupRows, CreatedBy)
+            INSERT INTO web.data_feed (DisplayName, FeedType, FolderPath, FileNamePattern, ImportMappingProfileKey, IsEnabled, DisplayOrder, SourceSystemKey, SkipGroupRows, ScheduleTimes, ScheduleDays, CreatedBy)
             OUTPUT inserted.DataFeedKey
-            VALUES (@DisplayName, @FeedType, @FolderPath, @FileNamePattern, @ImportMappingProfileKey, @IsEnabled, @DisplayOrder, @SourceSystemKey, @SkipGroupRows, @userKey)
+            VALUES (@DisplayName, @FeedType, @FolderPath, @FileNamePattern, @ImportMappingProfileKey, @IsEnabled, @DisplayOrder, @SourceSystemKey, @SkipGroupRows, @scheduleTimes, @scheduleDays, @userKey)
             """, new
         {
             request.DisplayName, request.FeedType, request.FolderPath, request.FileNamePattern,
-            request.ImportMappingProfileKey, request.IsEnabled, request.DisplayOrder, request.SourceSystemKey, request.SkipGroupRows, userKey
+            request.ImportMappingProfileKey, request.IsEnabled, request.DisplayOrder, request.SourceSystemKey, request.SkipGroupRows, userKey,
+            scheduleTimes = FeedSchedule.NormalizeTimes(request.ScheduleTimes), scheduleDays = FeedSchedule.NormalizeDays(request.ScheduleDays)
         });
     }
 
@@ -83,12 +100,14 @@ public sealed class DataFeedRepository(IDbConnectionFactory connectionFactory)
             UPDATE web.data_feed
             SET DisplayName = @DisplayName, FeedType = @FeedType, FolderPath = @FolderPath, FileNamePattern = @FileNamePattern,
                 ImportMappingProfileKey = @ImportMappingProfileKey, IsEnabled = @IsEnabled, DisplayOrder = @DisplayOrder,
-                SourceSystemKey = @SourceSystemKey, SkipGroupRows = @SkipGroupRows, ModifiedBy = @userKey, ModifiedDate = SYSUTCDATETIME()
+                SourceSystemKey = @SourceSystemKey, SkipGroupRows = @SkipGroupRows,
+                ScheduleTimes = @scheduleTimes, ScheduleDays = @scheduleDays, ModifiedBy = @userKey, ModifiedDate = SYSUTCDATETIME()
             WHERE DataFeedKey = @dataFeedKey
             """, new
         {
             request.DisplayName, request.FeedType, request.FolderPath, request.FileNamePattern,
-            request.ImportMappingProfileKey, request.IsEnabled, request.DisplayOrder, request.SourceSystemKey, request.SkipGroupRows, userKey, dataFeedKey
+            request.ImportMappingProfileKey, request.IsEnabled, request.DisplayOrder, request.SourceSystemKey, request.SkipGroupRows, userKey,
+            scheduleTimes = FeedSchedule.NormalizeTimes(request.ScheduleTimes), scheduleDays = FeedSchedule.NormalizeDays(request.ScheduleDays), dataFeedKey
         });
         return affected > 0;
     }

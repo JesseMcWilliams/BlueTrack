@@ -62,6 +62,101 @@ public static class FeedSchedule
     public static bool RunTimeFellBetween(DateTime after, DateTime upTo, TimeOnly runTime) =>
         NextRun(after.AddTicks(1), runTime) <= upTo;
 
+    /// <summary>The most run times one feed can have (D-435).</summary>
+    public const int MaxFeedTimes = 24;
+
+    /// <summary>
+    /// D-435: a feed's own run times ("04:00,13:00"), sorted, duplicates
+    /// removed. Null if empty or if any entry isn't "HH:mm".
+    /// </summary>
+    public static IReadOnlyList<TimeOnly>? TryParseTimes(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var times = new SortedSet<TimeOnly>();
+        foreach (var part in value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!TryParseTime(part, out var time)) return null;
+            times.Add(time);
+        }
+        return times.Count == 0 ? null : times.ToList();
+    }
+
+    /// <summary>D-435: the stored form of a feed's times ("04:00,13:00"), or null for none (the feed uses DataFeedRunTime).</summary>
+    public static string? NormalizeTimes(string? value) =>
+        TryParseTimes(value) is { } times ? string.Join(",", times.Select(t => t.ToString("HH:mm", CultureInfo.InvariantCulture))) : null;
+
+    /// <summary>D-435: the stored form of a feed's days in week order ("Mon,Wed"), or null for none or all seven (every day).</summary>
+    public static string? NormalizeDays(string? value)
+    {
+        var days = TryParseDays(value);
+        if (days is null || days.Count == 7) return null;
+        // Monday first, as the edit page shows them.
+        return string.Join(",", Enumerable.Range(1, 7).Select(i => (DayOfWeek)(i % 7)).Where(days.Contains).Select(d => DayNames[(int)d]));
+    }
+
+    /// <summary>
+    /// D-435: whether a feed with these run times and days fell due after
+    /// <paramref name="after"/>, up to and including <paramref name="upTo"/>:
+    /// some run time passed on a day the feed runs. <paramref name="days"/>
+    /// null means every day. Like <see cref="RunTimeFellBetween"/>, the
+    /// background service passes its previous wake time as <paramref name="after"/>.
+    /// </summary>
+    public static bool FeedFellDue(DateTime after, DateTime upTo, IReadOnlyList<TimeOnly> times, IReadOnlySet<DayOfWeek>? days)
+    {
+        foreach (var time in times)
+        {
+            // A long run can hold the service past midnight, so check every
+            // occurrence in the window, not only the first.
+            for (var due = NextRun(after.AddTicks(1), time); due <= upTo; due = due.AddDays(1))
+            {
+                if (days is null || days.Contains(due.DayOfWeek)) return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>D-435: the feed's next run at or after <paramref name="now"/>; null when <paramref name="days"/> is empty.</summary>
+    public static DateTime? NextFeedRun(DateTime now, IReadOnlyList<TimeOnly> times, IReadOnlySet<DayOfWeek>? days)
+    {
+        DateTime? next = null;
+        foreach (var time in times)
+        {
+            // Within eight days every day of the week comes round.
+            var first = NextRun(now, time);
+            for (var i = 0; i < 8; i++)
+            {
+                var due = first.AddDays(i);
+                if (days is not null && !days.Contains(due.DayOfWeek)) continue;
+                if (next is null || due < next) next = due;
+                break;
+            }
+        }
+        return next;
+    }
+
+    /// <summary>
+    /// D-435: the run times a feed uses -- its own, or <paramref name="defaultRunTime"/>
+    /// (DataFeedRunTime) when it has none. Empty when it has none and the default
+    /// can't be read.
+    /// </summary>
+    public static IReadOnlyList<TimeOnly> EffectiveTimes(string? scheduleTimes, string? defaultRunTime) =>
+        TryParseTimes(scheduleTimes) ?? (TryParseTime(defaultRunTime, out var runTime) ? [runTime] : []);
+
+    /// <summary>D-435: validation messages for a feed's own schedule; empty when valid. Null or blank means "not set".</summary>
+    public static IReadOnlyList<string> ValidateFeedSchedule(string? times, string? days)
+    {
+        var errors = new List<string>();
+        if (!string.IsNullOrWhiteSpace(times))
+        {
+            var parsed = TryParseTimes(times);
+            if (parsed is null) errors.Add("Run times must be times as HH:mm (24-hour), separated by commas.");
+            else if (parsed.Count > MaxFeedTimes) errors.Add($"A feed can have at most {MaxFeedTimes} run times.");
+        }
+        if (!string.IsNullOrWhiteSpace(days) && TryParseDays(days) is null) errors.Add("Run days must be comma-separated day names, e.g. Mon,Wed,Fri.");
+        if (days is not null && string.IsNullOrWhiteSpace(days)) errors.Add("Choose at least one day for the feed to run.");
+        return errors;
+    }
+
     /// <summary>Validation messages for the schedule settings in a save request; empty when valid. Null fields are skipped (unchanged).</summary>
     public static IReadOnlyList<string> Validate(string? runTime, int? retentionDays, string? start, string? end, string? days)
     {

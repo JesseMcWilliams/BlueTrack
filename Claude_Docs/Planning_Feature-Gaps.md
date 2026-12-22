@@ -47,7 +47,7 @@ Small, consistent changes first (they touch many pages but carry little risk), t
 | 9 | 3 | Scoping by Safe membership; Auditor and admin roles | | **Done** (D-429) |
 | 10 | 13 | Notifications: failures, exception events, digests, a webhook channel | 1, 2, 3 | **Done** (D-430, D-431, D-432) |
 | 11 | 20 | Monitoring: status-only health endpoint, backup results | 13 | **Done** (D-434) |
-| 12 | 19 | A schedule per data feed | | |
+| 12 | 19 | A schedule per data feed | | **Done** (D-435) |
 | 13 | 4 | Owners from the directory | | |
 | 14 | 16 | Dashboard and KPI filters, period comparison | 3 (scope) | |
 | 15 | 18 | Saved views and column chooser | | |
@@ -118,6 +118,8 @@ Walk the flow first and write it into `Design_Application-Structure.md`: Dashboa
 
 ### 19. A schedule per data feed (step 12)
 Each feed gets its own time (or times, or an interval); `DataFeedRunTime` stays as the default for feeds that don't set one.
+
+**Built (D-435, 2026-12-21).** The user's answers: times and days, no interval; a feed that falls due while another runs is queued; times inside business hours are allowed (the page warns); the purges stay at `DataFeedRunTime`. Script 101, `FeedSchedule`, the feed page's **When it runs** and the list's **Schedule** column (`Design_Data-Sources.md`, section 3).
 
 ### 22. API-key limits (step 8): option C chosen
 

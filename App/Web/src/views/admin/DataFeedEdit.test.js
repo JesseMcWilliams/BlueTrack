@@ -169,3 +169,110 @@ describe('DataFeedEdit.vue source system (D-212)', () => {
     expect(globalThis.fetch.mock.calls.some(([url, init]) => url === '/api/admin/data-feeds' && init?.method === 'POST')).toBe(false)
   })
 })
+
+// D-435: a feed's own run times and days.
+describe('DataFeedEdit.vue schedule (D-435)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const scheduleOptions = {
+    ...options,
+    schedule: { defaultRunTime: '04:00', businessHoursStart: '07:00', businessHoursEnd: '18:00', businessDays: 'Mon,Tue,Wed,Thu,Fri' }
+  }
+
+  const savedFeed = {
+    dataFeedKey: 7, displayName: 'Safes', feedType: 'SafeAssignments', folderPath: 'D:\\Feeds', fileNamePattern: '*.csv',
+    importMappingProfileKey: null, isEnabled: true, displayOrder: 1, sourceSystemKey: null, skipGroupRows: false,
+    scheduleTimes: '04:00,13:30', scheduleDays: 'Mon,Wed'
+  }
+
+  async function mountEdit() {
+    const router = makeRouter()
+    await router.push('/')
+    const wrapper = mount(DataFeedEdit, { props: { dataFeedKey: 7 }, global: { plugins: [router] } })
+    await flushPromises()
+    return wrapper
+  }
+
+  function savedBody() {
+    const call = globalThis.fetch.mock.calls.find(([url, init]) => url.startsWith('/api/admin/data-feeds') && (init?.method === 'POST' || init?.method === 'PUT'))
+    return JSON.parse(call[1].body)
+  }
+
+  it('a new feed uses the default time every day, and saves no schedule of its own', async () => {
+    routeFetch({
+      'GET /api/admin/data-feeds/options': jsonResponse(scheduleOptions),
+      'POST /api/admin/data-feeds': jsonResponse({ dataFeedKey: 8 }, true, 201)
+    })
+    const { wrapper } = await mountNew()
+    expect(wrapper.text()).toContain('At the default time (04:00, set on Global Application Configuration)')
+    expect(wrapper.find('input[value="default"]').element.checked).toBe(true)
+    expect(wrapper.findAll('.feed-schedule-days input:checked')).toHaveLength(7)
+    expect(wrapper.text()).not.toContain('inside business hours')   // 04:00 isn't
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(savedBody()).toMatchObject({ scheduleTimes: null, scheduleDays: null })
+  })
+
+  it('loads a feed\'s own times and days, warns of a time in business hours, and saves changes', async () => {
+    routeFetch({
+      'GET /api/admin/data-feeds/options': jsonResponse(scheduleOptions),
+      'GET /api/admin/data-feeds/7': jsonResponse(savedFeed),
+      'GET /api/admin/data-feeds/7/runs': jsonResponse([]),
+      'PUT /api/admin/data-feeds/7': jsonResponse(null, true, 204)
+    })
+    const wrapper = await mountEdit()
+    expect(wrapper.find('input[value="own"]').element.checked).toBe(true)
+    const timeInputs = wrapper.findAll('input[type=time]')
+    expect(timeInputs.map(i => i.element.value)).toEqual(['04:00', '13:30'])
+    expect(wrapper.findAll('.feed-schedule-days input:checked').map(i => i.element.value)).toEqual(['Mon', 'Wed'])
+    expect(wrapper.text()).toContain('13:30 is inside business hours (07:00 to 18:00)')
+
+    // Remove 13:30, add 22:15, tick Friday.
+    await wrapper.findAll('button').filter(b => b.text() === 'Remove')[1].trigger('click')
+    await wrapper.findAll('button').find(b => b.text() === '+ Add time').trigger('click')
+    await wrapper.findAll('input[type=time]')[1].setValue('22:15')
+    await wrapper.find('.feed-schedule-days input[value="Fri"]').setValue(true)
+    expect(wrapper.text()).not.toContain('inside business hours')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(savedBody()).toMatchObject({ scheduleTimes: '04:00,22:15', scheduleDays: 'Mon,Wed,Fri' })
+  })
+
+  it('removing the last time goes back to the default; no day ticked is shown, and the API is asked anyway', async () => {
+    routeFetch({
+      'GET /api/admin/data-feeds/options': jsonResponse(scheduleOptions),
+      'GET /api/admin/data-feeds/7': jsonResponse({ ...savedFeed, scheduleTimes: '13:30' }),
+      'GET /api/admin/data-feeds/7/runs': jsonResponse([]),
+      'PUT /api/admin/data-feeds/7': jsonResponse({ detail: 'Choose at least one day for the feed to run.' }, false, 400)
+    })
+    const wrapper = await mountEdit()
+    await wrapper.findAll('button').find(b => b.text() === 'Remove').trigger('click')
+    expect(wrapper.find('input[value="default"]').element.checked).toBe(true)
+    expect(wrapper.findAll('input[type=time]')).toHaveLength(0)
+
+    for (const box of wrapper.findAll('.feed-schedule-days input:checked')) await box.setValue(false)
+    expect(wrapper.text()).toContain('Tick at least one day.')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(savedBody()).toMatchObject({ scheduleTimes: null, scheduleDays: '' })
+    expect(wrapper.text()).toContain('Choose at least one day for the feed to run.')
+  })
+
+  it('choosing own times starts from the default time, and a blank time list is refused before saving', async () => {
+    routeFetch({ 'GET /api/admin/data-feeds/options': jsonResponse(scheduleOptions) })
+    const { wrapper } = await mountNew()
+    await wrapper.find('input[value="own"]').trigger('change')
+    expect(wrapper.findAll('input[type=time]').map(i => i.element.value)).toEqual(['04:00'])
+
+    await wrapper.find('input[type=time]').setValue('')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Add at least one time, or choose the default time.')
+    expect(globalThis.fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  })
+})

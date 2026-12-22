@@ -3,13 +3,16 @@
 // file a run would pick up right now and reads its header row -- it works on
 // the unsaved values, so a path can be checked before saving. In edit mode
 // the feed's run history is shown below the form; clicking a run shows its
-// row errors.
+// row errors. D-435: the feed runs at the default time (DataFeedRunTime) or
+// at its own times, on the days ticked; a time inside business hours is
+// allowed, with a warning.
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { flash, savedMessage } from '../../composables/useFlash'
 import { formatRunTime } from './dataFeedFormat'
 import { formatCount } from '../../utils/formatCount'
 import { byLabel } from '../../utils/sortOptions'
+import { FEED_DAYS, MAX_FEED_TIMES, dayLabel, parseDays, parseTimes, timesInBusinessHours } from './feedSchedule'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -32,6 +35,39 @@ const testError = ref(null)
 const testing = ref(false)
 const runs = ref([])
 const selectedRun = ref(null)
+
+// D-435: the schedule. 'default' = DataFeedRunTime; 'own' = scheduleTimes.
+const scheduleContext = ref({})
+const scheduleMode = ref('default')
+const scheduleTimes = ref([])
+const scheduleDays = ref([...FEED_DAYS])
+const defaultRunTime = computed(() => scheduleContext.value.defaultRunTime ?? '')
+const businessHoursTimes = computed(() => {
+  const times = scheduleMode.value === 'own' ? scheduleTimes.value.filter(Boolean) : [defaultRunTime.value].filter(Boolean)
+  return timesInBusinessHours(times, scheduleDays.value, scheduleContext.value)
+})
+
+function useOwnTimes() {
+  scheduleMode.value = 'own'
+  if (scheduleTimes.value.length === 0) scheduleTimes.value = [defaultRunTime.value || '04:00']
+}
+
+function addTime() {
+  if (scheduleTimes.value.length < MAX_FEED_TIMES) scheduleTimes.value = [...scheduleTimes.value, '']
+}
+
+function removeTime(index) {
+  scheduleTimes.value = scheduleTimes.value.filter((_, i) => i !== index)
+  if (scheduleTimes.value.length === 0) scheduleMode.value = 'default'
+}
+
+/** The schedule as the API takes it: null times = the default; null days = every day ('' = none ticked, which it refuses). */
+function schedulePayload() {
+  return {
+    scheduleTimes: scheduleMode.value === 'own' ? scheduleTimes.value.filter(Boolean).join(',') : null,
+    scheduleDays: scheduleDays.value.length === FEED_DAYS.length ? null : FEED_DAYS.filter(d => scheduleDays.value.includes(d)).join(',')
+  }
+}
 
 const editing = ref({
   displayName: '',
@@ -66,6 +102,7 @@ onMounted(async () => {
     const options = await optionsResponse.json()
     feedTypes.value = options.feedTypes
     sourceSystems.value = options.sourceSystems ?? []
+    scheduleContext.value = options.schedule ?? {}
 
     if (isEditMode.value) {
       const response = await fetch(`/api/admin/data-feeds/${props.dataFeedKey}`)
@@ -82,6 +119,9 @@ onMounted(async () => {
         sourceSystemKey: feed.sourceSystemKey ?? null,
         skipGroupRows: feed.skipGroupRows ?? false
       }
+      scheduleTimes.value = parseTimes(feed.scheduleTimes)
+      scheduleMode.value = scheduleTimes.value.length ? 'own' : 'default'
+      scheduleDays.value = parseDays(feed.scheduleDays)
       await loadRuns()
     }
   } catch (err) {
@@ -149,13 +189,17 @@ async function test() {
 
 async function save() {
   saveError.value = null
+  if (scheduleMode.value === 'own' && scheduleTimes.value.filter(Boolean).length === 0) {
+    saveError.value = t('admin.dataFeedEdit.scheduleNeedsTime')
+    return
+  }
   saving.value = true
   try {
     const url = isEditMode.value ? `/api/admin/data-feeds/${props.dataFeedKey}` : '/api/admin/data-feeds'
     const response = await fetch(url, {
       method: isEditMode.value ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(editing.value)
+      body: JSON.stringify({ ...editing.value, ...schedulePayload() })
     })
     if (!response.ok) {
       const problem = await response.json().catch(() => null)
@@ -249,7 +293,28 @@ function cancel() {
           <small>{{ t('admin.dataFeedEdit.fileNamePatternHint') }}</small>
         </p>
         <p><label class="field-label"><span class="field-label-text">{{ t('admin.dataFeedEdit.runOrderLabel') }}</span> <input v-model.number="editing.displayOrder" type="number" required /></label></p>
-        <p><label><input v-model="editing.isEnabled" type="checkbox" /> {{ t('admin.dataFeedEdit.enabledNightly') }}</label></p>
+        <p><label><input v-model="editing.isEnabled" type="checkbox" /> {{ t('admin.dataFeedEdit.enabledScheduled') }}</label></p>
+
+        <!-- D-435: when the feed runs -->
+        <fieldset class="feed-schedule">
+          <legend>{{ t('admin.dataFeedEdit.scheduleLegend') }}</legend>
+          <p><label><input type="radio" name="scheduleMode" value="default" :checked="scheduleMode === 'default'" @change="scheduleMode = 'default'" /> {{ t('admin.dataFeedEdit.scheduleDefault', { time: defaultRunTime }) }}</label></p>
+          <p><label><input type="radio" name="scheduleMode" value="own" :checked="scheduleMode === 'own'" @change="useOwnTimes" /> {{ t('admin.dataFeedEdit.scheduleOwn') }}</label></p>
+          <div v-if="scheduleMode === 'own'" class="feed-schedule-times">
+            <p v-for="(time, index) in scheduleTimes" :key="index">
+              <label class="field-label"><span class="field-label-text">{{ t('admin.dataFeedEdit.scheduleTimeLabel', { number: index + 1 }) }}</span> <input v-model="scheduleTimes[index]" type="time" required /></label>
+              <button type="button" @click="removeTime(index)">{{ t('admin.dataFeedEdit.scheduleRemoveTime') }}</button>
+            </p>
+            <p><button type="button" :disabled="scheduleTimes.length >= MAX_FEED_TIMES" @click="addTime">{{ t('admin.dataFeedEdit.scheduleAddTime') }}</button></p>
+          </div>
+          <p class="feed-schedule-days" role="group" :aria-label="t('admin.dataFeedEdit.scheduleDaysLabel')">
+            <span class="field-label-text">{{ t('admin.dataFeedEdit.scheduleDaysLabel') }}</span>
+            <label v-for="day in FEED_DAYS" :key="day"><input v-model="scheduleDays" type="checkbox" :value="day" /> {{ dayLabel(day) }}</label>
+          </p>
+          <p v-if="scheduleDays.length === 0" role="alert">{{ t('admin.dataFeedEdit.scheduleNoDays') }}</p>
+          <p v-if="businessHoursTimes.length" role="status" class="schedule-warning">{{ t('admin.dataFeedEdit.scheduleBusinessHours', { times: businessHoursTimes.join(', '), start: scheduleContext.businessHoursStart, end: scheduleContext.businessHoursEnd }) }}</p>
+          <small>{{ t('admin.dataFeedEdit.scheduleHint') }}</small>
+        </fieldset>
 
         <p>
           <button type="button" :disabled="testing || !editing.folderPath || !editing.fileNamePattern" @click="test">{{ t('admin.dataFeedEdit.test') }}</button>
