@@ -44,6 +44,17 @@ public sealed class Saml2ConfigurationFactory(IdentityProviderRepository identit
             return null;
         }
 
+        var spCertificate = string.IsNullOrWhiteSpace(settings.SpCertificateThumbprint) ? null : FindCertificate(settings.SpCertificateThumbprint);
+        return Build(settings, idpCertificate, spCertificate, replayCache);
+    }
+
+    /// <summary>
+    /// The configuration for these settings and already found certificates, so tests can check it without
+    /// installing any. D-447: ITfoxtec's default DisallowedDecryptionAlgorithms (RSA-1.5) is kept on purpose.
+    /// </summary>
+    public static Saml2Configuration Build(
+        SamlProviderSettings settings, X509Certificate2 idpCertificate, X509Certificate2? spCertificate, SamlTokenReplayCache replayCache)
+    {
         var config = new Saml2Configuration
         {
             Issuer = settings.SpEntityId,
@@ -64,15 +75,11 @@ public sealed class Saml2ConfigurationFactory(IdentityProviderRepository identit
             config.SingleLogoutDestination = new Uri(settings.IdpSingleLogoutDestination);
         }
 
-        if (!string.IsNullOrWhiteSpace(settings.SpCertificateThumbprint))
+        if (spCertificate is not null)
         {
-            var spCertificate = FindCertificate(settings.SpCertificateThumbprint);
-            if (spCertificate is not null)
-            {
-                config.SigningCertificate = spCertificate;
-                config.DecryptionCertificates.Add(spCertificate);
-                config.SignAuthnRequest = true;
-            }
+            config.SigningCertificate = spCertificate;
+            config.DecryptionCertificates.Add(spCertificate);
+            config.SignAuthnRequest = true;
         }
 
         return config;
