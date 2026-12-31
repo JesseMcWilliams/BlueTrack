@@ -21,11 +21,11 @@
 | #324 | The Accounts export has CPM Status and Managed by the CPM (read only; the import ignores them). A customer's 2026-12-16 requests went into the backlog. | D-382 |
 | #325 | Targets has a Search box (name or any identifier; also used by select-all); the Account Progress address links to its target for users with `ManageTargets`. Also the new working rule in `CLAUDE.md` (section 5). | D-383 |
 | #326 | Risk Exceptions shows Active by default, with All; "Expired (past review date)" finds Active exceptions past their review date (nothing sets the Expired status except the import). | D-384 |
-| #327 | Design for AD discovery by OU and a Service class: `Planning_AD-Discovery-By-OU.md`. **Approved** (decisions recorded in the doc by this handoff's PR). | (D-385 next) |
+| #327 | Design for AD discovery by OU and a Service class: `Archive_Planning_AD-Discovery-By-OU.md`. **Approved** (decisions recorded in the doc by this handoff's PR). | (D-385 next) |
 
 ## 3. Next: build step 1 of AD discovery by OU (D-385)
 
-Read `Claude_Docs/Planning_AD-Discovery-By-OU.md` first; its "Decisions" section is the user's. Step 1 is users found by OU plus the Service class. One PR, then steps 2 (computers to targets) and 3 (groups to Access Groups), each its own PR and D-n.
+Read `Claude_Docs/Archive_Planning_AD-Discovery-By-OU.md` first; its "Decisions" section is the user's. Step 1 is users found by OU plus the Service class. One PR, then steps 2 (computers to targets) and 3 (groups to Access Groups), each its own PR and D-n.
 
 Where step 1 touches the code:
 
