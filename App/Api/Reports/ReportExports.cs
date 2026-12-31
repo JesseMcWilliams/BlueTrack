@@ -270,7 +270,9 @@ public static class ReportExports
         new("Password length", r => r.PasswordLength),
         new("Target system", r => r.TargetSystemAddress),
         new("Target type", r => r.TargetSystemType),
-        new("Details", r => r.Details)
+        new("Details", r => r.Details),
+        new("Scan date", r => Day(r.ScannedAt)),
+        new("Workbook", r => r.SourceFile)
     ];
 
     /// <summary>D-419: as CyberArkApplications.vue's grid. Each cell's second line follows in parentheses.</summary>
@@ -326,7 +328,9 @@ public static class ReportExports
         new("Password age (days)", r => r.PasswordAgeDays),
         new("Last login", r => Day(r.LastLoginDate)),
         new("In BlueTrack", r => r.TrackedAccountKey is null ? "No" : r.TrackedAccountName),
-        new("Tracked by", r => r.TrackedBy)
+        new("Tracked by", r => r.TrackedBy),
+        new("Scan date", r => Day(r.ScannedAt)),
+        new("Workbook", r => r.SourceFile)
     ];
 
     /// <summary>

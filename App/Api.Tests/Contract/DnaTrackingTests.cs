@@ -109,6 +109,8 @@ public class DnaTrackingTests(BlueTrackWebApplicationFactory factory) : IClassFi
         var file = new ByteArrayContent(bytes);
         file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         content.Add(file, "file", "DNA Report.xlsx");
+        content.Add(new StringContent("Replace"), "mode");   // D-446: these tests expect only this workbook's rows
+        content.Add(new StringContent("2026-11-05T09:00"), "scanDate");
         return content;
     }
 

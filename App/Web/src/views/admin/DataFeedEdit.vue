@@ -78,7 +78,8 @@ const editing = ref({
   isEnabled: true,
   displayOrder: 0,
   sourceSystemKey: null,
-  skipGroupRows: false
+  skipGroupRows: false,
+  dnaReplaceAll: false   // D-446
 })
 
 const selectedType = computed(() => feedTypes.value.find(ft => ft.value === editing.value.feedType))
@@ -117,7 +118,8 @@ onMounted(async () => {
         isEnabled: feed.isEnabled,
         displayOrder: feed.displayOrder,
         sourceSystemKey: feed.sourceSystemKey ?? null,
-        skipGroupRows: feed.skipGroupRows ?? false
+        skipGroupRows: feed.skipGroupRows ?? false,
+        dnaReplaceAll: feed.dnaReplaceAll ?? false
       }
       scheduleTimes.value = parseTimes(feed.scheduleTimes)
       scheduleMode.value = scheduleTimes.value.length ? 'own' : 'default'
@@ -136,6 +138,7 @@ async function loadRuns() {
 }
 
 function onFeedTypeChanged() {
+  if (editing.value.feedType !== 'DnaReport') editing.value.dnaReplaceAll = false   // D-446
   // A profile belongs to one feed type; don't carry it over. Only an account inventory feed has a source system.
   editing.value.importMappingProfileKey = null
   if (!selectedType.value?.usesSourceSystem) {
@@ -173,7 +176,8 @@ async function test() {
         folderPath: editing.value.folderPath,
         fileNamePattern: editing.value.fileNamePattern,
         feedType: editing.value.feedType || null,
-        importMappingProfileKey: editing.value.importMappingProfileKey
+        importMappingProfileKey: editing.value.importMappingProfileKey,
+        dnaReplaceAll: editing.value.dnaReplaceAll
       })
     })
     const body = await response.json().catch(() => null)
@@ -290,7 +294,12 @@ function cancel() {
         </p>
         <p>
           <label class="field-label"><span class="field-label-text">{{ t('admin.dataFeedEdit.fileNamePatternLabel') }}</span> <input v-model="editing.fileNamePattern" maxlength="260" :placeholder="t('admin.dataFeedEdit.fileNamePatternPlaceholder')" required /></label>
-          <small>{{ t('admin.dataFeedEdit.fileNamePatternHint') }}</small>
+          <small v-if="editing.feedType !== 'DnaReport' || editing.dnaReplaceAll">{{ t('admin.dataFeedEdit.fileNamePatternHint') }}</small>
+          <small v-else>{{ t('admin.dataFeedEdit.fileNamePatternDnaHint') }}</small>
+        </p>
+        <p v-if="editing.feedType === 'DnaReport'">
+          <label><input v-model="editing.dnaReplaceAll" class="dna-replace-all" type="checkbox" /> {{ t('admin.dataFeedEdit.dnaReplaceAll') }}</label>
+          <small>{{ ' ' + t('admin.dataFeedEdit.dnaReplaceAllHint') }}</small>
         </p>
         <p><label class="field-label"><span class="field-label-text">{{ t('admin.dataFeedEdit.runOrderLabel') }}</span> <input v-model.number="editing.displayOrder" type="number" required /></label></p>
         <p><label><input v-model="editing.isEnabled" type="checkbox" /> {{ t('admin.dataFeedEdit.enabledScheduled') }}</label></p>

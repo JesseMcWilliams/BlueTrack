@@ -5,83 +5,197 @@ using BlueTrack.Api.Data;
 
 namespace BlueTrack.Api.Dna;
 
-/// <summary>D-325 (63_BlueTrack_DnaAccounts.sql): the DNA accounts of the latest upload, and the upload history.</summary>
+/// <summary>D-446: Merge keeps, for each system and scan type, its newest scan; Replace drops everything stored first.</summary>
+public enum DnaImportMode { Merge, Replace }
+
+/// <summary>What storing a workbook did: its import, and how many of its accounts a newer scan already covered.</summary>
+public sealed record DnaStored(int ImportKey, int SkippedAccounts);
+
+/// <summary>D-325 (63_BlueTrack_DnaAccounts.sql), D-446 (110): the DNA accounts, merged from the workbooks imported, and the import history.</summary>
 public sealed class DnaRepository(IDbConnectionFactory connectionFactory)
 {
     /// <summary>
-    /// Replaces the stored DNA accounts with <paramref name="rows"/> in one transaction, records the upload, and
-    /// matches each account to a tracked one. Returns the new import's key.
+    /// Stores a workbook in one transaction (D-446: merged with what is stored, or in its place), records the import, and
+    /// matches each account to a tracked one. The caller then refreshes the risk findings (<see cref="RefreshRiskFindingsAsync()"/>).
     /// </summary>
-    public async Task<int> ReplaceAsync(string fileName, int? userKey, IReadOnlyList<DnaAccountRow> rows, string sheetCounts,
-        IReadOnlyList<DnaHardCodedRow>? hardCoded = null)
+    public async Task<DnaStored> StoreAsync(string fileName, int? userKey, DnaWorkbook workbook, string sheetCounts, DateTime scannedAt, DnaImportMode mode)
     {
-        hardCoded ??= [];
+        var rows = workbook.Accounts;
+        var hardCoded = workbook.HardCoded;
         using var connection = (SqlConnection)connectionFactory.Create();
         await connection.OpenAsync();
         using var transaction = connection.BeginTransaction();
 
-        await connection.ExecuteAsync("DELETE FROM web.dna_account; DELETE FROM web.dna_hard_coded_credential;", transaction: transaction);
+        // One import at a time: a merge compares its rows with everything stored.
+        await connection.ExecuteAsync("""
+            DECLARE @got INT;
+            EXEC @got = sp_getapplock @Resource = N'BlueTrack.DnaImport', @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 540000;
+            IF @got < 0 THROW 50001, N'Another DNA import is still running.', 1;
+            """, transaction: transaction, commandTimeout: 600);
+        if (mode == DnaImportMode.Replace)
+            await connection.ExecuteAsync("DELETE FROM web.dna_account; DELETE FROM web.dna_hard_coded_credential;", transaction: transaction, commandTimeout: 600);
+
+        var import = new DynamicParameters(new
+        {
+            fileName, userKey, count = rows.Count, sheetCounts, hardCodedCount = hardCoded.Count, mode = mode.ToString(), hasHardCodedSheet = workbook.HasHardCodedSheet
+        });
+        import.Add("scannedAt", scannedAt, DbType.DateTime2);
         var importKey = await connection.QuerySingleAsync<int>("""
-            INSERT INTO web.dna_import (FileName, ImportedBy, AccountCount, SheetCounts, HardCodedCount) OUTPUT inserted.DnaImportKey
-            VALUES (@fileName, @userKey, @count, @sheetCounts, @hardCodedCount)
-            """, new { fileName, userKey, count = rows.Count, sheetCounts, hardCodedCount = hardCoded.Count }, transaction);
+            INSERT INTO web.dna_import (FileName, ImportedBy, AccountCount, SheetCounts, HardCodedCount, ScannedAt, ImportMode, HasHardCodedSheet)
+            OUTPUT inserted.DnaImportKey
+            VALUES (@fileName, @userKey, @count, @sheetCounts, @hardCodedCount, @scannedAt, @mode, @hasHardCodedSheet)
+            """, import, transaction);
 
         // D-345: the hard-coded credentials, as read (their credential text masked). D-355: read straight from the list.
         await BulkInsertAsync(connection, transaction, "web.dna_hard_coded_credential", hardCoded, HardCodedColumns(importKey));
         await BulkInsertAsync(connection, transaction, "web.dna_account", rows, AccountColumns(importKey));
 
-        // An account tracked from DNA before (D-342: source DNA, the same DNA identity, so the same machine) keeps its link;
-        // otherwise, D-346 (the user's rules, 2026-11-05), by its Account Type, to a BlueTrack account from another source
-        // (not deleted) with the same user name (a DOMAIN\ prefix ignored):
-        //   a local account ("Local", "Database Sql Login", "SqlLogin", "Windows Local User") whose address is its machine,
-        //     full or short name (SRV01 and SRV01.corp.example match either way; two different full names don't);
-        //   a domain account whose domain is given ("Domain: x", "Windows Domain User: x") whose address is that domain or
-        //     its first part (corp.example or CORP);
-        //   D-347: an account DNA couldn't resolve (its name is its SID: a trusted domain's account, or a deleted one) to an
-        //     account whose source ID is that SID (an AD discovered account accepted into BlueTrack is kept by its SID);
-        //   anything else (a group, "WindowsUser", "AsymmetricKey", no Account Type) isn't linked.
-        // An account tracked from DNA is never matched by name, so the same account on two hosts stays two.
-        await connection.ExecuteAsync($"""
-            UPDATE d SET TrackedAccountKey = COALESCE(own.AccountKey, m.AccountKey)
-            FROM web.dna_account d
-            CROSS APPLY (SELECT
-                CASE WHEN CHARINDEX(N'\', d.AccountName) > 0 THEN SUBSTRING(d.AccountName, CHARINDEX(N'\', d.AccountName) + 1, 300) ELSE d.AccountName END AS UserName,
-                CASE WHEN d.AccountType IN (N'Local', N'Database Sql Login', N'SqlLogin', N'Windows Local User') THEN 1 ELSE 0 END AS IsLocal,
-                CASE WHEN d.AccountType LIKE N'Domain:%' OR d.AccountType LIKE N'Windows Domain User:%'
-                     THEN NULLIF(LTRIM(RTRIM(SUBSTRING(d.AccountType, CHARINDEX(N':', d.AccountType) + 1, 300))), N'') END AS DomainGiven,
-                LEFT(d.MachineName, CHARINDEX(N'.', d.MachineName + N'.') - 1) AS MachineShort
-            ) k
-            CROSS APPLY (SELECT CASE WHEN k.DomainGiven LIKE N'S-1-%' THEN NULL ELSE k.DomainGiven END AS Domain) dm
-            OUTER APPLY (
-                SELECT TOP (1) fa.AccountKey
-                FROM dbo.fact_account fa
-                JOIN dbo.dim_source_system ss ON ss.SourceSystemKey = fa.SourceSystemKey AND ss.SourceSystemCode = 'DNA'
-                WHERE fa.IsDeleted = 0 AND fa.SourceAccountId = {DnaIdentitySql}
-            ) own
-            OUTER APPLY (
-                SELECT TOP (1) fa.AccountKey
-                FROM dbo.fact_account fa
-                WHERE fa.IsDeleted = 0
-                  AND NOT EXISTS (SELECT 1 FROM dbo.dim_source_system dss WHERE dss.SourceSystemKey = fa.SourceSystemKey AND dss.SourceSystemCode = 'DNA')
-                  AND ((d.IsUnresolvedSid = 1 AND fa.SourceAccountId COLLATE Latin1_General_CI_AS = LTRIM(RTRIM(d.AccountName)) COLLATE Latin1_General_CI_AS)
-                   OR (d.IsUnresolvedSid = 0 AND fa.UserName COLLATE Latin1_General_CI_AS = k.UserName COLLATE Latin1_General_CI_AS
-                  AND (
-                      (k.IsLocal = 1 AND d.MachineName IS NOT NULL AND (
-                           fa.Address COLLATE Latin1_General_CI_AS = d.MachineName COLLATE Latin1_General_CI_AS
-                        OR (CHARINDEX(N'.', fa.Address) = 0 AND fa.Address COLLATE Latin1_General_CI_AS = k.MachineShort COLLATE Latin1_General_CI_AS)
-                        OR (CHARINDEX(N'.', d.MachineName) = 0 AND LEFT(fa.Address, CHARINDEX(N'.', fa.Address + N'.') - 1) COLLATE Latin1_General_CI_AS = d.MachineName COLLATE Latin1_General_CI_AS)))
-                   OR (k.IsLocal = 0 AND dm.Domain IS NOT NULL AND (
-                           fa.Address COLLATE Latin1_General_CI_AS = dm.Domain COLLATE Latin1_General_CI_AS
-                        OR fa.Address COLLATE Latin1_General_CI_AS = LEFT(dm.Domain, CHARINDEX(N'.', dm.Domain + N'.') - 1) COLLATE Latin1_General_CI_AS)))))
-                ORDER BY fa.AccountKey
-            ) m
-            WHERE d.DnaImportKey = @importKey AND COALESCE(own.AccountKey, m.AccountKey) IS NOT NULL
-            """, new { importKey }, transaction, commandTimeout: 600);
+        var skipped = mode == DnaImportMode.Merge
+            ? await connection.QuerySingleAsync<int>(KeepNewestScanSql, new { importKey }, transaction, commandTimeout: 600)
+            : 0;
+        await connection.ExecuteAsync(LinkSql, transaction: transaction, commandTimeout: 600);
 
         transaction.Commit();
-        await RefreshRiskFindingsAsync(connection);
-        return importKey;
+        return new DnaStored(importKey, skipped);
     }
+
+    /// <summary>D-446: links the stored DNA accounts to BlueTrack's accounts again, as an import does (a feed run with no new workbook).</summary>
+    public async Task RelinkAsync()
+    {
+        using var connection = connectionFactory.Create();
+        await connection.ExecuteAsync(LinkSql, commandTimeout: 600);
+    }
+
+    public async Task RefreshRiskFindingsAsync()
+    {
+        using var connection = connectionFactory.Create();
+        await RefreshRiskFindingsAsync(connection);
+    }
+
+    /// <summary>
+    /// D-446: after a workbook's rows (import @importKey) are added to the stored ones, keeps each system's newest scan.
+    /// A scope is a scan type (OS: Windows and Unix; the domain; databases) and a machine; a row without a machine is its
+    /// own scope, by domain and account name. In each scope only the rows of the import with the latest ScannedAt stay (the
+    /// later import when equal; one made before D-446, with no scan date, always gives way), so the order the workbooks are
+    /// imported in doesn't matter. SRV01 and SRV01.corp.example are one machine, unless another full name also starts with
+    /// SRV01. Hard-coded credentials: by machine, where a scan whose workbook has that sheet and has the machine's accounts
+    /// counts too, so a credential that was removed goes. Returns how many of @importKey's accounts were left out.
+    /// </summary>
+    private const string KeepNewestScanSql = """
+        SET NOCOUNT ON;
+        CREATE TABLE #rank (DnaImportKey INT PRIMARY KEY, Seq INT NOT NULL, HasHardCodedSheet BIT NOT NULL);
+        INSERT INTO #rank (DnaImportKey, Seq, HasHardCodedSheet)
+        SELECT DnaImportKey, ROW_NUMBER() OVER (ORDER BY ScannedAt, DnaImportKey), HasHardCodedSheet FROM web.dna_import;
+
+        CREATE TABLE #machine (MachineName NVARCHAR(300) COLLATE Latin1_General_CI_AS NOT NULL PRIMARY KEY,
+                               Canonical NVARCHAR(300) COLLATE Latin1_General_CI_AS NOT NULL);
+        INSERT INTO #machine (MachineName, Canonical)
+        SELECT m.MachineName, m.MachineName
+        FROM (SELECT MachineName COLLATE Latin1_General_CI_AS AS MachineName FROM web.dna_account WHERE MachineName IS NOT NULL
+              UNION
+              SELECT MachineName COLLATE Latin1_General_CI_AS FROM web.dna_hard_coded_credential WHERE MachineName IS NOT NULL) m;
+        UPDATE s SET Canonical = f.FullName
+        FROM #machine s
+        JOIN (SELECT LEFT(MachineName, CHARINDEX(N'.', MachineName) - 1) AS ShortName, MIN(MachineName) AS FullName
+              FROM #machine WHERE CHARINDEX(N'.', MachineName) > 1
+              GROUP BY LEFT(MachineName, CHARINDEX(N'.', MachineName) - 1) HAVING COUNT(*) = 1) f ON f.ShortName = s.MachineName;
+
+        CREATE TABLE #account (DnaAccountKey INT PRIMARY KEY, ScanType CHAR(3) NOT NULL,
+                               Scope NVARCHAR(850) COLLATE Latin1_General_CI_AS NOT NULL, Seq INT NOT NULL, HasHardCodedSheet BIT NOT NULL);
+        INSERT INTO #account (DnaAccountKey, ScanType, Scope, Seq, HasHardCodedSheet)
+        SELECT d.DnaAccountKey,
+               CASE WHEN d.SheetCode LIKE N'DB-%' OR d.SheetCode = N'Database Scan' THEN 'DB'
+                    WHEN d.SheetCode IN (N'DS-SPN', N'Domain Scan') THEN 'DOM' ELSE 'OS' END,
+               CASE WHEN m.Canonical IS NOT NULL THEN N'M|' + m.Canonical
+                    ELSE CONCAT(N'A|',
+                        COALESCE(CASE WHEN CHARINDEX(N':', d.AccountType) > 0 THEN LTRIM(RTRIM(SUBSTRING(d.AccountType, CHARINDEX(N':', d.AccountType) + 1, 200))) END,
+                                 CASE WHEN CHARINDEX(N'\', d.AccountName) > 0 THEN LEFT(d.AccountName, CHARINDEX(N'\', d.AccountName) - 1) END),
+                        N'|', CASE WHEN CHARINDEX(N'\', d.AccountName) > 0 THEN SUBSTRING(d.AccountName, CHARINDEX(N'\', d.AccountName) + 1, 300) ELSE d.AccountName END) END,
+               r.Seq, r.HasHardCodedSheet
+        FROM web.dna_account d
+        JOIN #rank r ON r.DnaImportKey = d.DnaImportKey
+        LEFT JOIN #machine m ON m.MachineName = d.MachineName COLLATE Latin1_General_CI_AS;
+
+        CREATE TABLE #credential (DnaHardCodedKey INT PRIMARY KEY, Scope NVARCHAR(1700) COLLATE Latin1_General_CI_AS NOT NULL, Seq INT NOT NULL);
+        INSERT INTO #credential (DnaHardCodedKey, Scope, Seq)
+        SELECT h.DnaHardCodedKey,
+               CASE WHEN m.Canonical IS NOT NULL THEN N'M|' + m.Canonical
+                    ELSE CONCAT(N'A|', h.ApplicationName, N'|', h.HardCodedInFile, N'|', h.AccountName) END,
+               r.Seq
+        FROM web.dna_hard_coded_credential h
+        JOIN #rank r ON r.DnaImportKey = h.DnaImportKey
+        LEFT JOIN #machine m ON m.MachineName = h.MachineName COLLATE Latin1_General_CI_AS;
+
+        DELETE h
+        FROM web.dna_hard_coded_credential h
+        JOIN #credential c ON c.DnaHardCodedKey = h.DnaHardCodedKey
+        JOIN (SELECT s.Scope, MAX(s.Seq) AS Newest
+              FROM (SELECT Scope, Seq FROM #credential
+                    UNION ALL
+                    SELECT Scope, Seq FROM #account WHERE ScanType = 'OS' AND HasHardCodedSheet = 1) s
+              GROUP BY s.Scope) n ON n.Scope = c.Scope
+        WHERE c.Seq < n.Newest;
+
+        DELETE d
+        FROM web.dna_account d
+        JOIN #account a ON a.DnaAccountKey = d.DnaAccountKey
+        JOIN (SELECT ScanType, Scope, MAX(Seq) AS Newest FROM #account GROUP BY ScanType, Scope) n ON n.ScanType = a.ScanType AND n.Scope = a.Scope
+        WHERE a.Seq < n.Newest;
+
+        UPDATE i SET SkippedAccountCount = i.AccountCount - (SELECT COUNT(*) FROM web.dna_account d WHERE d.DnaImportKey = i.DnaImportKey)
+        FROM web.dna_import i WHERE i.DnaImportKey = @importKey;
+        DROP TABLE #rank, #machine, #account, #credential;
+        SELECT SkippedAccountCount FROM web.dna_import WHERE DnaImportKey = @importKey;
+        """;
+
+    // Every stored DNA account's link, worked out again (D-446: also those an earlier import brought, since BlueTrack's accounts change).
+    // An account tracked from DNA before (D-342: source DNA, the same DNA identity, so the same machine) keeps its link;
+    // otherwise, D-346 (the user's rules, 2026-11-05), by its Account Type, to a BlueTrack account from another source
+    // (not deleted) with the same user name (a DOMAIN\ prefix ignored):
+    //   a local account ("Local", "Database Sql Login", "SqlLogin", "Windows Local User") whose address is its machine,
+    //     full or short name (SRV01 and SRV01.corp.example match either way; two different full names don't);
+    //   a domain account whose domain is given ("Domain: x", "Windows Domain User: x") whose address is that domain or
+    //     its first part (corp.example or CORP);
+    //   D-347: an account DNA couldn't resolve (its name is its SID: a trusted domain's account, or a deleted one) to an
+    //     account whose source ID is that SID (an AD discovered account accepted into BlueTrack is kept by its SID);
+    //   anything else (a group, "WindowsUser", "AsymmetricKey", no Account Type) isn't linked.
+    // An account tracked from DNA is never matched by name, so the same account on two hosts stays two.
+    private const string LinkSql = $"""
+        UPDATE d SET TrackedAccountKey = COALESCE(own.AccountKey, m.AccountKey), TrackedBy = NULL
+        FROM web.dna_account d
+        CROSS APPLY (SELECT
+            CASE WHEN CHARINDEX(N'\', d.AccountName) > 0 THEN SUBSTRING(d.AccountName, CHARINDEX(N'\', d.AccountName) + 1, 300) ELSE d.AccountName END AS UserName,
+            CASE WHEN d.AccountType IN (N'Local', N'Database Sql Login', N'SqlLogin', N'Windows Local User') THEN 1 ELSE 0 END AS IsLocal,
+            CASE WHEN d.AccountType LIKE N'Domain:%' OR d.AccountType LIKE N'Windows Domain User:%'
+                 THEN NULLIF(LTRIM(RTRIM(SUBSTRING(d.AccountType, CHARINDEX(N':', d.AccountType) + 1, 300))), N'') END AS DomainGiven,
+            LEFT(d.MachineName, CHARINDEX(N'.', d.MachineName + N'.') - 1) AS MachineShort
+        ) k
+        CROSS APPLY (SELECT CASE WHEN k.DomainGiven LIKE N'S-1-%' THEN NULL ELSE k.DomainGiven END AS Domain) dm
+        OUTER APPLY (
+            SELECT TOP (1) fa.AccountKey
+            FROM dbo.fact_account fa
+            JOIN dbo.dim_source_system ss ON ss.SourceSystemKey = fa.SourceSystemKey AND ss.SourceSystemCode = 'DNA'
+            WHERE fa.IsDeleted = 0 AND fa.SourceAccountId = {DnaIdentitySql}
+        ) own
+        OUTER APPLY (
+            SELECT TOP (1) fa.AccountKey
+            FROM dbo.fact_account fa
+            WHERE fa.IsDeleted = 0
+              AND NOT EXISTS (SELECT 1 FROM dbo.dim_source_system dss WHERE dss.SourceSystemKey = fa.SourceSystemKey AND dss.SourceSystemCode = 'DNA')
+              AND ((d.IsUnresolvedSid = 1 AND fa.SourceAccountId COLLATE Latin1_General_CI_AS = LTRIM(RTRIM(d.AccountName)) COLLATE Latin1_General_CI_AS)
+               OR (d.IsUnresolvedSid = 0 AND fa.UserName COLLATE Latin1_General_CI_AS = k.UserName COLLATE Latin1_General_CI_AS
+              AND (
+                  (k.IsLocal = 1 AND d.MachineName IS NOT NULL AND (
+                       fa.Address COLLATE Latin1_General_CI_AS = d.MachineName COLLATE Latin1_General_CI_AS
+                    OR (CHARINDEX(N'.', fa.Address) = 0 AND fa.Address COLLATE Latin1_General_CI_AS = k.MachineShort COLLATE Latin1_General_CI_AS)
+                    OR (CHARINDEX(N'.', d.MachineName) = 0 AND LEFT(fa.Address, CHARINDEX(N'.', fa.Address + N'.') - 1) COLLATE Latin1_General_CI_AS = d.MachineName COLLATE Latin1_General_CI_AS)))
+               OR (k.IsLocal = 0 AND dm.Domain IS NOT NULL AND (
+                       fa.Address COLLATE Latin1_General_CI_AS = dm.Domain COLLATE Latin1_General_CI_AS
+                    OR fa.Address COLLATE Latin1_General_CI_AS = LEFT(dm.Domain, CHARINDEX(N'.', dm.Domain + N'.') - 1) COLLATE Latin1_General_CI_AS)))))
+            ORDER BY fa.AccountKey
+        ) m
+        WHERE ISNULL(d.TrackedAccountKey, -1) <> ISNULL(COALESCE(own.AccountKey, m.AccountKey), -1)
+        """;
 
     /// <summary>
     /// D-349: rebuilds web.risk_finding from the DNA data now (hard-coded credentials, and the BlueTrack accounts DNA
@@ -137,11 +251,12 @@ public sealed class DnaRepository(IDbConnectionFactory connectionFactory)
     {
         ["MachineName"] = "h.MachineName", ["ApplicationName"] = "h.ApplicationName", ["AccountName"] = "h.AccountName",
         ["HardCodedInFile"] = "h.HardCodedInFile", ["PasswordLength"] = "h.PasswordLength",
-        ["TargetSystemAddress"] = "h.TargetSystemAddress", ["TargetSystemType"] = "h.TargetSystemType"
+        ["TargetSystemAddress"] = "h.TargetSystemAddress", ["TargetSystemType"] = "h.TargetSystemType",
+        ["ScannedAt"] = "i.ScannedAt"
     };
 
     /// <summary>
-    /// D-345: the hard-coded credentials of the latest import: one page (<paramref name="pageSize"/> null: every match, for an
+    /// D-345: the hard-coded credentials stored: one page (<paramref name="pageSize"/> null: every match, for an
     /// export), searched in machine, application, account, file and target, sorted by <paramref name="sort"/> then machine and file.
     /// </summary>
     public async Task<(IReadOnlyList<DnaHardCoded> Rows, int Matching, int Total)> GetHardCodedAsync(string? search, string? sort, int page, int? pageSize)
@@ -156,6 +271,7 @@ public sealed class DnaRepository(IDbConnectionFactory connectionFactory)
             .Concat(new[] { "h.MachineName", "h.HardCodedInFile", "h.DnaHardCodedKey" }.Where(c => chosen.All(s => s.Sql != c))));
         const string filter = """
             FROM web.dna_hard_coded_credential h
+            JOIN web.dna_import i ON i.DnaImportKey = h.DnaImportKey
             WHERE @search IS NULL OR h.MachineName LIKE @search OR h.ApplicationName LIKE @search OR h.AccountName LIKE @search
                OR h.HardCodedInFile LIKE @search OR h.TargetSystemAddress LIKE @search
             """;
@@ -164,13 +280,15 @@ public sealed class DnaRepository(IDbConnectionFactory connectionFactory)
         var paging = pageSize is null ? "" : $"ORDER BY {order} OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY";
         using var multi = await connection.QueryMultipleAsync($"""
             SELECT h.DnaHardCodedKey, h.SheetCode, h.MachineName, h.MachineType, h.ApplicationServer, h.ApplicationName, h.SiteName, h.AccountName,
-                   h.HardCodedInFile, h.CredentialLocation, h.PasswordLength, h.TargetSystemAddress, h.TargetSystemType, h.OsVersion, h.Details
+                   h.HardCodedInFile, h.CredentialLocation, h.PasswordLength, h.TargetSystemAddress, h.TargetSystemType, h.OsVersion, h.Details,
+                   i.ScannedAt, i.FileName AS SourceFile
             FROM (
                 SELECT h.DnaHardCodedKey, ROW_NUMBER() OVER (ORDER BY {order}) AS Seq
                 {filter}
                 {paging}
             ) k
             JOIN web.dna_hard_coded_credential h ON h.DnaHardCodedKey = k.DnaHardCodedKey
+            JOIN web.dna_import i ON i.DnaImportKey = h.DnaImportKey
             ORDER BY k.Seq;
             SELECT COUNT(*) {filter};
             SELECT COUNT(*) FROM web.dna_hard_coded_credential;
@@ -338,11 +456,26 @@ public sealed class DnaRepository(IDbConnectionFactory connectionFactory)
         using var connection = connectionFactory.Create();
         return await connection.QuerySingleOrDefaultAsync<DnaImportSummary>("""
             SELECT TOP (1) i.DnaImportKey, i.FileName, i.ImportedAt, u.DisplayName AS ImportedByName, i.AccountCount, i.SheetCounts, i.HardCodedCount,
+                   i.ScannedAt, i.ImportMode, i.SkippedAccountCount,
                    (SELECT COUNT(*) FROM web.dna_account d WHERE d.DnaImportKey = i.DnaImportKey AND d.TrackedAccountKey IS NOT NULL) AS TrackedCount
             FROM web.dna_import i
             LEFT JOIN web.app_user u ON u.UserKey = i.ImportedBy
             ORDER BY i.DnaImportKey DESC
             """);
+    }
+
+    /// <summary>D-446: the workbooks the stored DNA data comes from (those with rows left), newest scan first.</summary>
+    public async Task<IReadOnlyList<DnaSource>> GetSourcesAsync()
+    {
+        using var connection = connectionFactory.Create();
+        return (await connection.QueryAsync<DnaSource>("""
+            SELECT i.DnaImportKey, i.FileName, i.ScannedAt, i.ImportedAt, ISNULL(a.N, 0) AS AccountCount, ISNULL(h.N, 0) AS HardCodedCount
+            FROM web.dna_import i
+            LEFT JOIN (SELECT DnaImportKey, COUNT(*) AS N FROM web.dna_account GROUP BY DnaImportKey) a ON a.DnaImportKey = i.DnaImportKey
+            LEFT JOIN (SELECT DnaImportKey, COUNT(*) AS N FROM web.dna_hard_coded_credential GROUP BY DnaImportKey) h ON h.DnaImportKey = i.DnaImportKey
+            WHERE a.N > 0 OR h.N > 0
+            ORDER BY i.ScannedAt DESC, i.DnaImportKey DESC
+            """)).AsList();
     }
 
     /// <summary>
@@ -367,6 +500,7 @@ public sealed class DnaRepository(IDbConnectionFactory connectionFactory)
         var searched = new[] { "AccountName", "MachineName", "DisplayName" }.Where(c => !hidden.Contains(c)).Select(c => $"d.{c} LIKE @search");
         var filter = $"""
             FROM web.dna_account d
+            JOIN web.dna_import i ON i.DnaImportKey = d.DnaImportKey
             LEFT JOIN dbo.fact_account fa ON fa.AccountKey = d.TrackedAccountKey
             WHERE (@sheet IS NULL OR d.SheetCode = @sheet)
               AND (@tracked IS NULL OR (@tracked = 1 AND d.TrackedAccountKey IS NOT NULL) OR (@tracked = 0 AND d.TrackedAccountKey IS NULL))
@@ -389,7 +523,8 @@ public sealed class DnaRepository(IDbConnectionFactory connectionFactory)
                    d.PasswordNeverExpires, d.PasswordAgeDays, d.PasswordLastSet, d.LastLoginDate, d.AccountExpirationDate,
                    d.MachineType, d.OsVersion, d.AccountDescription, d.ThreatCause, d.PassTheHashVulnerable, d.PassTheHashHashFound,
                    d.ServiceAccountType, d.ServiceAccountDescription, d.SpnDescription, d.Roles, d.DbPermissions, d.Details, d.LocalMappedAccount,
-                   d.TrackedAccountKey, fa.AccountName AS TrackedAccountName, d.TrackedBy, d.IsUnresolvedSid
+                   d.TrackedAccountKey, fa.AccountName AS TrackedAccountName, d.TrackedBy, d.IsUnresolvedSid,
+                   i.ScannedAt, i.FileName AS SourceFile
             FROM (
                 SELECT d.DnaAccountKey, ROW_NUMBER() OVER (ORDER BY {order}) AS Seq
                 {filter}
@@ -397,6 +532,7 @@ public sealed class DnaRepository(IDbConnectionFactory connectionFactory)
                 OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
             ) k
             JOIN web.dna_account d ON d.DnaAccountKey = k.DnaAccountKey
+            JOIN web.dna_import i ON i.DnaImportKey = d.DnaImportKey
             LEFT JOIN dbo.fact_account fa ON fa.AccountKey = d.TrackedAccountKey
             ORDER BY k.Seq;
             SELECT COUNT(*) {filter};
@@ -406,7 +542,7 @@ public sealed class DnaRepository(IDbConnectionFactory connectionFactory)
         return (rows, await multi.ReadSingleAsync<int>(), await multi.ReadSingleAsync<int>());
     }
 
-    /// <summary>The findings (sheets) of the latest upload, for the page's filter.</summary>
+    /// <summary>The findings (sheets) stored, for the page's filter.</summary>
     public async Task<IReadOnlyList<string>> GetSheetsAsync()
     {
         using var connection = connectionFactory.Create();
@@ -425,12 +561,31 @@ public sealed class DnaImportSummary
     /// <summary>D-345: the hard-coded credentials the import held (null for an import before D-345).</summary>
     public int? HardCodedCount { get; init; }
     public int TrackedCount { get; init; }
+    /// <summary>D-446: when the scan ran (null for an import before D-446).</summary>
+    public DateTime? ScannedAt { get; init; }
+    public string? ImportMode { get; init; }
+    /// <summary>D-446: the workbook's accounts left out, their systems having a newer scan.</summary>
+    public int SkippedAccountCount { get; init; }
+}
+
+/// <summary>D-446: a workbook some of the stored DNA data comes from.</summary>
+public sealed class DnaSource
+{
+    public int DnaImportKey { get; init; }
+    public required string FileName { get; init; }
+    public DateTime? ScannedAt { get; init; }
+    public DateTime ImportedAt { get; init; }
+    public int AccountCount { get; init; }
+    public int HardCodedCount { get; init; }
 }
 
 /// <summary>D-345: one hard-coded credential DNA found (web.dna_hard_coded_credential); CredentialLocation is masked.</summary>
 public sealed class DnaHardCoded
 {
     public int DnaHardCodedKey { get; init; }
+    /// <summary>D-446: the scan and the workbook the row comes from.</summary>
+    public DateTime? ScannedAt { get; init; }
+    public string? SourceFile { get; init; }
     public required string SheetCode { get; init; }
     public string? MachineName { get; init; }
     public string? MachineType { get; init; }
@@ -487,6 +642,9 @@ public sealed class DnaAccount
     public string? TrackedBy { get; init; }
     /// <summary>D-347: DNA couldn't resolve the account (its name is its SID): a trusted domain's account, or a deleted one.</summary>
     public bool IsUnresolvedSid { get; init; }
+    /// <summary>D-446: the scan and the workbook the row comes from.</summary>
+    public DateTime? ScannedAt { get; init; }
+    public string? SourceFile { get; init; }
 }
 
 /// <summary>D-343, D-344: the DNA settings on Admin > Data Sources.</summary>

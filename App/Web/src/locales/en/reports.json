@@ -1,7 +1,8 @@
 {
   "dnaAccounts": {
     "title": "DNA Accounts",
-    "hint": "The accounts of the latest CyberArk Discovery & Audit (DNA) workbook imported on Admin > Data Sources, by finding (the workbook's sheet). \"In BlueTrack\" names the BlueTrack account each one is: matched by user name and, for a local account, its machine, or for a domain account, its domain; or tracked from here (one account per machine). Click a heading to sort; shift-click to add a column.",
+    "scanDate": "Scan date",
+    "hint": "The accounts of the CyberArk Discovery & Audit (DNA) workbooks imported on Admin > Data Sources, by finding (the workbook's sheet). Each system shows its newest scan; Scan date says when that was and which workbook it came from. \"In BlueTrack\" names the BlueTrack account each one is: matched by user name and, for a local account, its machine, or for a domain account, its domain; or tracked from here (one account per machine). Click a heading to sort; shift-click to add a column.",
     "finding": "Finding",
     "allFindings": "All findings",
     "trackedLabel": "In BlueTrack",
@@ -71,7 +72,8 @@
   },
   "dnaHardCoded": {
     "title": "DNA Hard-Coded Credentials",
-    "hint": "The hard-coded credentials the latest CyberArk Discovery & Audit (DNA) workbook found: the machine, application and file each one is in, the account and the system it reaches, and DNA's line from the file, with the password masked. Only holders of the ViewDnaSensitiveColumns permission see this report.",
+    "scanDate": "Scan date",
+    "hint": "The hard-coded credentials found by the CyberArk Discovery & Audit (DNA) workbooks imported, each system's newest scan: the machine, application and file each one is in, the account and the system it reaches, and DNA's line from the file, with the password masked. Only holders of the ViewDnaSensitiveColumns permission see this report.",
     "search": "Search",
     "apply": "Apply",
     "loadFailed": "Couldn't load the hard-coded credentials: {error}",
@@ -82,7 +84,7 @@
     "where": "Where in the file (masked)",
     "passwordLength": "Password length",
     "target": "Target system",
-    "emptyNone": "The latest DNA workbook has no hard-coded credentials, or none has been imported yet (Admin > Data Sources).",
+    "emptyNone": "The DNA workbooks have no hard-coded credentials, or none has been imported yet (Admin > Data Sources).",
     "emptyFiltered": "No hard-coded credential matches the search."
   },
   "reportsHub": {

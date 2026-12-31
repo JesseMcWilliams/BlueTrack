@@ -1,3 +1,4 @@
+using System.Data;
 using Dapper;
 using BlueTrack.Api.DataFeeds;
 using BlueTrack.Api.Models;
@@ -14,7 +15,7 @@ public sealed class DataFeedRepository(IDbConnectionFactory connectionFactory)
     private const string FeedColumns = """
         f.DataFeedKey, f.DisplayName, f.FeedType, f.FolderPath, f.FileNamePattern,
         f.ImportMappingProfileKey, p.ProfileName AS ImportMappingProfileName, f.IsEnabled, f.DisplayOrder,
-        f.SourceSystemKey, ss.SourceSystemName, f.SkipGroupRows, f.ScheduleTimes, f.ScheduleDays
+        f.SourceSystemKey, ss.SourceSystemName, f.SkipGroupRows, f.DnaReplaceAll, f.ScheduleTimes, f.ScheduleDays
         """;
 
     private const string RunColumns = """
@@ -81,13 +82,13 @@ public sealed class DataFeedRepository(IDbConnectionFactory connectionFactory)
     {
         using var connection = connectionFactory.Create();
         return await connection.QuerySingleAsync<int>("""
-            INSERT INTO web.data_feed (DisplayName, FeedType, FolderPath, FileNamePattern, ImportMappingProfileKey, IsEnabled, DisplayOrder, SourceSystemKey, SkipGroupRows, ScheduleTimes, ScheduleDays, CreatedBy)
+            INSERT INTO web.data_feed (DisplayName, FeedType, FolderPath, FileNamePattern, ImportMappingProfileKey, IsEnabled, DisplayOrder, SourceSystemKey, SkipGroupRows, DnaReplaceAll, ScheduleTimes, ScheduleDays, CreatedBy)
             OUTPUT inserted.DataFeedKey
-            VALUES (@DisplayName, @FeedType, @FolderPath, @FileNamePattern, @ImportMappingProfileKey, @IsEnabled, @DisplayOrder, @SourceSystemKey, @SkipGroupRows, @scheduleTimes, @scheduleDays, @userKey)
+            VALUES (@DisplayName, @FeedType, @FolderPath, @FileNamePattern, @ImportMappingProfileKey, @IsEnabled, @DisplayOrder, @SourceSystemKey, @SkipGroupRows, @DnaReplaceAll, @scheduleTimes, @scheduleDays, @userKey)
             """, new
         {
             request.DisplayName, request.FeedType, request.FolderPath, request.FileNamePattern,
-            request.ImportMappingProfileKey, request.IsEnabled, request.DisplayOrder, request.SourceSystemKey, request.SkipGroupRows, userKey,
+            request.ImportMappingProfileKey, request.IsEnabled, request.DisplayOrder, request.SourceSystemKey, request.SkipGroupRows, request.DnaReplaceAll, userKey,
             scheduleTimes = FeedSchedule.NormalizeTimes(request.ScheduleTimes), scheduleDays = FeedSchedule.NormalizeDays(request.ScheduleDays)
         });
     }
@@ -100,13 +101,13 @@ public sealed class DataFeedRepository(IDbConnectionFactory connectionFactory)
             UPDATE web.data_feed
             SET DisplayName = @DisplayName, FeedType = @FeedType, FolderPath = @FolderPath, FileNamePattern = @FileNamePattern,
                 ImportMappingProfileKey = @ImportMappingProfileKey, IsEnabled = @IsEnabled, DisplayOrder = @DisplayOrder,
-                SourceSystemKey = @SourceSystemKey, SkipGroupRows = @SkipGroupRows,
+                SourceSystemKey = @SourceSystemKey, SkipGroupRows = @SkipGroupRows, DnaReplaceAll = @DnaReplaceAll,
                 ScheduleTimes = @scheduleTimes, ScheduleDays = @scheduleDays, ModifiedBy = @userKey, ModifiedDate = SYSUTCDATETIME()
             WHERE DataFeedKey = @dataFeedKey
             """, new
         {
             request.DisplayName, request.FeedType, request.FolderPath, request.FileNamePattern,
-            request.ImportMappingProfileKey, request.IsEnabled, request.DisplayOrder, request.SourceSystemKey, request.SkipGroupRows, userKey,
+            request.ImportMappingProfileKey, request.IsEnabled, request.DisplayOrder, request.SourceSystemKey, request.SkipGroupRows, request.DnaReplaceAll, userKey,
             scheduleTimes = FeedSchedule.NormalizeTimes(request.ScheduleTimes), scheduleDays = FeedSchedule.NormalizeDays(request.ScheduleDays), dataFeedKey
         });
         return affected > 0;
@@ -117,6 +118,28 @@ public sealed class DataFeedRepository(IDbConnectionFactory connectionFactory)
     {
         using var connection = connectionFactory.Create();
         return await connection.ExecuteAsync("DELETE FROM web.data_feed WHERE DataFeedKey = @dataFeedKey", new { dataFeedKey }) > 0;
+    }
+
+    /// <summary>D-446: the files the feed hasn't loaded as they are now (a changed file is loaded again), in the order given.</summary>
+    public async Task<IReadOnlyList<FileInfo>> NotLoadedYetAsync(int dataFeedKey, IReadOnlyList<FileInfo> files)
+    {
+        using var connection = connectionFactory.Create();
+        var loaded = (await connection.QueryAsync<(string Path, DateTime LastWriteUtc, long Length)>(
+                "SELECT FilePath, LastWriteUtc, FileLength FROM web.data_feed_file WHERE DataFeedKey = @dataFeedKey", new { dataFeedKey }))
+            .Select(f => (f.Path.ToUpperInvariant(), f.LastWriteUtc.Ticks, f.Length)).ToHashSet();
+        return files.Where(f => !loaded.Contains((f.FullName.ToUpperInvariant(), f.LastWriteTimeUtc.Ticks, f.Length))).ToList();
+    }
+
+    /// <summary>D-446: records that the feed loaded the file, in place of an earlier version of it.</summary>
+    public async Task MarkLoadedAsync(int dataFeedKey, FileInfo file)
+    {
+        using var connection = connectionFactory.Create();
+        var parameters = new DynamicParameters(new { dataFeedKey, path = file.FullName, length = file.Length });
+        parameters.Add("lastWriteUtc", file.LastWriteTimeUtc, DbType.DateTime2);
+        await connection.ExecuteAsync("""
+            DELETE FROM web.data_feed_file WHERE DataFeedKey = @dataFeedKey AND FilePath = @path;
+            INSERT INTO web.data_feed_file (DataFeedKey, FilePath, LastWriteUtc, FileLength) VALUES (@dataFeedKey, @path, @lastWriteUtc, @length);
+            """, parameters);
     }
 
     public async Task<long> InsertRunAsync(NewDataFeedRun run)

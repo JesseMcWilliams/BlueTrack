@@ -276,3 +276,36 @@ describe('DataFeedEdit.vue schedule (D-435)', () => {
     expect(globalThis.fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
   })
 })
+
+// D-446: a DNA feed merges every new workbook, or replaces everything with the newest one.
+describe('DataFeedEdit.vue DNA feed (D-446)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('offers Replace all only for a DNA feed, sends it, and clears it when the type changes', async () => {
+    let saved
+    routeFetch({
+      'GET /api/admin/data-feeds/options': jsonResponse({ ...options, feedTypes: [...options.feedTypes, { value: 'DnaReport', label: 'DNA workbook', usesMappingProfile: false, usesSourceSystem: false, mappingProfiles: [] }] }),
+      'POST /api/admin/data-feeds': init => { saved = JSON.parse(init.body); return jsonResponse({ dataFeedKey: 5 }, true, 201) }
+    })
+    const { wrapper } = await mountNew()
+    const importSelect = wrapper.findAll('select')[0]
+    await importSelect.setValue('SafeAssignments')
+    expect(wrapper.find('input.dna-replace-all').exists()).toBe(false)
+
+    await importSelect.setValue('DnaReport')
+    expect(wrapper.text()).toContain("Every matching workbook this feed hasn't imported yet is imported")
+    await wrapper.find('input.dna-replace-all').setValue(true)
+    expect(wrapper.text()).toContain('The newest matching file is imported.')
+
+    await importSelect.setValue('SafeAssignments')
+    await importSelect.setValue('DnaReport')
+    expect(wrapper.find('input.dna-replace-all').element.checked).toBe(false)
+
+    await wrapper.find('input.dna-replace-all').setValue(true)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(saved.dnaReplaceAll).toBe(true)
+  })
+})

@@ -21,6 +21,8 @@ public sealed class DataFeedSummary
     public string? SourceSystemName { get; init; }
     /// <summary>D-237: AccountInventory feeds only -- skip rows whose UserName is a group ("*... group*").</summary>
     public bool SkipGroupRows { get; init; }
+    /// <summary>D-446: DNA feeds only -- replace all DNA data with the newest workbook, instead of merging each new one.</summary>
+    public bool DnaReplaceAll { get; init; }
     /// <summary>D-435: the feed's own run times ("04:00,13:00"); null = DataFeedRunTime.</summary>
     public string? ScheduleTimes { get; init; }
     /// <summary>D-435: the days it runs ("Mon,Wed,Fri"); null = every day.</summary>
@@ -46,6 +48,8 @@ public sealed class SaveDataFeedRequest
     public int? SourceSystemKey { get; init; }
     /// <summary>D-237: only for an AccountInventory feed.</summary>
     public bool SkipGroupRows { get; init; }
+    /// <summary>D-446: only for a DNA feed.</summary>
+    public bool DnaReplaceAll { get; init; }
     /// <summary>D-435: "HH:mm" times, comma-separated; null or blank = DataFeedRunTime.</summary>
     public string? ScheduleTimes { get; init; }
     /// <summary>D-435: day names, comma-separated; null = every day. Blank (no day chosen) is refused.</summary>

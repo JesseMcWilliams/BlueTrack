@@ -154,6 +154,7 @@ public sealed class DataFeedsController(
         Track("DisplayOrder", before.DisplayOrder.ToString(), request.DisplayOrder.ToString());
         Track("SourceSystemKey", before.SourceSystemKey?.ToString(), request.SourceSystemKey?.ToString());
         Track("SkipGroupRows", before.SkipGroupRows.ToString(), request.SkipGroupRows.ToString());
+        Track("DnaReplaceAll", before.DnaReplaceAll.ToString(), request.DnaReplaceAll.ToString());   // D-446
         Track("ScheduleTimes", before.ScheduleTimes, FeedSchedule.NormalizeTimes(request.ScheduleTimes));   // D-435
         Track("ScheduleDays", before.ScheduleDays, FeedSchedule.NormalizeDays(request.ScheduleDays));
         if (changes.Count > 0)
@@ -209,6 +210,8 @@ public sealed class DataFeedsController(
         /// <summary>Optional: when given, the header is checked against that import's required columns.</summary>
         public string? FeedType { get; init; }
         public int? ImportMappingProfileKey { get; init; }
+        /// <summary>D-446: a DNA feed's setting, for what the answer says a run would import.</summary>
+        public bool DnaReplaceAll { get; init; }
     }
 
     /// <summary>
@@ -234,6 +237,7 @@ public sealed class DataFeedsController(
         try
         {
             var matches = FeedFileResolver.FindMatches(request.FolderPath, request.FileNamePattern, today);
+            if (request.FeedType == DnaReportFeedType) matches = FeedFileResolver.WithoutExcelLockFiles(matches);
             if (matches.Count == 0)
             {
                 return Ok(new DataFeedTestResult { FolderFound = true, Message = $"The folder is readable, but no file matches '{expanded}' today." });
@@ -241,7 +245,7 @@ public sealed class DataFeedsController(
 
             var file = matches[0];
             await using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            if (request.FeedType == DnaReportFeedType) return Ok(TestDnaWorkbook(stream, file, matches.Count, expanded));
+            if (request.FeedType == DnaReportFeedType) return Ok(TestDnaWorkbook(stream, file, matches.Count, expanded, request.DnaReplaceAll));
             var columns = await CsvFileReader.ReadHeaderAsync(stream);
             var missing = await FindMissingColumnsAsync(request, columns);
             var columnsNote = missing.Count == 0 ? "" : $" Missing required columns: {string.Join(", ", missing)}.";
@@ -265,12 +269,15 @@ public sealed class DataFeedsController(
     }
 
     /// <summary>D-341: a DNA feed's Test reads the workbook as the import would and says what it holds; nothing is stored.</summary>
-    private static DataFeedTestResult TestDnaWorkbook(Stream stream, FileInfo file, int matchCount, string expanded)
+    private static DataFeedTestResult TestDnaWorkbook(Stream stream, FileInfo file, int matchCount, string expanded, bool replaceAll)
     {
-        var lead = matchCount == 1 ? $"Found {file.Name}." : $"{matchCount} files match '{expanded}'; the newest, {file.Name}, would run.";
+        var lead = matchCount == 1 ? $"Found {file.Name}."
+            : replaceAll ? $"{matchCount} files match '{expanded}'; the newest, {file.Name}, would run."
+            : $"{matchCount} files match '{expanded}'; a run imports each one this feed hasn't imported yet. The newest is {file.Name}.";
         try
         {
-            var (rows, hardCoded) = Dna.DnaReportReader.ReadWorkbook(stream);
+            var workbook = Dna.DnaReportReader.ReadWorkbook(stream);
+            var (rows, hardCoded) = workbook;
             var sheets = rows.GroupBy(r => r.SheetCode).Select(g => $"{g.Key}={g.Count()}").ToList();
             return new DataFeedTestResult
             {
@@ -279,6 +286,8 @@ public sealed class DataFeedsController(
                 Message = rows.Count == 0
                     ? $"{lead} It has no account sheets (sheets with an \"Account Name\" column), so a run would fail."
                     : $"{lead} It has {rows.Count:N0} accounts ({string.Join("; ", sheets)})" + (hardCoded.Count > 0 ? $" and {hardCoded.Count:N0} hard-coded credentials." : ".")
+                    + (workbook.ScannedAt is { } scanned ? $" Scan date: {scanned:yyyy-MM-dd HH:mm}."
+                        : $" It doesn't say when the scan ran, so the file's date would be used: {file.LastWriteTime:yyyy-MM-dd HH:mm}.")
             };
         }
         catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or DocumentFormat.OpenXml.Packaging.OpenXmlPackageException)
@@ -356,6 +365,7 @@ public sealed class DataFeedsController(
             errors.Add("Only an account inventory feed has a source system.");
         }
         if (request.SkipGroupRows && request.FeedType != AccountInventoryFeedType) errors.Add("Only an account inventory feed can skip group rows.");   // D-237
+        if (request.DnaReplaceAll && request.FeedType != DnaReportFeedType) errors.Add("Only a DNA feed can replace all DNA data.");   // D-446
         errors.AddRange(FeedSchedule.ValidateFeedSchedule(request.ScheduleTimes, request.ScheduleDays));   // D-435
 
         if (request.ImportMappingProfileKey is { } profileKey)
