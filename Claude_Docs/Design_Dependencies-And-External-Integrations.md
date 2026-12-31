@@ -104,8 +104,8 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 | CsvHelper | 34.1.0 | Risk Scoring bulk CSV import/parsing (Targets, Access Groups, mapping tables) |
 | DocumentFormat.OpenXml | 3.5.1 | Reading DNA workbooks a row at a time (D-353, `App/Api/Dna/DnaReportReader.cs`); the version ClosedXML resolves, referenced directly since the reader uses it itself. MIT licence |
 | Dapper | 2.1.100 | All SQL data access — no ORM beyond this |
-| ITfoxtec.Identity.Saml2.MvcCore | 4.23.1 | SAML2 authentication (2.4) |
-| MailKit | 5.1.1 | SMTP notification sending (2.6) |
+| ITfoxtec.Identity.Saml2.MvcCore | 4.24.0 | SAML2 authentication (2.4). Refuses assertions whose key is encrypted with RSA-1.5 (D-447) |
+| MailKit | 5.2.1 | SMTP notification sending (2.6) |
 | Microsoft.AspNetCore.Authentication.Negotiate | 10.0.16 | Windows Integrated authentication (2.4) |
 | Microsoft.AspNetCore.Authentication.OpenIdConnect | 10.0.16 | OIDC authentication (2.4) |
 | Microsoft.AspNetCore.OpenApi | 10.0.16 | OpenAPI/Swagger document generation |
@@ -144,14 +144,14 @@ The audit log can be forwarded to the organisation's SIEM: an outbound connectio
 | Project | Package | Version | Purpose |
 |---|---|---|---|
 | Web | vue | ^3.5.48 | UI framework (Composition API) |
-| Web | vue-router | ^5.7.6 | Client-side routing |
+| Web | vue-router | ^5.7.7 | Client-side routing |
 | Web | pinia | ^4.1.1 | State stores (rights, theme, page size) |
 | Web | @vue/devtools-api | ^8.2.1 | Required peer of Pinia 4 (D-396) |
-| Web | chart.js | ^4.5.1 | Canvas charts on Reports > Trends (D-221). MIT. Brings `@kurkle/color` (MIT) |
+| Web | chart.js | ^4.6.4 | Canvas charts on Reports > Trends (D-221). MIT. Brings `@kurkle/color` (MIT) |
 | Web | vue-chartjs | ^5.3.4 | Vue components for Chart.js (D-221). MIT. Peer: chart.js ^4.1.1, vue ^3 |
-| Web | markdown-it | ^15.1.1 | Renders the user documentation on the Help page (D-415), raw HTML off. MIT. Brings `mdurl`, `uc.micro`, `linkify-it`, `punycode.js` (MIT), `entities` (BSD-2-Clause) and `argparse` (PSF-2.0, used only by its command line, not bundled) |
-| Web | vue-i18n | ^11.5.2 | UI text localization (D-227, `Design_Localization.md`). MIT. Brings `@intlify/core-base`, `@intlify/message-compiler`, `@intlify/shared`, `@intlify/devtools-types` (11.4.14, MIT) and `@vue/devtools-api` 6.6.4 (MIT) |
-| Web (dev) | vite | ^8.4.4 | Dev server / build |
+| Web | markdown-it | ^15.3.0 | Renders the user documentation on the Help page (D-415), raw HTML off. MIT. Brings `mdurl`, `uc.micro`, `linkify-it`, `punycode.js` (MIT), `entities` (BSD-2-Clause) and `argparse` (PSF-2.0, used only by its command line, not bundled) |
+| Web | vue-i18n | ^11.7.3 | UI text localization (D-227, `Design_Localization.md`). MIT. Brings `@intlify/core-base`, `@intlify/message-compiler`, `@intlify/shared`, `@intlify/devtools-types` (11.4.14, MIT) and `@vue/devtools-api` 6.6.4 (MIT) |
+| Web (dev) | vite | ^8.4.6 | Dev server / build |
 | Web (dev) | @vitejs/plugin-vue | ^6.1.2 | Vue SFC compilation under Vite |
 | Web (dev) | vitest | ^5.1.2 | Unit/component test runner |
 | Web (dev) | @vue/test-utils | ^2.5.0 | Component mounting for Vitest |

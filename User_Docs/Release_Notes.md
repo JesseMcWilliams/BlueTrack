@@ -42,11 +42,13 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### Fixed
 
+- **Security updates.** The libraries BlueTrack uses for SAML sign-in and for sending email, and several used to build its web pages, are on their latest versions, which include security fixes.
 - **The "new account in a discovery OU" email no longer leaves out an account found in the first moments of an AD Account Discovery run.** The run's start time was rounded to the nearest 3 milliseconds, so an account seen just after it could be missed.
 - **No false keep-alive warning when installing or upgrading, again.** On some servers (seen on Windows Server 2019) the installer could warn that the keep-alive task "did not run within 2 minutes" when it had run and worked, because Windows reported the wrong time for the run. The installer now reads the time another way. Nothing to do: the task itself was working. (Installation)
 
 ### Upgrading
 
+- **SAML with encrypted assertions: check the encryption method first.** BlueTrack now refuses SAML responses whose key is encrypted with RSA-1.5 (RSA PKCS#1 v1.5), an old method with a known weakness. If your identity provider encrypts its assertions, set it to RSA-OAEP before you upgrade, or SAML sign-in fails. Nothing changes if it doesn't encrypt them.
 - **DNA data feeds now import every workbook in their folder.** Existing DNA feeds change from keeping only the newest workbook to merging every matching one not imported yet. At the first run after the upgrade that includes old workbooks still in the folder, which can bring back systems that no longer exist: move those files out first, or tick **Replace all DNA data with the newest workbook** on the feed. A script that uploads account-list workbooks must now send a `scanDate`.
 - **New permission ShareViews.** The upgrade gives it to the built-in Admin and Analyst roles. Add it on Admin > Roles & Permissions to any other role whose users should share saved views.
 - **New permission ScheduleReports.** The upgrade gives it to the built-in Admin and Analyst roles. Scheduled reports go only to the subscriber's own email address until you list the email domains they may go to on Global Application Configuration (**Scheduled report email domains**). Scheduled reports are sent through the Notifications page's SMTP settings, so set those up first.
