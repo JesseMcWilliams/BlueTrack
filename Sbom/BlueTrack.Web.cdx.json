@@ -96,7 +96,7 @@
                      "component":  {
                                        "type":  "application",
                                        "name":  "BlueTrack.Web",
-                                       "version":  "1.5.6",
+                                       "version":  "1.5.7",
                                        "bom-ref":  "bluetrack-web@0.1.0",
                                        "purl":  "pkg:npm/bluetrack-web@0.1.0",
                                        "properties":  [
@@ -262,8 +262,8 @@
                            "type":  "library",
                            "name":  "core-base",
                            "group":  "@intlify",
-                           "version":  "11.5.2",
-                           "bom-ref":  "bluetrack-web@0.1.0|@intlify/core-base@11.5.2",
+                           "version":  "11.7.3",
+                           "bom-ref":  "bluetrack-web@0.1.0|@intlify/core-base@11.7.3",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -272,15 +272,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40intlify/core-base@11.5.2",
+                           "purl":  "pkg:npm/%40intlify/core-base@11.7.3",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@intlify/core-base/-/core-base-11.5.2.tgz",
+                                                          "url":  "https://registry.npmjs.org/@intlify/core-base/-/core-base-11.7.3.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "a54a90d7fee681ef505229e929f067b9cc90c5b947c98897f3ee6be7066fab398ec9ca610fa719c964b8a25030a6ae991671c6a234c823e66a56cdf984a0f561"
+                                                                             "content":  "2260aa39bbd2b94074367db77c1f2e8bb8154ac55129debd91b3cdc2cae79f7b2e967268a34255dcab46b8546b6dc105f63f3ffa377bef0b6e8ffed8385d5ae9"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -297,8 +297,8 @@
                            "type":  "library",
                            "name":  "devtools-types",
                            "group":  "@intlify",
-                           "version":  "11.5.2",
-                           "bom-ref":  "bluetrack-web@0.1.0|@intlify/devtools-types@11.5.2",
+                           "version":  "11.7.3",
+                           "bom-ref":  "bluetrack-web@0.1.0|@intlify/devtools-types@11.7.3",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -307,15 +307,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40intlify/devtools-types@11.5.2",
+                           "purl":  "pkg:npm/%40intlify/devtools-types@11.7.3",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@intlify/devtools-types/-/devtools-types-11.5.2.tgz",
+                                                          "url":  "https://registry.npmjs.org/@intlify/devtools-types/-/devtools-types-11.7.3.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "3c2b64917f4a4d25c07fe11fd06e119674afccc8aa4caac147c9faabbebc27187d343399f885a6af2a9362b5759b4baba59012be15edbea84a6a2709eebfb015"
+                                                                             "content":  "a8fa41190af885f0d01ad553927c50fcdcdc614f1a485168e4cb81de0013330cc4663198906989ffecdd1e84de425c3d0a519cfd6f5937fa223ea03b90587029"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -332,8 +332,8 @@
                            "type":  "library",
                            "name":  "message-compiler",
                            "group":  "@intlify",
-                           "version":  "11.5.2",
-                           "bom-ref":  "bluetrack-web@0.1.0|@intlify/message-compiler@11.5.2",
+                           "version":  "11.7.3",
+                           "bom-ref":  "bluetrack-web@0.1.0|@intlify/message-compiler@11.7.3",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -342,15 +342,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40intlify/message-compiler@11.5.2",
+                           "purl":  "pkg:npm/%40intlify/message-compiler@11.7.3",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@intlify/message-compiler/-/message-compiler-11.5.2.tgz",
+                                                          "url":  "https://registry.npmjs.org/@intlify/message-compiler/-/message-compiler-11.7.3.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "589a80de5adc3ec06be09a7847fc17e16cab4a412f76524f911a3bf5547d5afa6ad32e1b8766dc4510e889d1cfda63dd64e73d7747dae00e8c32dc627fd9c854"
+                                                                             "content":  "c8d99224fed09f0c4c918383908b6168a449b49d2d9181b37b89600ee1470dffc6428d8b4d696defa4579498739f5379043b70ef48fe528ef9e990521fc38281"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -367,8 +367,8 @@
                            "type":  "library",
                            "name":  "shared",
                            "group":  "@intlify",
-                           "version":  "11.5.2",
-                           "bom-ref":  "bluetrack-web@0.1.0|@intlify/shared@11.5.2",
+                           "version":  "11.7.3",
+                           "bom-ref":  "bluetrack-web@0.1.0|@intlify/shared@11.7.3",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -377,15 +377,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40intlify/shared@11.5.2",
+                           "purl":  "pkg:npm/%40intlify/shared@11.7.3",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@intlify/shared/-/shared-11.5.2.tgz",
+                                                          "url":  "https://registry.npmjs.org/@intlify/shared/-/shared-11.7.3.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "d23e91482899287457db1dd93a08ac02ca8f1edd52469a3cdea49070da5607f1784a5e6a023f461f3c26815d7fc45120b663f388dc6eb47a6c9dd2b592d2ff83"
+                                                                             "content":  "cd6396ded1d94228ba46713a44394dd995c4edfd99f460cfdbe069484eca3184b60f5807b5704459046dfb9bfd68d8453610681722c63f8127307d61ce1571a1"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -577,8 +577,8 @@
                            "type":  "library",
                            "name":  "color",
                            "group":  "@kurkle",
-                           "version":  "0.6.6",
-                           "bom-ref":  "bluetrack-web@0.1.0|@kurkle/color@0.6.6",
+                           "version":  "0.6.7",
+                           "bom-ref":  "bluetrack-web@0.1.0|@kurkle/color@0.6.7",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -587,15 +587,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40kurkle/color@0.6.6",
+                           "purl":  "pkg:npm/%40kurkle/color@0.6.7",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@kurkle/color/-/color-0.6.6.tgz",
+                                                          "url":  "https://registry.npmjs.org/@kurkle/color/-/color-0.6.7.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "05dd4d8c6ca87b6ec4c5744806ed776329853fa93fc05c695245fded9dd19687cb155e379c4081d86f2f113673719cf3d82b76a11cf0604957eb9971ca2e5436"
+                                                                             "content":  "85a5e9444568e18bbfdf4a9a789ac1f79e40ad745058cb48fa6b5c19fc4ec2cab66b05cc33991a6336ad9ec7db5582a130eb9c43dcf33213421109fa8c613b2d"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -612,8 +612,8 @@
                            "type":  "library",
                            "name":  "types",
                            "group":  "@oxc-project",
-                           "version":  "0.163.0",
-                           "bom-ref":  "bluetrack-web@0.1.0|@oxc-project/types@0.163.0",
+                           "version":  "0.164.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@oxc-project/types@0.164.0",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -622,15 +622,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40oxc-project/types@0.163.0",
+                           "purl":  "pkg:npm/%40oxc-project/types@0.164.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@oxc-project/types/-/types-0.163.0.tgz",
+                                                          "url":  "https://registry.npmjs.org/@oxc-project/types/-/types-0.164.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "aa1ae75ff09a01ee619837f345e5a96627c9ee127b85f4780a1b03177e791a3ca8400263076c17cb9685bc9aa9342bb5b047af50ee3944497b260b45d57fb2f3"
+                                                                             "content":  "d498c470fef41dec56c2ac95729ac09639267ae3ee5f8e796b2894aea9db5c4b7735e37f374faac429259f71b2c1c73277adb94df9aba98de7c282f228eeabea"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -651,8 +651,8 @@
                            "type":  "library",
                            "name":  "binding-android-arm-eabi",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-android-arm-eabi@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-android-arm-eabi@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -662,15 +662,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-android-arm-eabi@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-android-arm-eabi@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "64627518931e56114788d6e71db72ded8cda9c6da50577cfd6188a55c936efc40e7b68d084fb6d5d0f9eb80d546f0ad1f5080bd39edb3332595480a91676d701"
+                                                                             "content":  "60c8cc826a9ffe793eb73a36b8a3e682076e1b8129f4f539e50f67785a68d5bdb6a6d2c4974f8e8f0c38a4f87db85688ec49fbca57d7fd1521f5653a4411aaeb"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -687,8 +687,8 @@
                            "type":  "library",
                            "name":  "binding-android-arm64",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-android-arm64@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-android-arm64@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -698,15 +698,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-android-arm64@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-android-arm64@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "6460de396e554c98ea34605c71a44b436c4253c166799ffbb8a2c6b7cb9dd82ae10ad39fefb7a366f56a89f64f7ca0ed55ddc32c2fb3458b918f7543a457066f"
+                                                                             "content":  "02ba7f43bdca0a09cace8aff998c497bbf84bf777a68efa17642b5f037482cd440349fb5dccb84e465ba6f59ac3dae7a1a5b1e96bf9620830882f5acc1b1ae32"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -723,8 +723,8 @@
                            "type":  "library",
                            "name":  "binding-darwin-arm64",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-darwin-arm64@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-darwin-arm64@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -734,15 +734,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-darwin-arm64@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-darwin-arm64@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "acb5cc48b0ff622429fabbe307c95065720b08bbedd5f5d35241c5ef6b640a8d1868a038cc70ff2f72a5b43216c9b8a21428b195f15e671702ff03674cd473b8"
+                                                                             "content":  "91472b96beb4d774c5ce390ce2d7197cf1511114e7d91b0682b3a37710823eba75427c750d73777f00100c0b5f3bb8b62b3a7372755cf74612788dfff0a1c685"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -759,8 +759,8 @@
                            "type":  "library",
                            "name":  "binding-darwin-x64",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-darwin-x64@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-darwin-x64@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -770,15 +770,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-darwin-x64@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-darwin-x64@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "d238f51d50b433ea1f97febf5119bf2ed0f762f3a1c94b158c1b55bc9c9a344e0e018f312d3cfb334fb6e58c474cf57faf2880c84bc6392bf51d39d435dd835d"
+                                                                             "content":  "df234f4f6153c221017647af1dd5cab4ff1ad10eafa0852b49014f1289632923c9604519c9b18a916335b0ec5b9290bb33118a11fc7b42321937416377529058"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -795,8 +795,8 @@
                            "type":  "library",
                            "name":  "binding-freebsd-x64",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-freebsd-x64@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-freebsd-x64@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -806,15 +806,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-freebsd-x64@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-freebsd-x64@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "a64ca06bc11541eea0e8994f9bc42cc7551048f28a579e9bdc5b198bb1b09baa23ad9620b2ec62a8bb059459934f7cb2dc8a8824a806f8d1df530a1c0ad383c6"
+                                                                             "content":  "efa933f3dfa224073906c081f7f975fae0f4fce713004b36b1f603e5c86a673608f0d769b7ca26458ae1e4f9177f1ed91ad74b8ffd1000f392bcc10a8939d560"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -831,8 +831,8 @@
                            "type":  "library",
                            "name":  "binding-linux-arm-gnueabihf",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm-gnueabihf@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm-gnueabihf@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -842,15 +842,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-linux-arm-gnueabihf@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-linux-arm-gnueabihf@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "ad9992e747a4c970510488950885753c94ff2419da38dff9c131c9a6b833d6f5c6a3c73e32c16f89a474055f68bde7a513eb9cd69837716fe73c1ad3024ee581"
+                                                                             "content":  "f1c2a1491a01c7e95996c482db02e6c4561165376114bf62da76e65fb5fcef2577ab4ebce0b26e57f0462d77de81e2eae540d8e08e1a68488c931de145a66197"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -867,8 +867,8 @@
                            "type":  "library",
                            "name":  "binding-linux-arm64-gnu",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-gnu@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-gnu@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -878,15 +878,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-linux-arm64-gnu@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-linux-arm64-gnu@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "bef9beb157d876796f392e1d9f041c6dbd3bdd4a1f2974ffcca91ec577cea68d49bd87cb8d0672a5f42828d2c29ae7edd7e4f8baf70dbe624a5403e8c768176d"
+                                                                             "content":  "52a414e7e49bd4fcfaf4ec25d1a3963c5cb47759f71c028ce5a5404f0da71f7229a1991f322f7aa79bc946d8c9c443df3d1680defe4a764bb51316de33b946d0"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -903,8 +903,8 @@
                            "type":  "library",
                            "name":  "binding-linux-arm64-musl",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-musl@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-musl@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -914,15 +914,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "25281bf23e10816ae0cbb8c06a1c978bdaf30ceecd05655c52cb905e6f83ec40cc8a2dba9a65333e01dd107907b928a844f32bdbde33630ea513b6e204cef4c1"
+                                                                             "content":  "8b51731c0ff3634dd18b4d5ec4e54e8df0c41a7d9a81b24559c56351daf5ddd1877e82e4e8be0efec37fddec81061b452643da98a62896ce59d9f20593b1a89c"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -939,8 +939,8 @@
                            "type":  "library",
                            "name":  "binding-linux-ppc64-gnu",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-ppc64-gnu@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-ppc64-gnu@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -950,15 +950,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-linux-ppc64-gnu@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-linux-ppc64-gnu@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "733608a0e9b5f5bbd6936e6ced200d3b20bba9542c397639de307da92d93efc711d3526db8ae0bd1721349ab6873eff7e479e282b285200fda221ce19bf4ef4c"
+                                                                             "content":  "d988fd6898576545e383cdf678b81dab1d4c16ab0b58b0b4dbce5b24e3c393cc72c0d68332a528fa10e1825c03034fec8f6e54d11cc1ef01990716c71962b1ba"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -975,8 +975,8 @@
                            "type":  "library",
                            "name":  "binding-linux-s390x-gnu",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-s390x-gnu@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-s390x-gnu@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -986,15 +986,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-linux-s390x-gnu@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-linux-s390x-gnu@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "44895cbe0218e386189be0697e732303cabdf7ee665c1f990a60f9d61420bdae07be5cb5b06c6c304bdf61d5be75597196fc36c645bbbb62ebc522b530ffe87c"
+                                                                             "content":  "b7750b5309a230e9c263f83b165a8624c6e388d6742f425cc03f4b2907e8f94395802d84612b5ba6d4bb1340a4caab8d02fd51b952127cb82390bc8da3d28897"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1011,8 +1011,8 @@
                            "type":  "library",
                            "name":  "binding-linux-x64-gnu",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-gnu@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-gnu@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -1022,15 +1022,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-linux-x64-gnu@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-linux-x64-gnu@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "cb3052df37b35b624dcf6afbc9a30d69f7b903a6c9f939e8fd968a3ec34317a2a8728afb2a6f87a26f8e04ec34d05c2dc1f153eddd2e2254feed2f324fe0f8e5"
+                                                                             "content":  "63d45eedee1a55f03f95f81531b6cc6fdf83d9de24673aa7233d44a5f337f1a9c8bb3d9f1354e426dfb5e37a1763baaf3a4fa5c9507196305759a5917546650a"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1047,8 +1047,8 @@
                            "type":  "library",
                            "name":  "binding-linux-x64-musl",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-musl@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-musl@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -1058,15 +1058,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-linux-x64-musl@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-linux-x64-musl@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "91d8d542331c6b5ed84083410017e003c5538c3f93f7d0c4b48aaf45f6fb4523aeccdbb52f45fb4aa3c9d39b80564317f54dd375d7d607874688184dc19a358e"
+                                                                             "content":  "3b17a126ffaf2b52660fde7468327ad1276e9f3456817b37084bb42fb4d239b10df4a2df2ba8afb33376b7b53e632779a052bb96d9247dddc801d8a8e6dae227"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1083,8 +1083,8 @@
                            "type":  "library",
                            "name":  "binding-openharmony-arm64",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-openharmony-arm64@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-openharmony-arm64@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -1094,15 +1094,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-openharmony-arm64@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-openharmony-arm64@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "32e45eeb93a26c6a96d526972886479e756a31895b5de4966721ece5e2a308356d63f89018db0af13bb3d83a6171923d5d704a71ca443d05f0dad170a0f9a01d"
+                                                                             "content":  "45ac4464eea2e76ba2c29c92c8fb47b6dfb9a62cb1086b8afb7c0a891efdad8a446bc4b4ff8724438e7cf66f3285166e456b99a3c26c99f853fcb0c5f066cb08"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1119,8 +1119,8 @@
                            "type":  "library",
                            "name":  "binding-wasm32-wasi",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-wasm32-wasi@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-wasm32-wasi@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -1130,15 +1130,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-wasm32-wasi@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-wasm32-wasi@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "528f41b4c255552b47acc4a4be8d90dafccfb7995fa54c907b54183fda8142124fdae62624dac263eb998e873bf6a4894b76fbcc364a8170168d2d276eaad0aa"
+                                                                             "content":  "60d6c27d1b729403044247e59ab4285179a4989d65511bbf166ed2587c373dbdd94619c588e73831afb9effa87185dad8907ce5bfdc9ee0524eb11e9cf0d4c6b"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1155,8 +1155,8 @@
                            "type":  "library",
                            "name":  "binding-win32-arm64-msvc",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-win32-arm64-msvc@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-win32-arm64-msvc@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -1166,15 +1166,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-win32-arm64-msvc@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-win32-arm64-msvc@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "ebd145d853aa410447fc73b2a819a162b8dcf5b9b89c90bbf314f875df8206dba5251ed2af3a35c03033a277d1dda3d1f45d413083503c8e24b4067d81e9eeec"
+                                                                             "content":  "f2c145052ce1ff51ce1f7d662b696f8d52ac581fe7592f12a7157f5a668912cbe1af6c50e2e98f9276ad636bc354f96afcbf289bae5d199c910e59f3e60c03d5"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1191,8 +1191,8 @@
                            "type":  "library",
                            "name":  "binding-win32-x64-msvc",
                            "group":  "@rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-win32-x64-msvc@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|@rolldown/binding-win32-x64-msvc@1.6.0",
                            "scope":  "optional",
                            "licenses":  [
                                             {
@@ -1202,15 +1202,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/%40rolldown/binding-win32-x64-msvc@1.5.1",
+                           "purl":  "pkg:npm/%40rolldown/binding-win32-x64-msvc@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "236c571522102fbb56c877d24a50efccf1ffc22f5d178bd436d3232b040743109e9c371129e3a33cdaaeba7a8f93a85b1c3324329e67b33de5690e965d4d0a8a"
+                                                                             "content":  "2d05b275e432a5891d5e415e395aa1cefa9a8c0b225466947703926b89688f062fd7b48d0a97a520f84b793899b77b2ea9ef12124d6da2295b030efb837a5103"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1260,41 +1260,6 @@
                        },
                        {
                            "type":  "library",
-                           "name":  "estree",
-                           "group":  "@types",
-                           "version":  "1.0.11",
-                           "bom-ref":  "bluetrack-web@0.1.0|@types/estree@1.0.11",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/%40types/estree@1.0.11",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "60174d7b925c8d8474b0f8495b54087910a6235d58858bda46e182b3df9609e4d36fe6216f6044d9731ee7fc00a85d7414ae60dfeab53c38500017d3eda5f482"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/@types/estree"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
                            "name":  "node",
                            "group":  "@types",
                            "version":  "26.6.12",
@@ -1329,111 +1294,6 @@
                                               {
                                                   "name":  "cdx:npm:package:path",
                                                   "value":  "node_modules/@types/node"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "common",
-                           "group":  "@vue-macros",
-                           "version":  "3.1.4",
-                           "bom-ref":  "bluetrack-web@0.1.0|@vue-macros/common@3.1.4",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/%40vue-macros/common@3.1.4",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/@vue-macros/common/-/common-3.1.4.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "ff916ffba0e021c33d6a3634e5998a06ff8b317d4cf40d17f885300d155db7aedc8b0f0e57d6ef1b6af7e29dd188469d96c4326e384a3d128d5c30bc069db773"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/@vue-macros/common"
-                                              }
-                                          ],
-                           "components":  [
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "local-pkg",
-                                                  "version":  "1.2.1",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|@vue-macros/common@3.1.4|local-pkg@1.2.1",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/local-pkg@1.2.1",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/local-pkg/-/local-pkg-1.2.1.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "fbe814a910c4bdc9cde9986aaebfb2fc2915107865ad1f7abd99f79d964f63331c054c81b532b307d35a74294522c2154acbbede2f6d7e4fdeaeacbd9009aded"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/@vue-macros/common/node_modules/local-pkg"
-                                                                     }
-                                                                 ]
-                                              },
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "quansync",
-                                                  "version":  "0.2.11",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|@vue-macros/common@3.1.4|quansync@0.2.11",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/quansync@0.2.11",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/quansync/-/quansync-0.2.11.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "0227d3ed011b5bd36b8b8b40c11e4cfeece906ea9f65ffb3c1a10cfd09331238fb341b850f6ac1bb2d0addd13ef3096d6decc357b24c03459f9c23d845261b5c"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/@vue-macros/common/node_modules/quansync"
-                                                                     }
-                                                                 ]
                                               }
                                           ]
                        },
@@ -1895,40 +1755,6 @@
                        },
                        {
                            "type":  "library",
-                           "name":  "acorn",
-                           "version":  "8.19.2",
-                           "bom-ref":  "bluetrack-web@0.1.0|acorn@8.19.2",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/acorn@8.19.2",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/acorn/-/acorn-8.19.2.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "5255f3d5b9bee63af9f3eeb06c86e9d9da147855bc8fe690ccb42374fe68de3ca6609e06cd071882a10aacc5c6fb8192690dd407aa45e939adc50c0b98baba80"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/acorn"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
                            "name":  "argparse",
                            "version":  "3.0.5",
                            "bom-ref":  "bluetrack-web@0.1.0|argparse@3.0.5",
@@ -1958,284 +1784,6 @@
                                               {
                                                   "name":  "cdx:npm:package:path",
                                                   "value":  "node_modules/argparse"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "ast-kit",
-                           "version":  "2.2.0",
-                           "bom-ref":  "bluetrack-web@0.1.0|ast-kit@2.2.0",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/ast-kit@2.2.0",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/ast-kit/-/ast-kit-2.2.0.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "9b543f45a54e9d3a7d2713d7f85f999fb21c2d833333c919a1f0c899fb0a65df0c6d1fa291d3b34deced4ad5aa7eba88c599d85abcb223d78f9b73468e76601b"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/ast-kit"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "ast-walker-scope",
-                           "version":  "0.10.0",
-                           "bom-ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/ast-walker-scope@0.10.0",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/ast-walker-scope/-/ast-walker-scope-0.10.0.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "2b3be8c437d7373d869bc2982e1e3b2b7a9c6376736b758a3ae876c68a9aecb06ee8c0ca58064ba2f26d53d0ee01dfc4afeae14070919fad7d9474b953eaa687"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/ast-walker-scope"
-                                              }
-                                          ],
-                           "components":  [
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "helper-string-parser",
-                                                  "group":  "@babel",
-                                                  "version":  "8.1.8",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/helper-string-parser@8.1.8",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/%40babel/helper-string-parser@8.1.8",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-8.1.8.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "c8284b892618a628d8ca5e4d6892e12cc84eea09259a02811b507089b73394d3d9d54d8f1cc6efff2df6c5a1d169b1ce6159e270c90976346e5f3d18ac45eb8c"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/ast-walker-scope/node_modules/@babel/helper-string-parser"
-                                                                     }
-                                                                 ]
-                                              },
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "helper-validator-identifier",
-                                                  "group":  "@babel",
-                                                  "version":  "8.1.8",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/helper-validator-identifier@8.1.8",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/%40babel/helper-validator-identifier@8.1.8",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-8.1.8.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "02c313c83f88b6f24e5ceb867005b3b68a562e0709d659bc109cee68f2d117bde3b10a106afd3d89d1bccad2d72958b10d9b9a694ff1d14769f3e73d8b1963f7"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/ast-walker-scope/node_modules/@babel/helper-validator-identifier"
-                                                                     }
-                                                                 ]
-                                              },
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "parser",
-                                                  "group":  "@babel",
-                                                  "version":  "8.1.9",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/parser@8.1.9",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/%40babel/parser@8.1.9",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/@babel/parser/-/parser-8.1.9.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "4f359d59836da66005cc9fc2562bcad05a4e494ba1d03a58acf6053e9ee316fdd3ccd1263c9c0b0ed3d72f1ff8a3009c40f41376f20524344897a5e97f97e65f"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/ast-walker-scope/node_modules/@babel/parser"
-                                                                     }
-                                                                 ]
-                                              },
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "types",
-                                                  "group":  "@babel",
-                                                  "version":  "8.1.8",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/types@8.1.8",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/%40babel/types@8.1.8",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/@babel/types/-/types-8.1.8.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "c379935696a537152425879f180765459bfee7c731cbf0dbc91d7fefc6bdf21668b164641b1586cb82a3e24b8cc41d0ddb9bceacaa36e86d5353837ee372e8ab"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/ast-walker-scope/node_modules/@babel/types"
-                                                                     }
-                                                                 ]
-                                              },
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "ast-kit",
-                                                  "version":  "3.0.1",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|ast-kit@3.0.1",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/ast-kit@3.0.1",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/ast-kit/-/ast-kit-3.0.1.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "7c21a242f98782185ff39f1efd2546876694a3f16c6ed079a81f1b89fa3aca01cae4e31c1a76b9e8552f4b422b62fa3eba7630222d670a494487f29468e2959a"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/ast-walker-scope/node_modules/ast-kit"
-                                                                     }
-                                                                 ]
-                                              },
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "estree-walker",
-                                                  "version":  "3.0.3",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|estree-walker@3.0.3",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/estree-walker@3.0.3",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/estree-walker/-/estree-walker-3.0.3.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "ed150a7d781230c933b7a66e5e6a9aa4ebab2c63cf7e08fa97db9167b9511a896f934cb6ca871cdf92dd731282e4f419767d8332a8a8010d8da1672b4ca9a6ea"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/ast-walker-scope/node_modules/estree-walker"
-                                                                     }
-                                                                 ]
                                               }
                                           ]
                        },
@@ -2276,8 +1824,8 @@
                        {
                            "type":  "library",
                            "name":  "chart.js",
-                           "version":  "4.6.3",
-                           "bom-ref":  "bluetrack-web@0.1.0|chart.js@4.6.3",
+                           "version":  "4.6.4",
+                           "bom-ref":  "bluetrack-web@0.1.0|chart.js@4.6.4",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -2286,15 +1834,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/chart.js@4.6.3",
+                           "purl":  "pkg:npm/chart.js@4.6.4",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/chart.js/-/chart.js-4.6.3.tgz",
+                                                          "url":  "https://registry.npmjs.org/chart.js/-/chart.js-4.6.4.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "29b17d5c9dd4484fdeaa1879c8d261e5f348bbfc83b5569b61a364d92b9e1bceb0a663785cf029f840223ac4cc41676f9e15040dfbea777449b8cdfb71610a5e"
+                                                                             "content":  "818fd5bcb8134cdd652e7dc23c38e468da774868fcad86c4d26432dc300624ee068bcc32473df4e398fcb2b527b63669242c04ac7049fdbc30d57f4e1a765d01"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -2304,40 +1852,6 @@
                                               {
                                                   "name":  "cdx:npm:package:path",
                                                   "value":  "node_modules/chart.js"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "chokidar",
-                           "version":  "6.0.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|chokidar@6.0.1",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/chokidar@6.0.1",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/chokidar/-/chokidar-6.0.1.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "0dd0941afeb4fa9ab37e4228699860d67fad6f2441ec1a52a0181c4d7d1dfab2158eb3aa382d158c18e4a8c376d3b0f3b82cb34a928e4b8aea3424d2ed5302a4"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/chokidar"
                                               }
                                           ]
                        },
@@ -2512,40 +2026,6 @@
                                               {
                                                   "name":  "cdx:npm:package:path",
                                                   "value":  "node_modules/estree-walker"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "exsolve",
-                           "version":  "1.3.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|exsolve@1.3.1",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/exsolve@1.3.1",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/exsolve/-/exsolve-1.3.1.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "b710f4f9ee9ee6e8fc6482ad4e01f8c25d59b8d80434c4f1fcb62d7540d91d48f48ee5031812471b83462f7870a0d363dfad9518fea02392a39159e24aa926e6"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/exsolve"
                                               }
                                           ]
                        },
@@ -3078,8 +2558,8 @@
                        {
                            "type":  "library",
                            "name":  "linkify-it",
-                           "version":  "6.1.2",
-                           "bom-ref":  "bluetrack-web@0.1.0|linkify-it@6.1.2",
+                           "version":  "6.1.3",
+                           "bom-ref":  "bluetrack-web@0.1.0|linkify-it@6.1.3",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -3088,15 +2568,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/linkify-it@6.1.2",
+                           "purl":  "pkg:npm/linkify-it@6.1.3",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/linkify-it/-/linkify-it-6.1.2.tgz",
+                                                          "url":  "https://registry.npmjs.org/linkify-it/-/linkify-it-6.1.3.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "7129ec00774dea5e770e7abc3966618af8ceb52844fdcdfd403b7cf75458980f0a2cdf56b7cb331c4eb757c67b6f6b530039c59e9e7f8bf634ec31d1cc45274d"
+                                                                             "content":  "c877310ea60b287d7352d1b3a96b62eda2060b04f9bab9e7803f3002256ccbc315ff13686e9c6cf611ce454b5af6b1bcf87f57673b3303c86cf6b3a518d19e08"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -3111,147 +2591,9 @@
                        },
                        {
                            "type":  "library",
-                           "name":  "local-pkg",
-                           "version":  "2.0.0",
-                           "bom-ref":  "bluetrack-web@0.1.0|local-pkg@2.0.0",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/local-pkg@2.0.0",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/local-pkg/-/local-pkg-2.0.0.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "c6f4cdc0cdbb12953e7e42d2a68df73eafe79bc9b9ccd7f4694fe11785b864cf511d08d565ae4a4e699723313356c748d3d34e52a8f47631e14eff7ab14a3049"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/local-pkg"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "magic-string-ast",
-                           "version":  "1.0.3",
-                           "bom-ref":  "bluetrack-web@0.1.0|magic-string-ast@1.0.3",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/magic-string-ast@1.0.3",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/magic-string-ast/-/magic-string-ast-1.0.3.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "0af9241f58bcd7397b9a66fde03b11885786f55d9f47625eb8af320e04bca2265215afbec162c4819e6e7c43b22c76ef49b0f581344abfd35d5faf519efafd24"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/magic-string-ast"
-                                              }
-                                          ],
-                           "components":  [
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "magic-string",
-                                                  "version":  "0.30.21",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|magic-string-ast@1.0.3|magic-string@0.30.21",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/magic-string@0.30.21",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "bddd85e1853211728670b1e8abe4c4c828f1b9e49e1e7171cb28cda7cd328345d5e2f5219c37abfe5bef96a33f6ab0796d740de4adbfde88a7c82472c7c4f609"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/magic-string-ast/node_modules/magic-string"
-                                                                     }
-                                                                 ]
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "magic-string",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|magic-string@1.5.1",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/magic-string@1.5.1",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/magic-string/-/magic-string-1.5.1.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "9a86a0e4c2b2d3212eee3f570ae8686f6b0a0829df94d1004b78480e2d4fadaf33994f95f80dab2d763322f89b7585b20175ba64f85804c7201acc1e47eb8458"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/magic-string"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
                            "name":  "markdown-it",
-                           "version":  "15.1.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|markdown-it@15.1.1",
+                           "version":  "15.3.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|markdown-it@15.3.0",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -3260,15 +2602,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/markdown-it@15.1.1",
+                           "purl":  "pkg:npm/markdown-it@15.3.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/markdown-it/-/markdown-it-15.1.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/markdown-it/-/markdown-it-15.3.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "585977ab333a504fa5d7a46c2ab306dfa26439928d88a5aa9e10efc392260f2332aacc58113e4865af2c975ab623791a97df63fbd30a8bcc66bc8690e031b6c6"
+                                                                             "content":  "a61b906fbc9fdedacd2d2b983958e1db510b6afbf0a2e4c3f6316ac6f818e15cd87566dcbf4bf689c39ee1ec267264ef978a615710c5268adf21905aee632395"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -3285,7 +2627,7 @@
                                                   "type":  "library",
                                                   "name":  "entities",
                                                   "version":  "8.1.0",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|markdown-it@15.1.1|entities@8.1.0",
+                                                  "bom-ref":  "bluetrack-web@0.1.0|markdown-it@15.3.0|entities@8.1.0",
                                                   "licenses":  [
                                                                    {
                                                                        "license":  {
@@ -3348,110 +2690,6 @@
                                               {
                                                   "name":  "cdx:npm:package:path",
                                                   "value":  "node_modules/mdurl"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "mlly",
-                           "version":  "1.8.2",
-                           "bom-ref":  "bluetrack-web@0.1.0|mlly@1.8.2",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/mlly@1.8.2",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/mlly/-/mlly-1.8.2.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "77e39bc4c40599bb75d2cadeb4d0f2b70b7ce55adb92185403f2411a6d4c3da589eb90a5e303a02da075358bc9499d047f4dcc30453fd31a4f317508436f547c"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/mlly"
-                                              }
-                                          ],
-                           "components":  [
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "confbox",
-                                                  "version":  "0.1.8",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|mlly@1.8.2|confbox@0.1.8",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/confbox@0.1.8",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/confbox/-/confbox-0.1.8.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "44cb66c3488591e478615f9f50e4ae72b88040d6fd83ccc5479d8c582b65f9c09938544d2facde077f79bcfcc58448e39f87ccc57b9d9842e797f285fd6acaeb"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/mlly/node_modules/confbox"
-                                                                     }
-                                                                 ]
-                                              },
-                                              {
-                                                  "type":  "library",
-                                                  "name":  "pkg-types",
-                                                  "version":  "1.3.1",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|mlly@1.8.2|pkg-types@1.3.1",
-                                                  "licenses":  [
-                                                                   {
-                                                                       "license":  {
-                                                                                       "id":  "MIT",
-                                                                                       "acknowledgement":  "declared"
-                                                                                   }
-                                                                   }
-                                                               ],
-                                                  "purl":  "pkg:npm/pkg-types@1.3.1",
-                                                  "externalReferences":  [
-                                                                             {
-                                                                                 "url":  "https://registry.npmjs.org/pkg-types/-/pkg-types-1.3.1.tgz",
-                                                                                 "type":  "distribution",
-                                                                                 "hashes":  [
-                                                                                                {
-                                                                                                    "alg":  "SHA-512",
-                                                                                                    "content":  "fc99b933846fb4115590a591bb604b51334ff3f3366be530b805fe69ee3bef4ab5a951ad7e31be5930aea68662c689239878abcbcb88f9d958f0a5d85791d555"
-                                                                                                }
-                                                                                            ],
-                                                                                 "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                                             }
-                                                                         ],
-                                                  "properties":  [
-                                                                     {
-                                                                         "name":  "cdx:npm:package:path",
-                                                                         "value":  "node_modules/mlly/node_modules/pkg-types"
-                                                                     }
-                                                                 ]
                                               }
                                           ]
                        },
@@ -3730,40 +2968,6 @@
                        },
                        {
                            "type":  "library",
-                           "name":  "pkg-types",
-                           "version":  "2.4.0",
-                           "bom-ref":  "bluetrack-web@0.1.0|pkg-types@2.4.0",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/pkg-types@2.4.0",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/pkg-types/-/pkg-types-2.4.0.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "d3b172b3b895c745fa4dcbe230e82880cd4b937dd9caa39eccc9d4efd4be91f7d6ab0a251bfe56f55f0481049e60221f15361582cb116e71fadf439adbeb2804"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/pkg-types"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
                            "name":  "postcss",
                            "version":  "8.5.35",
                            "bom-ref":  "bluetrack-web@0.1.0|postcss@8.5.35",
@@ -3832,77 +3036,9 @@
                        },
                        {
                            "type":  "library",
-                           "name":  "quansync",
-                           "version":  "1.0.0",
-                           "bom-ref":  "bluetrack-web@0.1.0|quansync@1.0.0",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/quansync@1.0.0",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/quansync/-/quansync-1.0.0.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "e7165a70412e7efdc74933d0b9c86bbd5eaca1a88008c167ab51fcc24562a1cb681f74d185af52cfaea53b14703cafea663ec73e24af7a287dc80ca1f7c82fa8"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/quansync"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "readdirp",
-                           "version":  "5.1.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|readdirp@5.1.1",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/readdirp@5.1.1",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/readdirp/-/readdirp-5.1.1.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "2a4a3e6395d0e9f33e09edddab79bd606c6769c619625f5c035c198da17755baf2d8bde2d6a560f3e08080d3ec5d102b3cc50c09a391ee86bd36a9ed738dc928"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/readdirp"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
                            "name":  "rolldown",
-                           "version":  "1.5.1",
-                           "bom-ref":  "bluetrack-web@0.1.0|rolldown@1.5.1",
+                           "version":  "1.6.0",
+                           "bom-ref":  "bluetrack-web@0.1.0|rolldown@1.6.0",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -3911,15 +3047,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/rolldown@1.5.1",
+                           "purl":  "pkg:npm/rolldown@1.6.0",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/rolldown/-/rolldown-1.5.1.tgz",
+                                                          "url":  "https://registry.npmjs.org/rolldown/-/rolldown-1.6.0.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "296cadd137d82a685d9c6424d7e7d74f6296ac7e9bc1d04bde16d4938a2bda103934ede955a292638f74e42c339ed662d695c8a7db5c28d6b3be2aa59b4240c1"
+                                                                             "content":  "1f40b9bc450a36749ff91136640c7854730e5fcb5a5955f04da4135d5be5b8ac49c9ec3f2017b22be5b3008a1b9380a457b4469316f8dd2567820a6c9383b731"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -3933,40 +3069,6 @@
                                               {
                                                   "name":  "cdx:npm:package:path",
                                                   "value":  "node_modules/rolldown"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "scule",
-                           "version":  "1.3.0",
-                           "bom-ref":  "bluetrack-web@0.1.0|scule@1.3.0",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/scule@1.3.0",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/scule/-/scule-1.3.0.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "e85b47244bedfa954c201f48058f8870227a6797f58909f2b60c9f28c8432a09b3606f93787ff0c75cb7976eebb2149b2e249a9eb47d7df643ac4b268e5405da"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/scule"
                                               }
                                           ]
                        },
@@ -4074,40 +3176,6 @@
                        },
                        {
                            "type":  "library",
-                           "name":  "ufo",
-                           "version":  "1.6.4",
-                           "bom-ref":  "bluetrack-web@0.1.0|ufo@1.6.4",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/ufo@1.6.4",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/ufo/-/ufo-1.6.4.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "24535b903d52bf07b42af1a2f0639e2dc3f8900590eb4f6dc2f09d707c6ad6848bf2cbefdfd66e4af6a3703f01fb90f478be3eb3522cd83fcee8a377a9c4de44"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/ufo"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
                            "name":  "undici-types",
                            "version":  "8.9.0",
                            "bom-ref":  "bluetrack-web@0.1.0|undici-types@8.9.0",
@@ -4141,40 +3209,6 @@
                                               {
                                                   "name":  "cdx:npm:package:path",
                                                   "value":  "node_modules/undici-types"
-                                              }
-                                          ]
-                       },
-                       {
-                           "type":  "library",
-                           "name":  "unplugin-utils",
-                           "version":  "0.3.2",
-                           "bom-ref":  "bluetrack-web@0.1.0|unplugin-utils@0.3.2",
-                           "licenses":  [
-                                            {
-                                                "license":  {
-                                                                "id":  "MIT",
-                                                                "acknowledgement":  "declared"
-                                                            }
-                                            }
-                                        ],
-                           "purl":  "pkg:npm/unplugin-utils@0.3.2",
-                           "externalReferences":  [
-                                                      {
-                                                          "url":  "https://registry.npmjs.org/unplugin-utils/-/unplugin-utils-0.3.2.tgz",
-                                                          "type":  "distribution",
-                                                          "hashes":  [
-                                                                         {
-                                                                             "alg":  "SHA-512",
-                                                                             "content":  "c554e8461d824e62e4d879c41bb69ce2b9753094d3dd1164a52f01fbefd29c1d245efb9a6af0fe9f79bfbebcf259039d24d4994000a76f3d35a67a696f057904"
-                                                                         }
-                                                                     ],
-                                                          "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                                                      }
-                                                  ],
-                           "properties":  [
-                                              {
-                                                  "name":  "cdx:npm:package:path",
-                                                  "value":  "node_modules/unplugin-utils"
                                               }
                                           ]
                        },
@@ -4215,8 +3249,8 @@
                        {
                            "type":  "library",
                            "name":  "vite",
-                           "version":  "8.4.4",
-                           "bom-ref":  "bluetrack-web@0.1.0|vite@8.4.4",
+                           "version":  "8.4.6",
+                           "bom-ref":  "bluetrack-web@0.1.0|vite@8.4.6",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -4225,15 +3259,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/vite@8.4.4",
+                           "purl":  "pkg:npm/vite@8.4.6",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/vite/-/vite-8.4.4.tgz",
+                                                          "url":  "https://registry.npmjs.org/vite/-/vite-8.4.6.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "5135c0caa10145cc09368e7adab7c58ab6f10431d1260ed16d81817520ec069f94c9942a73768e5f7f4c8b481ae203d3f13d3ff70f253136830bf4536893be45"
+                                                                             "content":  "6f5cf4cc425b901d3765ec39881d490611038dfba4b7f5bca523327defa7917b7a1f912dc2cf1030daeea67bb6fac6efcbccf01e65bb1dee3b0eb6174a0a5d03"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -4287,8 +3321,8 @@
                        {
                            "type":  "library",
                            "name":  "vue-i18n",
-                           "version":  "11.5.2",
-                           "bom-ref":  "bluetrack-web@0.1.0|vue-i18n@11.5.2",
+                           "version":  "11.7.3",
+                           "bom-ref":  "bluetrack-web@0.1.0|vue-i18n@11.7.3",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -4297,15 +3331,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/vue-i18n@11.5.2",
+                           "purl":  "pkg:npm/vue-i18n@11.7.3",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/vue-i18n/-/vue-i18n-11.5.2.tgz",
+                                                          "url":  "https://registry.npmjs.org/vue-i18n/-/vue-i18n-11.7.3.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "76484a4736fc2b28494896e94fc448bae46a7c3419479717ed162bddc7eb123c088f4f0a8726e460575f253a3cf3c5d93814f8be885842aeb2f70743e0ab198f"
+                                                                             "content":  "f31d817573b86b85c203146c4dca026fe94ef7556282d4536bba148905f5ba9d1b00425ccf9bad777a843f7d0b541f43d5a1b8de4e703411f2246411497327d9"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -4323,7 +3357,7 @@
                                                   "name":  "devtools-api",
                                                   "group":  "@vue",
                                                   "version":  "6.6.4",
-                                                  "bom-ref":  "bluetrack-web@0.1.0|vue-i18n@11.5.2|@vue/devtools-api@6.6.4",
+                                                  "bom-ref":  "bluetrack-web@0.1.0|vue-i18n@11.7.3|@vue/devtools-api@6.6.4",
                                                   "licenses":  [
                                                                    {
                                                                        "license":  {
@@ -4358,8 +3392,8 @@
                        {
                            "type":  "library",
                            "name":  "vue-router",
-                           "version":  "5.7.6",
-                           "bom-ref":  "bluetrack-web@0.1.0|vue-router@5.7.6",
+                           "version":  "5.7.7",
+                           "bom-ref":  "bluetrack-web@0.1.0|vue-router@5.7.7",
                            "licenses":  [
                                             {
                                                 "license":  {
@@ -4368,15 +3402,15 @@
                                                             }
                                             }
                                         ],
-                           "purl":  "pkg:npm/vue-router@5.7.6",
+                           "purl":  "pkg:npm/vue-router@5.7.7",
                            "externalReferences":  [
                                                       {
-                                                          "url":  "https://registry.npmjs.org/vue-router/-/vue-router-5.7.6.tgz",
+                                                          "url":  "https://registry.npmjs.org/vue-router/-/vue-router-5.7.7.tgz",
                                                           "type":  "distribution",
                                                           "hashes":  [
                                                                          {
                                                                              "alg":  "SHA-512",
-                                                                             "content":  "6ce77288b380c1ff9fe4acebeb933701bef698da4b735992ad2d06f81ab48acbb4c312bc0f86985502d6fe369cd6ce4d467d3e9c4630a841fae8f4c45b1a6eda"
+                                                                             "content":  "c7a09bfdbf5a350a3ea14f98805b87875aebe5a86597dcefa02d16247f3928aa3753191c7bf6d8d1cd7e35d3bdbd810154cde85fe319dd0109e3d178c4cb192a"
                                                                          }
                                                                      ],
                                                           "comment":  "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -4463,12 +3497,12 @@
                              "ref":  "bluetrack-web@0.1.0",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|@vue/devtools-api@8.2.1",
-                                               "bluetrack-web@0.1.0|chart.js@4.6.3",
-                                               "bluetrack-web@0.1.0|markdown-it@15.1.1",
+                                               "bluetrack-web@0.1.0|chart.js@4.6.4",
+                                               "bluetrack-web@0.1.0|markdown-it@15.3.0",
                                                "bluetrack-web@0.1.0|pinia@4.1.1",
                                                "bluetrack-web@0.1.0|vue-chartjs@5.3.7",
-                                               "bluetrack-web@0.1.0|vue-i18n@11.5.2",
-                                               "bluetrack-web@0.1.0|vue-router@5.7.6",
+                                               "bluetrack-web@0.1.0|vue-i18n@11.7.3",
+                                               "bluetrack-web@0.1.0|vue-router@5.7.7",
                                                "bluetrack-web@0.1.0|vue@3.5.48"
                                            ]
                          },
@@ -4492,29 +3526,29 @@
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@intlify/core-base@11.5.2",
+                             "ref":  "bluetrack-web@0.1.0|@intlify/core-base@11.7.3",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@intlify/devtools-types@11.5.2",
-                                               "bluetrack-web@0.1.0|@intlify/message-compiler@11.5.2",
-                                               "bluetrack-web@0.1.0|@intlify/shared@11.5.2"
+                                               "bluetrack-web@0.1.0|@intlify/devtools-types@11.7.3",
+                                               "bluetrack-web@0.1.0|@intlify/message-compiler@11.7.3",
+                                               "bluetrack-web@0.1.0|@intlify/shared@11.7.3"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@intlify/devtools-types@11.5.2",
+                             "ref":  "bluetrack-web@0.1.0|@intlify/devtools-types@11.7.3",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@intlify/core-base@11.5.2",
-                                               "bluetrack-web@0.1.0|@intlify/shared@11.5.2"
+                                               "bluetrack-web@0.1.0|@intlify/core-base@11.7.3",
+                                               "bluetrack-web@0.1.0|@intlify/shared@11.7.3"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@intlify/message-compiler@11.5.2",
+                             "ref":  "bluetrack-web@0.1.0|@intlify/message-compiler@11.7.3",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@intlify/shared@11.5.2",
+                                               "bluetrack-web@0.1.0|@intlify/shared@11.7.3",
                                                "bluetrack-web@0.1.0|source-map-js@1.3.0"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@intlify/shared@11.5.2"
+                             "ref":  "bluetrack-web@0.1.0|@intlify/shared@11.7.3"
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|@jridgewell/gen-mapping@0.3.13",
@@ -4544,95 +3578,70 @@
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@kurkle/color@0.6.6"
+                             "ref":  "bluetrack-web@0.1.0|@kurkle/color@0.6.7"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@oxc-project/types@0.163.0"
+                             "ref":  "bluetrack-web@0.1.0|@oxc-project/types@0.164.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-android-arm-eabi@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-android-arm-eabi@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-android-arm64@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-android-arm64@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-darwin-arm64@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-darwin-arm64@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-darwin-x64@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-darwin-x64@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-freebsd-x64@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-freebsd-x64@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm-gnueabihf@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm-gnueabihf@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-gnu@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-gnu@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-musl@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-musl@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-ppc64-gnu@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-ppc64-gnu@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-s390x-gnu@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-s390x-gnu@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-gnu@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-gnu@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-musl@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-musl@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-openharmony-arm64@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-openharmony-arm64@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-wasm32-wasi@1.5.1",
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-wasm32-wasi@1.6.0",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@oxc-project/types@0.163.0"
+                                               "bluetrack-web@0.1.0|@oxc-project/types@0.164.0"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-win32-arm64-msvc@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-win32-arm64-msvc@1.6.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-win32-x64-msvc@1.5.1"
+                             "ref":  "bluetrack-web@0.1.0|@rolldown/binding-win32-x64-msvc@1.6.0"
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|@rolldown/pluginutils@1.1.2"
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|@types/estree@1.0.11"
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|@types/node@26.6.12",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|undici-types@8.9.0"
                                            ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|@vue-macros/common@3.1.4",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@vue-macros/common@3.1.4|local-pkg@1.2.1",
-                                               "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.48",
-                                               "bluetrack-web@0.1.0|ast-kit@2.2.0",
-                                               "bluetrack-web@0.1.0|magic-string-ast@1.0.3",
-                                               "bluetrack-web@0.1.0|unplugin-utils@0.3.2",
-                                               "bluetrack-web@0.1.0|vue@3.5.48"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|@vue-macros/common@3.1.4|local-pkg@1.2.1",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@vue-macros/common@3.1.4|quansync@0.2.11",
-                                               "bluetrack-web@0.1.0|mlly@1.8.2",
-                                               "bluetrack-web@0.1.0|pkg-types@2.4.0"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|@vue-macros/common@3.1.4|quansync@0.2.11"
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|@vue/compiler-core@3.5.48",
@@ -4730,72 +3739,15 @@
                              "ref":  "bluetrack-web@0.1.0|@vue/shared@3.5.48"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|acorn@8.19.2"
-                         },
-                         {
                              "ref":  "bluetrack-web@0.1.0|argparse@3.0.5"
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|ast-kit@2.2.0",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@babel/parser@7.29.21",
-                                               "bluetrack-web@0.1.0|pathe@2.0.3"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/parser@8.1.9",
-                                               "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/types@8.1.8",
-                                               "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|ast-kit@3.0.1"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/helper-string-parser@8.1.8"
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/helper-validator-identifier@8.1.8"
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/parser@8.1.9",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/types@8.1.8"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/types@8.1.8",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/helper-string-parser@8.1.8",
-                                               "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/helper-validator-identifier@8.1.8"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|ast-kit@3.0.1",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|@babel/parser@8.1.9",
-                                               "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|estree-walker@3.0.3",
-                                               "bluetrack-web@0.1.0|pathe@2.0.3"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|ast-walker-scope@0.10.0|estree-walker@3.0.3",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@types/estree@1.0.11"
-                                           ]
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|birpc@2.9.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|chart.js@4.6.3",
+                             "ref":  "bluetrack-web@0.1.0|chart.js@4.6.4",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@kurkle/color@0.6.6"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|chokidar@6.0.1",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|readdirp@5.1.1"
+                                               "bluetrack-web@0.1.0|@kurkle/color@0.6.7"
                                            ]
                          },
                          {
@@ -4812,9 +3764,6 @@
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|estree-walker@2.0.2"
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|exsolve@1.3.1"
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|fdir@6.5.0",
@@ -4879,73 +3828,27 @@
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|linkify-it@6.1.2",
+                             "ref":  "bluetrack-web@0.1.0|linkify-it@6.1.3",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|uc.micro@3.0.0"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|local-pkg@2.0.0",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|mlly@1.8.2",
-                                               "bluetrack-web@0.1.0|pkg-types@2.4.0",
-                                               "bluetrack-web@0.1.0|quansync@1.0.0"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|magic-string-ast@1.0.3",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|magic-string-ast@1.0.3|magic-string@0.30.21"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|magic-string-ast@1.0.3|magic-string@0.30.21",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@jridgewell/sourcemap-codec@1.6.0"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|magic-string@1.5.1",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@jridgewell/sourcemap-codec@1.6.0"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|markdown-it@15.1.1",
+                             "ref":  "bluetrack-web@0.1.0|markdown-it@15.3.0",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|argparse@3.0.5",
-                                               "bluetrack-web@0.1.0|linkify-it@6.1.2",
-                                               "bluetrack-web@0.1.0|markdown-it@15.1.1|entities@8.1.0",
+                                               "bluetrack-web@0.1.0|linkify-it@6.1.3",
+                                               "bluetrack-web@0.1.0|markdown-it@15.3.0|entities@8.1.0",
                                                "bluetrack-web@0.1.0|mdurl@2.1.0",
                                                "bluetrack-web@0.1.0|punycode.js@2.3.1",
                                                "bluetrack-web@0.1.0|uc.micro@3.0.0"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|markdown-it@15.1.1|entities@8.1.0"
+                             "ref":  "bluetrack-web@0.1.0|markdown-it@15.3.0|entities@8.1.0"
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|mdurl@2.1.0"
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|mlly@1.8.2",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|acorn@8.19.2",
-                                               "bluetrack-web@0.1.0|mlly@1.8.2|pkg-types@1.3.1",
-                                               "bluetrack-web@0.1.0|pathe@2.0.3",
-                                               "bluetrack-web@0.1.0|ufo@1.6.4"
-                                           ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|mlly@1.8.2|confbox@0.1.8"
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|mlly@1.8.2|pkg-types@1.3.1",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|mlly@1.8.2",
-                                               "bluetrack-web@0.1.0|mlly@1.8.2|confbox@0.1.8",
-                                               "bluetrack-web@0.1.0|pathe@2.0.3"
-                                           ]
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|nanoid@3.3.20"
@@ -4977,14 +3880,6 @@
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|pkg-types@2.4.0",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|confbox@0.3.2",
-                                               "bluetrack-web@0.1.0|exsolve@1.3.1",
-                                               "bluetrack-web@0.1.0|pathe@2.0.3"
-                                           ]
-                         },
-                         {
                              "ref":  "bluetrack-web@0.1.0|postcss@8.5.35",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|nanoid@3.3.20",
@@ -4996,36 +3891,27 @@
                              "ref":  "bluetrack-web@0.1.0|punycode.js@2.3.1"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|quansync@1.0.0"
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|readdirp@5.1.1"
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|rolldown@1.5.1",
+                             "ref":  "bluetrack-web@0.1.0|rolldown@1.6.0",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@oxc-project/types@0.163.0",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-android-arm-eabi@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-android-arm64@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-darwin-arm64@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-darwin-x64@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-freebsd-x64@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-arm-gnueabihf@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-gnu@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-musl@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-ppc64-gnu@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-s390x-gnu@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-gnu@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-musl@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-openharmony-arm64@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-wasm32-wasi@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-win32-arm64-msvc@1.5.1",
-                                               "bluetrack-web@0.1.0|@rolldown/binding-win32-x64-msvc@1.5.1",
+                                               "bluetrack-web@0.1.0|@oxc-project/types@0.164.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-android-arm-eabi@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-android-arm64@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-darwin-arm64@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-darwin-x64@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-freebsd-x64@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-arm-gnueabihf@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-gnu@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-arm64-musl@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-ppc64-gnu@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-s390x-gnu@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-gnu@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-linux-x64-musl@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-openharmony-arm64@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-wasm32-wasi@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-win32-arm64-msvc@1.6.0",
+                                               "bluetrack-web@0.1.0|@rolldown/binding-win32-x64-msvc@1.6.0",
                                                "bluetrack-web@0.1.0|@rolldown/pluginutils@1.1.2"
                                            ]
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|scule@1.3.0"
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|source-map-js@1.3.0"
@@ -5041,17 +3927,7 @@
                              "ref":  "bluetrack-web@0.1.0|uc.micro@3.0.0"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|ufo@1.6.4"
-                         },
-                         {
                              "ref":  "bluetrack-web@0.1.0|undici-types@8.9.0"
-                         },
-                         {
-                             "ref":  "bluetrack-web@0.1.0|unplugin-utils@0.3.2",
-                             "dependsOn":  [
-                                               "bluetrack-web@0.1.0|pathe@2.0.3",
-                                               "bluetrack-web@0.1.0|picomatch@4.0.7"
-                                           ]
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|unplugin@3.8.0",
@@ -5059,13 +3935,13 @@
                                                "bluetrack-web@0.1.0|@jridgewell/remapping@2.3.5",
                                                "bluetrack-web@0.1.0|@rolldown/pluginutils@1.1.2",
                                                "bluetrack-web@0.1.0|picomatch@4.0.7",
-                                               "bluetrack-web@0.1.0|rolldown@1.5.1",
-                                               "bluetrack-web@0.1.0|vite@8.4.4",
+                                               "bluetrack-web@0.1.0|rolldown@1.6.0",
+                                               "bluetrack-web@0.1.0|vite@8.4.6",
                                                "bluetrack-web@0.1.0|webpack-virtual-modules@0.6.2"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|vite@8.4.4",
+                             "ref":  "bluetrack-web@0.1.0|vite@8.4.6",
                              "dependsOn":  [
                                                "bluetrack-web@0.1.0|@types/node@26.6.12",
                                                "bluetrack-web@0.1.0|fsevents@2.3.3",
@@ -5073,51 +3949,43 @@
                                                "bluetrack-web@0.1.0|napi-windows-process-start-time@0.1.0",
                                                "bluetrack-web@0.1.0|picomatch@4.0.7",
                                                "bluetrack-web@0.1.0|postcss@8.5.35",
-                                               "bluetrack-web@0.1.0|rolldown@1.5.1",
+                                               "bluetrack-web@0.1.0|rolldown@1.6.0",
                                                "bluetrack-web@0.1.0|tinyglobby@0.2.17"
                                            ]
                          },
                          {
                              "ref":  "bluetrack-web@0.1.0|vue-chartjs@5.3.7",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|chart.js@4.6.3",
+                                               "bluetrack-web@0.1.0|chart.js@4.6.4",
                                                "bluetrack-web@0.1.0|vue@3.5.48"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|vue-i18n@11.5.2",
+                             "ref":  "bluetrack-web@0.1.0|vue-i18n@11.7.3",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@intlify/core-base@11.5.2",
-                                               "bluetrack-web@0.1.0|@intlify/devtools-types@11.5.2",
-                                               "bluetrack-web@0.1.0|@intlify/shared@11.5.2",
-                                               "bluetrack-web@0.1.0|vue-i18n@11.5.2|@vue/devtools-api@6.6.4",
+                                               "bluetrack-web@0.1.0|@intlify/core-base@11.7.3",
+                                               "bluetrack-web@0.1.0|@intlify/devtools-types@11.7.3",
+                                               "bluetrack-web@0.1.0|@intlify/shared@11.7.3",
+                                               "bluetrack-web@0.1.0|vue-i18n@11.7.3|@vue/devtools-api@6.6.4",
                                                "bluetrack-web@0.1.0|vue@3.5.48"
                                            ]
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|vue-i18n@11.5.2|@vue/devtools-api@6.6.4"
+                             "ref":  "bluetrack-web@0.1.0|vue-i18n@11.7.3|@vue/devtools-api@6.6.4"
                          },
                          {
-                             "ref":  "bluetrack-web@0.1.0|vue-router@5.7.6",
+                             "ref":  "bluetrack-web@0.1.0|vue-router@5.7.7",
                              "dependsOn":  [
-                                               "bluetrack-web@0.1.0|@vue-macros/common@3.1.4",
                                                "bluetrack-web@0.1.0|@vue/compiler-sfc@3.5.48",
                                                "bluetrack-web@0.1.0|@vue/devtools-api@8.2.1",
-                                               "bluetrack-web@0.1.0|ast-walker-scope@0.10.0",
-                                               "bluetrack-web@0.1.0|chokidar@6.0.1",
                                                "bluetrack-web@0.1.0|confbox@0.3.2",
-                                               "bluetrack-web@0.1.0|local-pkg@2.0.0",
-                                               "bluetrack-web@0.1.0|magic-string@1.5.1",
-                                               "bluetrack-web@0.1.0|mlly@1.8.2",
                                                "bluetrack-web@0.1.0|nostics@1.4.0",
                                                "bluetrack-web@0.1.0|pathe@2.0.3",
                                                "bluetrack-web@0.1.0|picomatch@4.0.7",
                                                "bluetrack-web@0.1.0|pinia@4.1.1",
-                                               "bluetrack-web@0.1.0|scule@1.3.0",
                                                "bluetrack-web@0.1.0|tinyglobby@0.2.17",
-                                               "bluetrack-web@0.1.0|unplugin-utils@0.3.2",
                                                "bluetrack-web@0.1.0|unplugin@3.8.0",
-                                               "bluetrack-web@0.1.0|vite@8.4.4",
+                                               "bluetrack-web@0.1.0|vite@8.4.6",
                                                "bluetrack-web@0.1.0|vue@3.5.48"
                                            ]
                          },

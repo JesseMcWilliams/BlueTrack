@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-19T06:35:41Z",
+    "timestamp": "2026-12-31T19:55:55Z",
     "tools": {
       "components": [
         {
@@ -26,9 +26,9 @@
     },
     "component": {
       "type": "application",
-      "bom-ref": "BlueTrack.Api@1.5.6",
+      "bom-ref": "BlueTrack.Api@1.5.7",
       "name": "BlueTrack.Api",
-      "version": "1.5.6"
+      "version": "1.5.7"
     }
   },
   "components": [
@@ -511,20 +511,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/ITfoxtec.Identity.Saml2@4.23.1",
+      "bom-ref": "pkg:nuget/ITfoxtec.Identity.Saml2@4.24.0",
       "authors": [
         {
           "name": "Anders Revsgaard"
         }
       ],
       "name": "ITfoxtec.Identity.Saml2",
-      "version": "4.23.1",
+      "version": "4.24.0",
       "description": "Open-source SAML 2.0 / SAML-P support for .NET and ASP.NET applications acting as an Identity Provider (IdP), Service Provider (SP), or Relying Party (RP). Supports login, logout, metadata, RSA and ECDSA signing, validation allowlists, configurable AES-CBC/AES-GCM assertion encryption, RSA key encryption, decryption, Redirect, POST, and Artifact bindings, Azure Key Vault certificate scenarios, and tested interoperability with Microsoft Entra ID, AD FS, Azure AD B2C, NemLog-in/OIOSAML, and other SAML 2.0 solutions. The README explains when to implement SAML 2.0 directly with the package and when FoxIDs can act as an external SAML 2.0 bridge for applications that already support OpenID Connect or WS-Federation.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "C5469E5D085EE8413447739B110DA611C1CD74F388461038F96D522DC6AAFFDF69FD2A7A60FE7E8A271498977D3BC77983B7F48BC2F5F3F134413C3E4E957D44"
+          "content": "DA929D9CCB6FDBCB447059319EF89C0038C3FB2F05099D1341916B653F61A75999D051035E79FC0CB80A310FF4D4BF53B58C0517E79ACD9553EBEBE5FDB8B080"
         }
       ],
       "licenses": [
@@ -535,7 +535,7 @@
         }
       ],
       "copyright": "Copyright \u00A9 2026",
-      "purl": "pkg:nuget/ITfoxtec.Identity.Saml2@4.23.1",
+      "purl": "pkg:nuget/ITfoxtec.Identity.Saml2@4.24.0",
       "externalReferences": [
         {
           "url": "https://www.foxids.com/components/identitysaml2",
@@ -549,20 +549,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.23.1",
+      "bom-ref": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.24.0",
       "authors": [
         {
           "name": "Anders Revsgaard"
         }
       ],
       "name": "ITfoxtec.Identity.Saml2.MvcCore",
-      "version": "4.23.1",
+      "version": "4.24.0",
       "description": "ASP.NET Core MVC integration helpers for implementing SAML 2.0 with ITfoxtec.Identity.Saml2. Adds SAML 2.0 service and middleware registration, request conversion, cookie authentication integration, and IActionResult helpers for SAML 2.0 login, logout, metadata, Redirect, POST, Artifact, and SOAP responses. Includes the core library\u0027s modern RSA/ECDSA signature validation and configurable assertion encryption support. The README explains when to implement SAML 2.0 directly in ASP.NET Core and when FoxIDs can act as an external SAML 2.0 bridge for applications that already support OpenID Connect or WS-Federation.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "BD4897352235A03846C56F95BBBA73EC6D8593B6EEB7B62787FE8B43623E3AB1146578448B00EA04B44288CEF7D806D7BCE88212D4470ABE99A08085EDD19671"
+          "content": "05A4A8AFA79549609D056AF57479352C36DA45A7BDB17520A18DE96938CA87483567BC42F08CCB872A8D2236498BE8F27B2310F6358A1840BC4AB1430CF1E4FC"
         }
       ],
       "licenses": [
@@ -573,7 +573,7 @@
         }
       ],
       "copyright": "Copyright \u00A9 2026",
-      "purl": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.23.1",
+      "purl": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.24.0",
       "externalReferences": [
         {
           "url": "https://www.foxids.com/components/identitysaml2",
@@ -587,20 +587,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/MailKit@5.1.1",
+      "bom-ref": "pkg:nuget/MailKit@5.2.1",
       "authors": [
         {
           "name": "Jeffrey Stedfast"
         }
       ],
       "name": "MailKit",
-      "version": "5.1.1",
+      "version": "5.2.1",
       "description": "An Open Source .NET mail-client library for Windows, Mac, Linux, and mobile platforms such as iOS and Android.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "3538318BD94564A69408276AD63C9E017DEF27187EBF67890495A9E395F749AC72754F8D6D4F47EB721A94ADF8A0D851C0657C19EF3D7B856D6C665CC6AB9571"
+          "content": "F2FD8643F1DDA4042033FBC55FE7D9E9BB0C3C80EC464779B1991EA22F705A355849E3E82E55B2718A59C2382B750B1B9CAF61BDE48C1D670B14C165A743B6E2"
         }
       ],
       "licenses": [
@@ -611,7 +611,7 @@
         }
       ],
       "copyright": ".NET Foundation and Contributors",
-      "purl": "pkg:nuget/MailKit@5.1.1",
+      "purl": "pkg:nuget/MailKit@5.2.1",
       "externalReferences": [
         {
           "url": "http://www.mimekit.net/",
@@ -1450,20 +1450,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/MimeKit.Core@5.1.1",
+      "bom-ref": "pkg:nuget/MimeKit.Core@5.2.1",
       "authors": [
         {
           "name": "Jeffrey Stedfast"
         }
       ],
       "name": "MimeKit.Core",
-      "version": "5.1.1",
+      "version": "5.2.1",
       "description": "An Open Source library for creating and parsing MIME messages and Unix mbox files on desktop and mobile platforms.",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "84305E1DE6821400E40CD40C3F92FD957646785B41681267FC54F07A57B542E8DDAA6993EBB52F928B8083E0DF99D8504F7ADDA3BA5BB1424DEF9F39F81F4D09"
+          "content": "B772722C2D184FB41AFF7AE10D7CBCF7A077F212C0C97D2D7EE561D9A6BA8E8AC4B96DC67FB5F80F29DCC4DDD5E5C12B9EE1BB2C09C875517D8C28CB6327CDCE"
         }
       ],
       "licenses": [
@@ -1474,7 +1474,7 @@
         }
       ],
       "copyright": ".NET Foundation and Contributors",
-      "purl": "pkg:nuget/MimeKit.Core@5.1.1",
+      "purl": "pkg:nuget/MimeKit.Core@5.2.1",
       "externalReferences": [
         {
           "url": "https://www.mimekit.net/",
@@ -2093,7 +2093,7 @@
   ],
   "dependencies": [
     {
-      "ref": "BlueTrack.Api@1.5.6",
+      "ref": "BlueTrack.Api@1.5.7",
       "dependsOn": [
         "pkg:nuget/AWSSDK.SecretsManager@4.1.100.1",
         "pkg:nuget/Azure.Identity@1.21.0",
@@ -2102,8 +2102,8 @@
         "pkg:nuget/CsvHelper@34.1.0",
         "pkg:nuget/Dapper@2.1.100",
         "pkg:nuget/DocumentFormat.OpenXml@3.5.1",
-        "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.23.1",
-        "pkg:nuget/MailKit@5.1.1",
+        "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.24.0",
+        "pkg:nuget/MailKit@5.2.1",
         "pkg:nuget/Microsoft.AspNetCore.Authentication.Negotiate@10.0.16",
         "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.16",
         "pkg:nuget/Microsoft.AspNetCore.OpenApi@10.0.16",
@@ -2189,23 +2189,23 @@
       "ref": "pkg:nuget/ExcelNumberFormat@1.1.0"
     },
     {
-      "ref": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.23.1",
+      "ref": "pkg:nuget/ITfoxtec.Identity.Saml2.MvcCore@4.24.0",
       "dependsOn": [
-        "pkg:nuget/ITfoxtec.Identity.Saml2@4.23.1",
+        "pkg:nuget/ITfoxtec.Identity.Saml2@4.24.0",
         "pkg:nuget/Newtonsoft.Json@13.0.4"
       ]
     },
     {
-      "ref": "pkg:nuget/ITfoxtec.Identity.Saml2@4.23.1",
+      "ref": "pkg:nuget/ITfoxtec.Identity.Saml2@4.24.0",
       "dependsOn": [
         "pkg:nuget/Microsoft.IdentityModel.Tokens.Saml@8.23.0",
         "pkg:nuget/System.ServiceModel.Primitives@10.1.0"
       ]
     },
     {
-      "ref": "pkg:nuget/MailKit@5.1.1",
+      "ref": "pkg:nuget/MailKit@5.2.1",
       "dependsOn": [
-        "pkg:nuget/MimeKit.Core@5.1.1"
+        "pkg:nuget/MimeKit.Core@5.2.1"
       ]
     },
     {
@@ -2333,7 +2333,7 @@
       "ref": "pkg:nuget/Microsoft.SqlServer.Server@1.0.0"
     },
     {
-      "ref": "pkg:nuget/MimeKit.Core@5.1.1"
+      "ref": "pkg:nuget/MimeKit.Core@5.2.1"
     },
     {
       "ref": "pkg:nuget/Newtonsoft.Json@13.0.4"

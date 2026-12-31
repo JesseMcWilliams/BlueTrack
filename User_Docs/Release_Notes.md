@@ -6,6 +6,16 @@ What changed in each BlueTrack release, newest first, for users and administrato
 
 ### New
 
+### Changed
+
+### Fixed
+
+### Upgrading
+
+## 1.5.7 (2026-12-31)
+
+### New
+
 - **DNA scans add up.** Importing a DNA workbook no longer wipes the one before. Each system keeps its newest scan, so workbooks with different or overlapping scopes can be imported in any order. **Replace all of it** gives the old behaviour. The Data Sources page lists the workbooks the data comes from, and both DNA reports have a **Scan date** column. A workbook that doesn't say when it was scanned (the account-list format) uses the date you give. (Data Management)
 - **Scheduled reports.** Every report and list with **Export CSV** / **Export Excel** has **Schedule...**: name it, pick Excel or CSV, daily, weekly or monthly at a time, and the recipients, and BlueTrack emails the export with the filters and sort the page had. **Scheduled Reports** in the menu under your name lists yours, with the last result, and lets you edit, pause, send now or delete them; administrators see everyone's there and can pause or delete them. Each run is built with your permissions and Safes as of your latest use of BlueTrack; after 30 days without signing in, your scheduled reports wait. A file over the attachment limit (10 MB unless changed) is sent as a link to the report instead. When the mail server refuses a send, it is tried again after 5 minutes, then waiting twice as long after each further failure, up to six times. Scheduling needs the new permission **ScheduleReports**.
 - **Program goals.** Reports > **Goals** sets targets such as "95% compliant by 30 June": the share of the accounts in scope that is % Compliant, at or past a Blueprint stage, or at a status, for everything, one Application or one business unit. Each goal shows the share now, the pace over the last 4 weeks, the date that pace reaches the target, and **On track** or **At risk**. The Dashboard has a **Goals** card, and Trends' **Goal:** draws a goal's share with its target and projection. Adding, changing and deleting goals needs the new permission **ManageGoals**.
