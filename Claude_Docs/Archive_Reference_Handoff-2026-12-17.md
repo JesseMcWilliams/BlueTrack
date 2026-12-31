@@ -16,7 +16,7 @@
 |---|---|---|
 | #329 | AD discovery by OU, step 1: per-domain Include/Exclude OU scopes (script 83) with a base risk score and an optional class; the **Service** class. | D-385 |
 | #330, #331 | Step 2: computers in a scope become Targets (script 84); DNS names held as Hostname match. | D-386 |
-| #332 | Step 3: groups in a scope become Access Groups (script 85). All three steps of `Planning_AD-Discovery-By-OU.md` are built. | D-387 |
+| #332 | Step 3: groups in a scope become Access Groups (script 85). All three steps of `Archive_Planning_AD-Discovery-By-OU.md` are built. | D-387 |
 | #333, #334 | Flaky API tests fixed; tests delete the Risk Exceptions and Applications they create. | |
 | #335 | Safe ID and Account ID on the Safe and account pages. | D-388 |
 | #336 | Database size in the SQL Server health check (Admin > Deployment Info). | D-389 |
@@ -48,7 +48,7 @@ The backlog (`Planning_Backlog.md`) has the full list.
    - 27: delete the `BlueTrackTest_*.bak` and `BlueTrackTest_Local_*.bak` files (keep `BlueTrack.bak`, `BlueTrack_PreD193_20261009.bak` and the `RollbackTest` file);
    - 28: make the test delete the backup it makes;
    - 29: the rest of the disk (Program Files about 38 GB, Program Files (x86) about 14 GB, `C:\Code` about 7 GB) left alone unless asked.
-2. **AD discovery risk reading:** `Planning_AD-Discovery-By-OU.md` decision 3 still says to confirm with the user that a scope's base score is one more value in the account's risk set (scored by `usp_CalculateRiskScoreForAccessGroupSet`). No record of the confirmation.
+2. **AD discovery risk reading:** `Archive_Planning_AD-Discovery-By-OU.md` decision 3 still says to confirm with the user that a scope's base score is one more value in the account's risk set (scored by `usp_CalculateRiskScoreForAccessGroupSet`). No record of the confirmation.
 3. **Questions for the customer, drafted 2026-12-16, not sent** (the user sends them): their BlueTrack version; an example Safe for the Safe Access Policy that doesn't show compliant, and whether every matching policy should apply (today: first match); what "unlink from Application" means; what a Bulk Onboarding Template import should do; for discovery by OU, which OUs, which object types, roughly how many objects.
 4. **Still not sent from the 2026-12-09 handoff:** asking the customer to read Anonymous Authentication and SSL Settings on the `/BlueTrack` application. D-378's keep-alive task covers it whatever they find.
 5. **After 1.5.6 reaches the customer:** whether the "CPM activity not read (302)" warnings stop (D-380); their worker memory with D-376; what Database Usage (D-392) shows is taking their 17 GB, and which retention values they set (the suggestion was 365 days for deleted accounts, 730 for history, 180 for run logs; D-393).
@@ -83,7 +83,7 @@ All are in `CLAUDE.md` or the docs it links. The lists in the archived handoffs 
 ## 7. Where to look
 
 - Rules and folder map: `CLAUDE.md`. Architecture: `Claude_Docs/Design_Architecture.md`.
-- AD discovery by OU (D-385 to D-387): `Planning_AD-Discovery-By-OU.md`, `App/Api/AdDiscovery/`, `AdDiscoverySection.vue`.
+- AD discovery by OU (D-385 to D-387): `Archive_Planning_AD-Discovery-By-OU.md`, `App/Api/AdDiscovery/`, `AdDiscoverySection.vue`.
 - Pending Accounts (D-391): `web.pending_account`, `PendingAccountsController.cs`, the `PendingAccounts` pull step in `App/Api/CyberArkDirect/` (`PvwaClient.cs`, `PullProgress.cs`).
 - Database Usage and purge (D-392, D-393): `DatabaseUsageController.cs`, `DatabaseUsage.vue`, `App/Api/Data/DataPurgeRepository.cs`, `App/Api/DataPurge/DataPurgeService.cs`, `DataPurgeTests`.
 - Dependency check (D-394 to D-396): `Tools/Test-BlueTrackDependencies.ps1`, `Tools/README.md`, `Deploy/Modules/BlueTrack.Prereqs.psm1` (minimum versions).

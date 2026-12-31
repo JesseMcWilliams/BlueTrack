@@ -1,6 +1,6 @@
 # Planning: AD discovery by OU, and a Service account class
 
-> **Stage: Planning.** Proposed 2026-12-16 from a customer's requests (`Planning_Backlog.md`, "A customer's requests"). **Approved by the user, 2026-12-16** (decisions at the end). **Step 1 built as D-385** (2026-12-16), **step 2 as D-386** and **step 3 as D-387** (2026-12-17); see the decision register for what was built. All three steps are built. The customer's answers (which OUs, which object types, how many objects) set the scopes on the Data Sources page; they don't change the build.
+> **Stage: Archive.** Built in full as D-385 to D-387. Proposed 2026-12-16 from a customer's requests (`Planning_Backlog.md`, "A customer's requests"). **Approved by the user, 2026-12-16** (decisions at the end). **Step 1 built as D-385** (2026-12-16), **step 2 as D-386** and **step 3 as D-387** (2026-12-17); see the decision register for what was built. All three steps are built. The customer's answers (which OUs, which object types, how many objects) set the scopes on the Data Sources page; they don't change the build.
 
 ## The problem
 
