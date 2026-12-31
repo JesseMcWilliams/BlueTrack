@@ -40,7 +40,7 @@ Full browser-driven tests against a real running API + built SPA + disposable da
 
 ### Explicitly not automated
 
-CyberArk CP/CCP/Conjur, Azure Key Vault, AWS Secrets Manager, and real OIDC/SAML IdPs stay manually verified against real credentials — CI should never reach out to real external systems, and none of these can be meaningfully faked without either a real endpoint or a mock that stops testing anything real. The one thing worth a cheap unit test at layer 1: each provider throws a correctly-classified `SecretRetrievalException` when misconfigured (already effectively proven live during D-84's testing — this would just make that repeatable).
+CyberArk CP/CCP/Conjur, Azure Key Vault, AWS Secrets Manager, and real OIDC/SAML IdPs stay manually verified against real credentials — CI should never reach out to real external systems, and none of these can be meaningfully faked without either a real endpoint or a mock that stops testing anything real. The one thing worth a cheap unit test at layer 1: each provider throws a correctly-classified `SecretRetrievalException` when misconfigured (already effectively proven live during D-84's testing — this would just make that repeatable). SAML response handling is the exception that needs no identity provider: `Saml2EncryptedResponseTests` signs and encrypts responses in memory and reads them with BlueTrack's own configuration (RSA-OAEP accepted, RSA-1.5 and another signer refused; D-447). It skips the certificate's Windows trust chain, which stays a live check.
 
 ## Toolchain
 
