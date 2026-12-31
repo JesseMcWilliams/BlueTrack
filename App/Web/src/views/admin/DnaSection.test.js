@@ -38,6 +38,7 @@ async function chooseAndImport(wrapper) {
 describe('DnaSection.vue', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    confirmDelete.mockReset()
     confirmDelete.mockResolvedValue(true)
   })
   afterEach(() => {
@@ -57,6 +58,51 @@ describe('DnaSection.vue', () => {
     expect(post[1].body.get('file').name).toBe('dna.xlsx')
     expect(wrapper.text()).toContain('12 accounts')
     expect(wrapper.text()).toContain('Imported.')
+  })
+
+  // D-446: merge (the default) or replace, the scan date taken from the file, and where the stored data comes from.
+  describe('merge and replace', () => {
+    const SOURCES = [
+      { dnaImportKey: 2, fileName: 'east.xlsx', scannedAt: '2026-11-05T11:10:30', importedAt: '2026-11-06T10:00:00', accountCount: 7, hardCodedCount: 1 },
+      { dnaImportKey: 1, fileName: 'old.xlsx', scannedAt: null, importedAt: '2026-10-01T10:00:00', accountCount: 2, hardCodedCount: 0 }
+    ]
+    const handler = url => Promise.resolve(url === '/api/admin/dna/import'
+      ? jsonResponse({ latest: { ...LATEST, scannedAt: '2026-11-05T11:10:30', skippedAccountCount: 3 }, sources: SOURCES })
+      : jsonResponse({ latest: LATEST, sources: [] }))
+    const sent = () => globalThis.fetch.mock.calls.find(([url]) => url === '/api/admin/dna/import')?.[1].body
+
+    it('merges by default, sends the file date as the scan date, and says what was left out', async () => {
+      const wrapper = await mountSection(handler)
+      const input = wrapper.find('input[type="file"]')
+      const file = new File(['x'], 'east.xlsx', { lastModified: new Date(2026, 10, 5, 8, 7).getTime() })
+      Object.defineProperty(input.element, 'files', { value: [file] })
+      await input.trigger('change')
+      expect(wrapper.find('input.scan-date').element.value).toBe('2026-11-05T08:07')
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(sent().get('mode')).toBe('Merge')
+      expect(sent().get('scanDate')).toBe('2026-11-05T08:07')
+      expect(confirmDelete).not.toHaveBeenCalled()
+      expect(wrapper.find('.skipped').text()).toContain('3 accounts were left out')
+      const rows = wrapper.findAll('table.dna-sources tbody tr')
+      expect(rows).toHaveLength(2)
+      expect(rows[0].text()).toContain('east.xlsx')
+      expect(rows[1].text()).toContain('Not known')
+    })
+
+    it('asks before replacing, and sends nothing when the answer is no', async () => {
+      const wrapper = await mountSection(handler)
+      await wrapper.find('select.import-mode').setValue('Replace')
+      confirmDelete.mockResolvedValue(false)
+      await chooseAndImport(wrapper)
+      expect(sent()).toBeUndefined()
+
+      confirmDelete.mockResolvedValue(true)
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+      expect(sent().get('mode')).toBe('Replace')
+    })
   })
 
   it('says why a workbook was refused', async () => {

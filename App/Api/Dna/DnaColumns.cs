@@ -30,7 +30,8 @@ public static class DnaColumns
         ["ComplianceStatus"] = "d.ComplianceStatus",
         ["PasswordAgeDays"] = "d.PasswordAgeDays",
         ["LastLoginDate"] = "d.LastLoginDate",
-        ["Tracked"] = "fa.AccountName"
+        ["Tracked"] = "fa.AccountName",
+        ["ScannedAt"] = "i.ScannedAt"   // D-446: web.dna_import i
     };
 
     /// <summary>
@@ -45,6 +46,7 @@ public static class DnaColumns
         {
             DnaAccountKey = row.DnaAccountKey, SheetCode = row.SheetCode, IsDomainAccount = row.IsDomainAccount, AccountName = row.AccountName,
             TrackedAccountKey = row.TrackedAccountKey, TrackedAccountName = row.TrackedAccountName, TrackedBy = row.TrackedBy, IsUnresolvedSid = row.IsUnresolvedSid,
+            ScannedAt = row.ScannedAt, SourceFile = row.SourceFile,
             MachineName = H("MachineName") ? null : row.MachineName,
             MachineType = H("MachineType") ? null : row.MachineType,
             OsVersion = H("OsVersion") ? null : row.OsVersion,

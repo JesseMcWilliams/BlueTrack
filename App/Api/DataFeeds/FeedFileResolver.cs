@@ -39,6 +39,10 @@ public static partial class FeedFileResolver
         return null;
     }
 
+    /// <summary>D-446: leaves out Excel's lock files ("~$report.xlsx", there while someone has the workbook open), which *.xlsx matches.</summary>
+    public static IReadOnlyList<FileInfo> WithoutExcelLockFiles(IReadOnlyList<FileInfo> files) =>
+        files.Where(f => !f.Name.StartsWith("~$", StringComparison.Ordinal)).ToList();
+
     /// <summary>Every file in <paramref name="folderPath"/> matching the pattern, newest first.</summary>
     public static IReadOnlyList<FileInfo> FindMatches(string folderPath, string pattern, DateTime today)
     {

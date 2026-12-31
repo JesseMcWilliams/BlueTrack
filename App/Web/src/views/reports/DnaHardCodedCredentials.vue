@@ -1,5 +1,5 @@
 <script setup>
-// D-345: the hard-coded credentials DNA (Discovery & Audit) found, from the latest DNA import: where each one is
+// D-345: the hard-coded credentials DNA (Discovery & Audit) found, from the DNA workbooks imported (D-446: each system's newest scan): where each one is
 // (machine, application, file, account, target) and DNA's masked line from the file. Only holders of
 // ViewDnaSensitiveColumns open it. Paged on the server; searched, sorted (click a heading; shift-click adds one) and
 // exported as the page shows it.
@@ -10,6 +10,7 @@ import { usePageSizeStore } from '../../stores/pageSize'
 import FilterCountSummary from '../../components/FilterCountSummary.vue'
 import Pager from '../../components/Pager.vue'
 import EmptyListMessage from '../../components/EmptyListMessage.vue'
+import { formatDate } from '../../utils/formatDate'
 import ReportExportButtons from '../../components/ReportExportButtons.vue'
 
 const { t } = useI18n()
@@ -32,7 +33,8 @@ const columns = [
   { field: 'HardCodedInFile', labelKey: 'reports.dnaHardCoded.file' },
   { field: null, labelKey: 'reports.dnaHardCoded.where' },
   { field: 'PasswordLength', labelKey: 'reports.dnaHardCoded.passwordLength' },
-  { field: 'TargetSystemAddress', labelKey: 'reports.dnaHardCoded.target' }
+  { field: 'TargetSystemAddress', labelKey: 'reports.dnaHardCoded.target' },
+  { field: 'ScannedAt', labelKey: 'reports.dnaHardCoded.scanDate' }   // D-446
 ]
 
 function sortIndicator(field) {
@@ -132,6 +134,7 @@ onMounted(load)
           <td class="where"><code>{{ row.credentialLocation }}</code></td>
           <td>{{ row.passwordLength ?? '' }}</td>
           <td>{{ row.targetSystemAddress }}<template v-if="row.targetSystemType"><br /><small>{{ row.targetSystemType }}</small></template></td>
+          <td>{{ formatDate(row.scannedAt) }}<template v-if="row.sourceFile"><br /><small>{{ row.sourceFile }}</small></template></td>
         </tr>
       </tbody>
     </table>

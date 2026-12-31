@@ -31,14 +31,19 @@ public sealed class DnaController(
     public async Task<IActionResult> GetLatest() => Ok(new
     {
         latest = await repository.GetLatestImportAsync(),
+        sources = await repository.GetSourcesAsync(),   // D-446
         settings = await repository.GetSettingsAsync(),
         restrictableColumns = DnaColumns.Restrictable
     });
 
+    /// <summary>
+    /// D-446: <paramref name="mode"/> Merge (the default: by system, the newest scan kept) or Replace (drops all stored DNA
+    /// data first); <paramref name="scanDate"/> (server local time) is used when the workbook doesn't say when its scan ran.
+    /// </summary>
     [HttpPost("api/admin/dna/import")]
     [Authorize(Policy = Permissions.ManageDataSources)]
     [RequestSizeLimit(30_000_000)]   // D-198: also outside IIS, whose default is ~30 MB
-    public async Task<IActionResult> Import(IFormFile file)
+    public async Task<IActionResult> Import(IFormFile file, [FromForm] string? mode = null, [FromForm] DateTime? scanDate = null)
     {
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
@@ -46,11 +51,16 @@ public sealed class DnaController(
         {
             return Problem(title: "Can't import the file", detail: "Upload DNA's account-list workbook (.xlsx).", statusCode: StatusCodes.Status400BadRequest);
         }
+        var importMode = DnaImportMode.Merge;
+        if (!string.IsNullOrEmpty(mode) && !(Enum.TryParse(mode, ignoreCase: true, out importMode) && Enum.IsDefined(importMode)))
+        {
+            return Problem(title: "Can't import the file", detail: "The mode is Merge or Replace.", statusCode: StatusCodes.Status400BadRequest);
+        }
         try
         {
             await using var stream = file.OpenReadStream();
-            var outcome = await importService.ImportAsync(stream, Path.GetFileName(file.FileName), user.UserKey, "uploaded");
-            return Ok(new { latest = outcome.Latest, trackedByRules = outcome.TrackedByRules });
+            var outcome = await importService.ImportAsync(stream, Path.GetFileName(file.FileName), user.UserKey, "uploaded", importMode, scanDate);
+            return Ok(new { latest = outcome.Latest, trackedByRules = outcome.TrackedByRules, sources = await repository.GetSourcesAsync() });
         }
         catch (DnaImportException ex)
         {
@@ -85,7 +95,7 @@ public sealed class DnaController(
         var user = await currentUserResolver.ResolveAsync(User);
         if (user is null) return Unauthorized();
         var errors = new List<string>();
-        if (request.RetentionDays is < 1 or > 3650) errors.Add("Keep DNA data is 1 to 3,650 days, or blank to keep it until the next import or a purge.");
+        if (request.RetentionDays is < 1 or > 3650) errors.Add("Keep DNA data is 1 to 3,650 days, or blank to keep it until a newer scan replaces it or a purge.");
         var unknown = (request.RestrictedColumns ?? []).Where(c => !DnaColumns.Restrictable.Contains(c)).ToList();
         if (unknown.Count > 0) errors.Add($"Not a column that can be restricted: {string.Join(", ", unknown)}.");
         if (errors.Count > 0) return Problem(title: "Invalid DNA settings", detail: string.Join(" ", errors), statusCode: StatusCodes.Status400BadRequest);

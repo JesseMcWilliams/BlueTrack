@@ -39,7 +39,13 @@ public sealed record DnaHardCodedRow(
     string? TargetSystemType, string? OsVersion, string? Details);
 
 /// <summary>What a DNA workbook holds: its accounts, and (D-345) its hard-coded credentials.</summary>
-public sealed record DnaWorkbook(IReadOnlyList<DnaAccountRow> Accounts, IReadOnlyList<DnaHardCodedRow> HardCoded);
+public sealed record DnaWorkbook(IReadOnlyList<DnaAccountRow> Accounts, IReadOnlyList<DnaHardCodedRow> HardCoded)
+{
+    /// <summary>D-446: when the scan ran, as the workbook says (local time); null when it doesn't (the account-list report).</summary>
+    public DateTime? ScannedAt { get; init; }
+    /// <summary>D-446: it had a hard-coded credentials sheet, even an empty one.</summary>
+    public bool HasHardCodedSheet { get; init; }
+}
 
 /// <summary>
 /// D-325: reads the account rows of a CyberArk Discovery &amp; Audit (DNA) workbook. Each account sheet has a header row
@@ -54,11 +60,22 @@ public sealed record DnaWorkbook(IReadOnlyList<DnaAccountRow> Accounts, IReadOnl
 /// masked credential text (masked again here) and nothing else of a secret.
 /// D-353: the workbook is read forward only, a row at a time (the OpenXML SDK's reader), not loaded whole: only the
 /// shared strings, the date styles and the rows read so far are held.
+/// D-446: the scan date is the "Date: ..." line above a scan sheet's header, else "Scan date" on the CyberArk.DNA.Summary
+/// sheet. The Executive Summary's "Scan date" is never used: DNA leaves a date from its template there (2013 in a 2026 report).
 /// </summary>
 public static class DnaReportReader
 {
     private static readonly HashSet<string> SkippedSheets = new(StringComparer.OrdinalIgnoreCase) { "Overview", "DB-R" };
     internal const int HeaderSearchRows = 30;
+    private const string SummarySheet = "CyberArk.DNA.Summary";
+
+    /// <summary>D-446: what is learned about the scan while its sheets are read.</summary>
+    private sealed class ScanFacts
+    {
+        public DateTime? SheetDate { get; set; }
+        public DateTime? SummaryDate { get; set; }
+        public bool HasHardCodedSheet { get; set; }
+    }
 
     /// <summary>The accounts only (the import's account sheets).</summary>
     public static IReadOnlyList<DnaAccountRow> Read(Stream workbookStream) => ReadWorkbook(workbookStream).Accounts;
@@ -71,19 +88,20 @@ public static class DnaReportReader
         var dateStyles = ReadDateStyles(workbookPart);
         var rows = new List<DnaAccountRow>();
         var hardCodedRows = new List<DnaHardCodedRow>();
+        var facts = new ScanFacts();
         foreach (var sheet in workbookPart.Workbook?.Sheets?.Elements<Sheet>() ?? [])
         {
             var name = (sheet.Name?.Value ?? "").Trim();
             if (SkippedSheets.Contains(name) || sheet.Id?.Value is not { } id) continue;
             if (workbookPart.GetPartById(id) is not WorksheetPart part) continue;   // a chart sheet
-            ReadSheet(part, name, strings, dateStyles, rows, hardCodedRows);
+            ReadSheet(part, name, strings, dateStyles, rows, hardCodedRows, facts);
         }
-        return new DnaWorkbook(rows, hardCodedRows);
+        return new DnaWorkbook(rows, hardCodedRows) { ScannedAt = facts.SheetDate ?? facts.SummaryDate, HasHardCodedSheet = facts.HasHardCodedSheet };
     }
 
     /// <summary>One sheet, a row at a time: finds the header, then reads the rows as accounts or hard-coded credentials.</summary>
     private static void ReadSheet(WorksheetPart part, string code, List<string> strings, HashSet<uint> dateStyles,
-        List<DnaAccountRow> rows, List<DnaHardCodedRow> hardCodedRows)
+        List<DnaAccountRow> rows, List<DnaHardCodedRow> hardCodedRows, ScanFacts facts)
     {
         int? firstUsed = null;
         Dictionary<string, int>? columns = null;    // the account sheets' columns, credential columns left out
@@ -112,10 +130,15 @@ public static class DnaReportReader
             {
                 if (r >= firstUsed + HeaderSearchRows) return;   // no header near the top: not an account sheet
                 var (found, all, hardCoded) = HeaderColumns(cells);
-                if (!found.ContainsKey("Account Name")) continue;
+                if (!found.ContainsKey("Account Name"))
+                {
+                    NoteScanDate(code, cells, facts);
+                    continue;
+                }
                 (columns, allColumns, headerRow) = (found, all, r);
                 hardCodedSheet = hardCoded || code.Equals("HCC", StringComparison.OrdinalIgnoreCase)
                     || code.Contains("Hard-Coded", StringComparison.OrdinalIgnoreCase);
+                facts.HasHardCodedSheet |= hardCodedSheet;
                 continue;
             }
 
@@ -130,6 +153,37 @@ public static class DnaReportReader
             }
             if (ReadAccountRow(code, domainSheet, cells, columns) is { } account) rows.Add(account);
         }
+    }
+
+    /// <summary>D-446: a row above a sheet's header: "Date: Thursday, November 5, 2026 11:10:30 AM", or the summary sheet's "Scan date".</summary>
+    private static void NoteScanDate(string sheet, Dictionary<int, XlValue> cells, ScanFacts facts)
+    {
+        foreach (var (column, value) in cells)
+        {
+            var text = value.Text.Trim();
+            if (text.StartsWith("Date:", StringComparison.OrdinalIgnoreCase))
+            {
+                if (ParseScanDate(text[5..]) is { } date && (facts.SheetDate is null || date > facts.SheetDate)) facts.SheetDate = date;
+            }
+            else if (sheet.Equals(SummarySheet, StringComparison.OrdinalIgnoreCase) && text.Equals("Scan date", StringComparison.OrdinalIgnoreCase)
+                     && cells.TryGetValue(column + 1, out var next))
+            {
+                facts.SummaryDate ??= next.Kind is XlKind.DateTime ? next.Date : ParseScanDate(next.Text);
+            }
+        }
+    }
+
+    /// <summary>
+    /// D-446: a date written with its month's name, or yyyy-MM-dd. An all-number date (05/11/2026) is no date: which part
+    /// is the month can't be told, and a wrong scan date would let an old scan win.
+    /// </summary>
+    public static DateTime? ParseScanDate(string text)
+    {
+        text = text.Trim();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(text, @"\p{L}{3,}|^\d{4}-\d{2}-\d{2}")) return null;
+        if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            || DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out date)) return date;
+        return null;
     }
 
     private static DnaAccountRow? ReadAccountRow(string code, bool domainSheet, Dictionary<int, XlValue> cells, Dictionary<string, int> columns)

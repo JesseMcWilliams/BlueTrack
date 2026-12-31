@@ -129,6 +129,7 @@ public sealed class DataFeedRunner(
         };
 
         FileInfo file;
+        IReadOnlyList<FileInfo> matches;
         try
         {
             // D-197: checked again at run time -- the allowed folders may have changed since the feed was saved.
@@ -136,7 +137,8 @@ public sealed class DataFeedRunner(
                 return Failed(folderError);
             if (!Directory.Exists(feed.FolderPath))
                 return Failed($"Folder not found, or the app pool can't read it: {feed.FolderPath}");
-            var matches = FeedFileResolver.FindMatches(feed.FolderPath, feed.FileNamePattern, timeProvider.GetLocalNow().DateTime);
+            matches = FeedFileResolver.FindMatches(feed.FolderPath, feed.FileNamePattern, timeProvider.GetLocalNow().DateTime);
+            if (feed.FeedType == Controllers.DataFeedsController.DnaReportFeedType) matches = FeedFileResolver.WithoutExcelLockFiles(matches);
             if (matches.Count == 0)
                 return Failed($"No file matching '{FeedFileResolver.ExpandPattern(feed.FileNamePattern, timeProvider.GetLocalNow().DateTime)}' in {feed.FolderPath}");
             file = matches[0];
@@ -146,7 +148,7 @@ public sealed class DataFeedRunner(
             return Failed($"Could not search the folder: {ex.Message}");
         }
 
-        if (feed.FeedType == Controllers.DataFeedsController.DnaReportFeedType) return await RunDnaAsync(services, feed, file, triggerType, userKey, startedAt, Failed);
+        if (feed.FeedType == Controllers.DataFeedsController.DnaReportFeedType) return await RunDnaAsync(services, feed, matches, triggerType, userKey, startedAt, Failed);
 
         try
         {
@@ -175,30 +177,77 @@ public sealed class DataFeedRunner(
         }
     }
 
-    /// <summary>D-341: a DNA feed imports the workbook as the upload does (DnaImportService); a workbook it can't read fails the run.</summary>
-    private async Task<NewDataFeedRun> RunDnaAsync(IServiceProvider services, DataFeedSummary feed, FileInfo file, string triggerType, int? userKey,
+    /// <summary>
+    /// D-341: a DNA feed imports workbooks as the upload does (DnaImportService). D-446: every matching workbook it hasn't
+    /// loaded yet, merged by system, or with DnaReplaceAll the newest one in place of everything. A workbook it can't read
+    /// doesn't stop the others, isn't marked loaded (so the next run tries it again), and fails the run when none was loaded.
+    /// With no new workbook the DNA accounts are still linked to BlueTrack's accounts again, and the tracking rules applied.
+    /// </summary>
+    private async Task<NewDataFeedRun> RunDnaAsync(IServiceProvider services, DataFeedSummary feed, IReadOnlyList<FileInfo> matches, string triggerType, int? userKey,
         DateTime startedAt, Func<string, string?, NewDataFeedRun> failed)
     {
         if (userKey is null)
             return failed("No user to attribute the import to: the 'BlueTrack Data Feeds (system)' user is missing (it's seeded by Database/05_BlueTrack_Baseline_WebSeed.sql).", null);
         try
         {
-            Dna.DnaImportOutcome outcome;
-            await using (var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            var repository = services.GetRequiredService<DataFeedRepository>();
+            var importService = services.GetRequiredService<Dna.DnaImportService>();
+            var files = feed.DnaReplaceAll
+                ? [matches[0]]
+                : (await repository.NotLoadedYetAsync(feed.DataFeedKey, matches)).OrderBy(f => f.LastWriteTimeUtc).ToList();
+            var mode = feed.DnaReplaceAll ? Dna.DnaImportMode.Replace : Dna.DnaImportMode.Merge;
+
+            var loaded = new List<(FileInfo File, Dna.DnaImportOutcome Outcome)>();
+            var problems = new List<string>();
+            foreach (var file in files)
             {
-                outcome = await services.GetRequiredService<Dna.DnaImportService>().ImportAsync(stream, file.Name, userKey.Value, $"data feed '{feed.DisplayName}'");
+                try
+                {
+                    await using (var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                    {
+                        var outcome = await importService.ImportAsync(stream, file.Name, userKey.Value, $"data feed '{feed.DisplayName}'", mode, file.LastWriteTime, finish: false);
+                        loaded.Add((file, outcome));
+                    }
+                    if (!feed.DnaReplaceAll) await repository.MarkLoadedAsync(feed.DataFeedKey, file);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    logger.LogWarning(ex, "Data feed {Feed} couldn't import {File}.", feed.DisplayName, file.FullName);
+                    problems.Add(files.Count == 1 ? ex.Message : $"{file.Name}: {ex.Message}");
+                }
             }
+
+            var fileName = Truncate(files.Count switch { 0 => feed.FolderPath, 1 => files[0].FullName, _ => $"{feed.FolderPath} ({files.Count} workbooks)" }, 500);
+            var tracked = await importService.FinishAsync(userKey.Value, relink: loaded.Count == 0);
+            if (loaded.Count == 0 && problems.Count > 0) return failed(string.Join(" ", problems), fileName);
+
+            var accounts = loaded.Sum(l => l.Outcome.AccountCount);
+            var summary = loaded.Count switch
+            {
+                0 => $"No new workbook: every matching file ({matches.Count}) was imported before.",
+                1 => (loaded[0].Outcome with { TrackedByRules = tracked }).Summary,
+                _ => $"{loaded.Count} workbooks: " + (new Dna.DnaImportOutcome(accounts, string.Join(", ", loaded.Select(l => l.File.Name)), tracked, null,
+                    loaded.Sum(l => l.Outcome.HardCodedCount), loaded.Sum(l => l.Outcome.SkippedAccounts))).Summary
+            };
+            if (problems.Count > 0) summary += $" Not imported: {string.Join(" ", problems)}";
             return new NewDataFeedRun
             {
                 DataFeedKey = feed.DataFeedKey, TriggerType = triggerType, TriggeredBy = userKey,
-                StartedAt = startedAt, FinishedAt = timeProvider.GetUtcNow().UtcDateTime, Outcome = "Succeeded",
-                FileName = Truncate(file.FullName, 500), TotalRows = outcome.AccountCount, ErrorRows = 0,
-                Summary = Truncate(outcome.Summary, 500), ResultJson = JsonSerializer.Serialize(new { outcome.AccountCount, outcome.SheetCounts, outcome.TrackedByRules }, ResultJsonOptions)
+                StartedAt = startedAt, FinishedAt = timeProvider.GetUtcNow().UtcDateTime,
+                Outcome = problems.Count == 0 ? "Succeeded" : "CompletedWithErrors",
+                FileName = fileName, TotalRows = accounts, ErrorRows = problems.Count,
+                Summary = Truncate(summary, 500), ErrorMessage = problems.Count == 0 ? null : Truncate(string.Join(" ", problems), 2000),
+                ResultJson = JsonSerializer.Serialize(new
+                {
+                    AccountCount = accounts, TrackedByRules = tracked,
+                    Workbooks = loaded.Select(l => new { File = l.File.Name, l.Outcome.ScannedAt, l.Outcome.AccountCount, l.Outcome.SkippedAccounts, l.Outcome.SheetCounts })
+                }, ResultJsonOptions)
             };
         }
-        catch (Exception ex) when (ex is Dna.DnaImportException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return failed(ex.Message, Truncate(file.FullName, 500));
+            logger.LogWarning(ex, "Data feed {Feed} failed.", feed.DisplayName);
+            return failed(ex.Message, null);
         }
     }
 

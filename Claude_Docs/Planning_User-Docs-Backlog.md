@@ -4,6 +4,7 @@
 
 | Date | Change | User doc / section it affects |
 |---|---|---|
+| 2026-12-31 | DNA imports merge by system, with Replace as an option, a scan date, and the workbooks the data comes from; a DNA feed imports every new workbook in its folder; Scan date column on both DNA reports (D-446) | Admin_DataManagement.md, Admin_SettingsReference_Data.md, User_Guide.md (Reports): done; release notes: done |
 | 2026-12-22 | Fix: the New account in a discovery OU email could leave out an account found in a run's first milliseconds (datetime rounding) | None (behaviour as documented) |
 | 2026-12-22 | Scheduled reports: a mail-server failure is retried after 5, 10, 20, 40, 80 and 160 minutes, never past the next run (D-445) | User_Guide.md (Scheduled Reports) |
 | 2026-12-22 | Scheduled reports: **Schedule...** beside Export CSV / Excel (new permission ScheduleReports: Admin, Analyst), the **Scheduled Reports** page in the user menu, two Global Application Configuration settings (allowed email domains, attachment limit) (D-444) | User_Guide.md (Reports: Exporting; Scheduled Reports; Global Application Configuration); Admin_SettingsReference.md (settings, permissions) |

@@ -60,6 +60,6 @@ describe('DnaHardCodedCredentials.vue', () => {
     globalThis.fetch = vi.fn(() => Promise.resolve(jsonResponse([], 0)))
     const wrapper = mount(DnaHardCodedCredentials)
     await flushPromises()
-    expect(wrapper.text()).toContain('The latest DNA workbook has no hard-coded credentials')
+    expect(wrapper.text()).toContain('The DNA workbooks have no hard-coded credentials')
   })
 })

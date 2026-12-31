@@ -1,5 +1,6 @@
 <script setup>
-// D-325: the accounts of the latest DNA (Discovery & Audit) workbook imported on Admin > Data Sources, by finding
+// D-325: the accounts of the DNA (Discovery & Audit) workbooks imported on Admin > Data Sources (D-446: merged, each
+// system's newest scan; the last column says which scan a row is from), by finding
 // (the workbook's sheet), with whether BlueTrack tracks each one. Paged on the server; filtered by finding, tracked
 // or not, and a search of account, machine and display name.
 // D-341: click a heading to sort (shift-click adds a column). D-342: with ManageDiscoveredAccounts, tick accounts and
@@ -52,7 +53,8 @@ const columns = [
   { field: 'AccountState', labelKey: 'reports.dnaAccounts.state' },
   { field: 'PasswordAgeDays', labelKey: 'reports.dnaAccounts.passwordAge' },
   { field: 'LastLoginDate', labelKey: 'reports.dnaAccounts.lastLogin' },
-  { field: 'Tracked', labelKey: 'reports.dnaAccounts.inBlueTrack' }
+  { field: 'Tracked', labelKey: 'reports.dnaAccounts.inBlueTrack' },
+  { field: 'ScannedAt', labelKey: 'reports.dnaAccounts.scanDate' }   // D-446
 ]
 const sortColumns = ref([])
 
@@ -73,7 +75,7 @@ function toggleSort(field, event) {
   if (!event.shiftKey) {
     sortColumns.value = existing === 0 && sortColumns.value.length === 1
       ? [{ field, descending: !sortColumns.value[0].descending }]
-      : [{ field, descending: ['PasswordAgeDays', 'LastLoginDate'].includes(field) }]
+      : [{ field, descending: ['PasswordAgeDays', 'LastLoginDate', 'ScannedAt'].includes(field) }]
   } else if (existing === -1) {
     sortColumns.value = [...sortColumns.value, { field, descending: false }]
   } else {
@@ -251,6 +253,7 @@ onMounted(async () => {
             </template>
             <template v-else>{{ t('reports.dnaAccounts.no') }}</template>
           </td>
+          <td>{{ formatDate(row.scannedAt) }}<template v-if="row.sourceFile"><br /><small>{{ row.sourceFile }}</small></template></td>
         </tr>
       </tbody>
     </table>
